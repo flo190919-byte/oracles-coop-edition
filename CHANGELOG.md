@@ -1,0 +1,276 @@
+# Changelog
+
+**Deutsch** | [English](#english)
+
+Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
+Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
+
+## 1.0.0 (2026-12-23)
+
+Die erste fertige Version. Sie ist neuer als alle `1.x-beta`. Behoben sind die Fehler aus einem großen Prüflauf über alle Modi.
+
+### Behoben: Sackgassen im Randomizer
+- **Ages, Crescent-Insel**: Mit Start-Schwert "Aus" war das Schwert nach dem Diebstahl der Tokays für immer weg (seit 1.4.3). Feder und Kraftarmband gab es, wie im
+  Original, nur gegen Arkanum- und Duft-Kerne zurück, die im Randomizer fehlen können. Im Randomizer stehlen die Tokays jetzt nichts mehr.
+- **Seasons, Subrosia**: Die Seltsamen Brüder vergraben die gestohlene Greifenfeder, und die Schaufel konnte dort liegen, wo nur die Feder hinführt. Sie kommt jetzt von selbst zurück.
+- **Nichts Gefundenes geht verloren**: Auch was beim Tausch im Tokay-Laden oder an einen Raubschleim verloren geht, kommt zurück. Das gilt auch für
+  laufende Durchgänge, in denen schon etwas gestohlen wurde.
+- Tokays verschenken keine Dinge mehr, die eigentlich unter den Funden liegen.
+
+### Behoben: Mehrspieler
+- **Koop blieb stehen**: War ein Spieler lange in der anderen Welt oder im Pausemenü, lief die Warteschlange der Ereignisse voll. Dann kamen bei allen keine Funde,
+  Türen und Bosstreffer mehr an.
+- Ein Geschenk (Rubine, Ring) konnte nach einem Verbindungsabbruch doppelt ankommen, und viele Geschenke auf einmal gingen verloren.
+- Gemeinsame Bosse: Steht ein Boss mit neuer Lebensleiste wieder auf, zählen die Treffer des schnelleren Spielers jetzt auch beim langsameren.
+- Nach einer langen Trennung kommen die Funde sofort an, statt einzeln alle paar Sekunden. Angesagt wird dann nur, was einen Weg öffnet.
+
+### Behoben: Reise und Anzeige
+- Wer bei der ersten Reise in die andere Welt nach "Ja" noch eine Taste drückte, blieb in der Spielstand-Auswahl hängen. Die Auswahl blitzt auch nicht mehr auf.
+- Einblendungen wie "Mia ist da" verdeckten in Textboxen die Antworten "Ja" und "Nein". Sie stehen dann jetzt oben.
+- Verschwand ein Gegner mitten im Tausch mit dem Tauschhaken (Holodrum), blieb Link in der Luft hängen.
+- Meldungen wie "Saved to slot 1" oder "Sound off" gibt es jetzt auf Deutsch, "Controller getrennt" auch auf Englisch.
+
+### Sonst
+- Laufende Durchgänge gehen weiter, Seeds ergeben dieselben Welten wie in 1.4.5. Alle Mitspieler brauchen 1.0.0.
+
+## 1.4.5-beta (2026-12-23)
+- **Größeres Item-Menü**: Im Breitbild geht das Item-Menü nach rechts weiter, und dort stehen die Cross-Items der anderen Welt immer sichtbar. Der Cursor
+  läuft über den rechten Rand einfach hinüber und mit Links zurück, A und B legen die Dinge in die Hand. L/R (Q/E) springt direkt hin. Ohne Breitbild fehlt
+  der Platz, dort bleibt es beim Umschalten.
+- **Neuer Schalter "Gemeinsames Inventar"** im Randomizer-Setup: Saatbeutel, Bomben, Flossen, Greifenfeder, Kraftarmband, Schaufel und Bumerang findest
+  du einmal für beide Welten. Ein zweiter Fund ist die bessere Stufe, überzählige sind Rubine. Samen und Bomben zählt jede Welt für sich.
+  Schwert, Schlüssel, Lieder und Jahreszeiten bleiben bei ihrer Welt. Die Logik rechnet damit. Ab Werk ist er aus.
+- Alle Mitspieler brauchen 1.4.5.
+
+## 1.4.4-beta (2026-12-23)
+- **Echte Schwertlos-Logik** bei Start-Schwert "Aus": Der Randomizer verlangt das Schwert nur noch, wo es wirklich nötig ist. Sonst zählen auch andere Dinge:
+  - Büsche: Glut-Kerne, Bomben, Kraftarmband, Tausch-Haken und der magische Bumerang.
+  - Normale Gegner: Glut-Kerne (mit Saatbeutel), Bomben und der Somaria-Stab. Schalter und Hebel zusätzlich mit jedem Bumerang.
+  - Bosse, soweit sie ohne Klinge zu besiegen sind, mit genau dem, was sie verlangen.
+- In Ages ist der Bauarbeiter im Schwarzen Turm (Schaufel) von Anfang an erreichbar, die Truhe in Lynna-Stadt mit Glut-Kernen, die Höhlen im Deku-Wald
+  mit dem Kraftarmband (die westliche zusätzlich mit Greifenfeder oder Glut-Kernen). In Seasons gehen die beiden Truhen in Horon-Dorf mit Bomben
+  beziehungsweise mit Kraftarmband oder magischem Bumerang.
+- **Vasu füllt auf**: Wer ohne Schwert mit weniger als 10 Glut-Kernen oder Bomben in seinen Laden kommt, bekommt welche. So kann nichts ausgehen, was der Weg braucht.
+- Laufende Durchgänge behalten ihre Regeln. Alle Mitspieler brauchen 1.4.4.
+
+## 1.4.3-beta (2026-12-23)
+- **Start-Schwert "Aus" gilt jetzt auch in Oracle of Ages**: Link beginnt in beiden Welten ohne Schwert, mit und ohne Intro. Beide ersten Schwerter liegen
+  im Randomizer-Pool. Mit Intro hat Impa kein Schwert für dich, und der eine Busch zwischen ihrem Wald und Lynna-Stadt fehlt, damit du weiterkommst. Bisher bekam Link in Ages immer eins, und in Seasons lag das erste stets in seiner alten Truhe.
+- **Logik ohne Schwert**: Alles, was hinter Büschen, Gegnern oder Schaltern liegt, wartet auf das Schwert der jeweiligen Welt. Ohne Schwert sind in Seasons
+  der Bürgermeister von Horon und zwei Truhen in der Höhle des Helden erreichbar; dort oder bei einem Mitspieler beginnt der Weg.
+- **Eigene Figur bleibt sichtbar**: Beim Weltenwechsel kamen alle Mitspieler auf demselben Punkt an, und die Figur des anderen lag über der eigenen. Jetzt
+  kommt jeder auf seinem eigenen Platz an, und die eigene Figur liegt vorn.
+- Laufende Durchgänge behalten ihre alten Regeln. Alle Mitspieler brauchen 1.4.3.
+
+## 1.4.2-beta (2026-12-23)
+- Einer der geheimen Charaktere ist entfernt, weil er in Links Größe zu verpixelt aussah. Es gibt jetzt vier. Was sonst freigeschaltet ist, bleibt; wer ihn
+  gewählt hatte, spielt wieder als Link.
+- Mitspieler mit einer älteren Version können nicht mehr beitreten: Alle brauchen 1.4.2.
+
+## 1.4.1-beta (2026-12-23)
+- **Boss-Lebensleiste anzeigen** (An/Aus) im Setup, vom Host für alle. Die Leiste erscheint jetzt bei jedem Bosskampf, auch allein, und nicht mehr nur im
+  gemeinsamen. Während einer Textbox ist sie ausgeblendet. Smog und Dodongo haben keine Lebenspunkte und deshalb keine Leiste.
+
+## 1.4.0-beta (2026-12-23)
+
+### Neu
+- **Finale andersherum**: Wer eine der freigeschalteten Figuren spielt, trifft im letzten Kampf nicht auf den gewohnten Gegner. Der Abspann und alles, was
+  danach kommt, folgen wie sonst.
+- **Banner beim Freischalten**: Gleich nach dem Sieg erscheint die neue Figur mit Fanfare im Spiel, in dessen Sprache (DE/EN/FR/ES/IT). Sie ist
+  im selben Moment gespeichert.
+
+### Geändert
+- **Gesperrte Charaktere heißen `???`** und zeigen nur ihre Silhouette und einen rätselhaften Hinweis.
+- Zwei der geheimen Charaktere waren größer als Türen und Figuren. Sie sind jetzt so groß wie Link (16×16 Pixel) und stehen auf demselben Punkt.
+
+## 1.3.0-beta (2026-12-23)
+
+### Neu
+- **Charakter-Auswahl** im Hub, in der Lobby und unter Pause > Mehrspieler, mit animierter Vorschau. Sofort spielbar: Link, Nayru, Din, Farore,
+  Prinzessin Zelda und Impa. Nur das Aussehen ändert sich, und alle Mitspieler sehen es.
+- **Zum Freischalten**, dauerhaft für alle Spielstände: fünf geheime Charaktere. Bis dahin zeigt die Vorschau eine Silhouette und was zu tun ist.
+- **Mods im Hub**: „Mods (X aktiv)“ zeigt die Mods, schaltet sie ein und aus und öffnet den `mods/`-Ordner.
+- Dieses Änderungsprotokoll.
+
+### Geändert
+- **Welt-Inventar auf `Q`/`E`** statt `Q`/`W`, damit `W` frei ist. Das Banner nennt die Tasten des zuletzt benutzten Geräts: `[Q/E]` oder `[L/R]`.
+- Die Vorgabe für das rechte Schultertasten-Item bei sechs Item-Tasten ist auf der Tastatur ebenfalls `E`.
+
+### Behoben
+- Cross-Items haben im Inventar und in der Item-Leiste die Bilder und Farben ihres eigenen Spiels. Vorher waren Umrisse und helle Flächen vertauscht.
+  Die Harfe ist blau wie bei der Melodie der Zeiten.
+- Im Tracker stimmen die Farben derselben Bilder jetzt auch.
+
+## 1.2.0-beta (2026-12-23)
+- **Welt-Inventar** auf der normalen Inventarseite statt in einem eigenen Fenster.
+- **Harfe der Zeiten und Stab der Jahreszeiten** bringen Link aus der jeweils anderen Welt nach Labrynna und Holodrum.
+- **Nayru in Lynna-Stadt der Vergangenheit** als weiterer Reisepunkt nach Holodrum.
+- **Begleiter-Flöten**: auf Wunsch drei einzelne Flöten für Ricky, Dimitri und Moosh im Pool, Wechsel mit `Select`.
+- **Logik**: Im ersten Dungeon von Ages konnte ein Seed in seltenen Fällen festhängen.
+
+## 1.1.0-beta (2026-12-23)
+- **Cross-Items**: Tauschhaken, Somaria-Stab und Blasrohr in Holodrum; Magnethandschuhe, Schleuder, Greifenmantel und Bumerang in Labrynna.
+- **Shared Boss HP**: ein gemeinsamer Lebensbalken für alle im Bossraum, 1,75-fach zu zweit, 2,5-fach zu dritt.
+- **Eulen-Hinweise**: Eulenstatuen verraten, wo wichtige Funde liegen, gesammelt im Hinweis-Logbuch für alle.
+- **Item- und Dungeon-Tracker** mit Kacheln, Stufen und Fortschritt; Erklärungen zu jeder Option im Setup.
+
+## 1.0.0-beta
+Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
+
+### Zusammen spielen
+- **Koop für bis zu 3 Spieler** im Heimnetz und übers Internet, jeder mit eigener Farbe, eigenem Namen und eigenem Bild, auch zwischen Windows und Linux.
+- **Online ohne Portfreigabe**: UDP Hole Punching über einen Lobby-Code, UPnP als zweiter Weg, Antwort-Code als Rückfall.
+- Gemeinsame Truhen, Türen, Schalter und Ereignisse; Mitspieler auf Welt- und Dungeonkarte; Rufen (Ping); Rubine und Ringe verschenken;
+  Tauschhaken und Enterhaken zwischen Mitspielern.
+- Lobby mit Bereit-Status, Gegner-Schaden und Gegner-Tempo einstellbar.
+
+### Zwei Welten, ein Abenteuer
+- **Crossworld**: Oracle of Ages und Oracle of Seasons laufen zusammen. Nayru und Din in Vasus Laden (oder `F5`) bringen Link in die andere Welt, und
+  Items, Ringe und Rubine reisen mit.
+- **Wahres Finale** mit Twinrova und Ganon, sobald beide Endbosse besiegt sind, ohne Passwort.
+
+### Randomizer
+- **Solo, Koop und Multiworld** über beide Spiele: Truhen, Geschenke, Läden und Preise, Boss-Drops, Essenzen, Gasha-Nüsse, Dungeon-Eingänge und Endbosse.
+- **Keysanity**: kleine Schlüssel, Boss-Schlüssel, Karten und Kompasse aller 16 Dungeons im Pool.
+- Seeds, Schnellauswahl, Spoiler-Datei, Start-Schwert und Intro-Skip.
+
+### Komfort
+- Start-Hub mit Maus-, Tastatur- und Controller-Bedienung, Breitbild, Notfall-Warp, automatische Sicherung des vorherigen Laufs, Programme für Windows und Linux.
+
+---
+
+# English
+
+Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
+runs started after the update; runs begun before stay as they are.
+
+## 1.0.0 (2026-12-23)
+
+The first finished version. It is newer than every `1.x-beta`. It fixes what a large test run over all modes has brought up.
+
+### Fixed: dead ends in the randomizer
+- **Ages, Crescent Island**: with the starting sword "Off", the sword was gone for good once the Tokays had stolen it (since 1.4.3). Feather and bracelet came back, as in the
+  original, only for mystery and scent seeds, which may be missing in the randomizer. In the randomizer the Tokays steal nothing any more.
+- **Seasons, Subrosia**: the Strange Brothers bury the stolen Roc's Feather, and the shovel could lie where only the feather leads. It now comes back by itself.
+- **What is found is never lost**: what goes in a trade at the Tokays' shop or to a Like-like comes back, too. This also holds for runs under way in which
+  something was stolen already.
+- Tokays no longer hand out things that lie among the finds.
+
+### Fixed: multiplayer
+- **Co-op came to a halt**: when a player stayed in the other world or in the pause menu for long, the queue of events ran full. Then no finds, doors or blows
+  at a boss got through to anybody.
+- A present (rupees, a ring) could arrive twice after a lost connection, and many presents at once were lost.
+- Shared bosses: when a boss gets up again with a new bar, the blows of the faster player now count for the slower one, too.
+- After a long separation the finds arrive at once instead of one every few seconds. Only what opens a way is told then.
+
+### Fixed: travel and display
+- Whoever pressed another button after "Yes" on the first trip to the other world got stuck in the file selection. It does not flash up any more, either.
+- Messages like "Mia is here" covered the answers "Yes" and "No" in text boxes. They now go to the top then.
+- When an enemy vanished in the middle of a swap with the Switch Hook (Holodrum), Link stayed in the air.
+- Messages like "Saved to slot 1" or "Sound off" now exist in German, and "Controller getrennt" in English.
+
+### Other
+- Runs under way go on, and seeds give the same worlds as in 1.4.5. All players need 1.0.0.
+
+## 1.4.5-beta (2026-12-23)
+- **A larger item menu**: in widescreen the item menu goes on to the right, with the other world's cross items always in sight. The cursor just walks over the
+  right edge to them, and back with left; A and B put them in hand. L/R (Q/E) jumps there. Without widescreen there is no room, so there it still switches.
+- **New switch "Shared inventory"** in the randomizer's setup: satchel, bombs, flippers, Roc's Feather, bracelet, shovel and boomerang are found once for both
+  worlds. A second find is the better version, those too many are rupees. Each world counts its own seeds and bombs. Sword, keys, tunes and seasons
+  stay with their world. The logic knows of it. It is off by default.
+- All players need 1.4.5.
+
+## 1.4.4-beta (2026-12-23)
+- **A true logic without a sword** when "Begin with sword" is off: the randomizer asks for the sword only where it really takes one. Elsewhere other things count:
+  - Bushes: ember seeds, bombs, the bracelet, the switch hook and the magic boomerang.
+  - Ordinary enemies: ember seeds (with the satchel), bombs and the Cane of Somaria. Switches and levers also with any boomerang.
+  - Bosses, as far as they can be beaten without a blade, with just what they take.
+- In Ages the worker in the Black Tower (shovel) can be had from the start, the chest in Lynna City with ember seeds, the caves in Deku Forest with the
+  bracelet (the western one also takes the feather or ember seeds). In Seasons the two chests in Horon Village take bombs, and the bracelet or the magic
+  boomerang.
+- **Vasu fills up**: whoever comes into his shop without a sword and with fewer than 10 ember seeds or bombs gets some. So what the way needs can not run out.
+- Runs already begun keep their rules. All players need 1.4.4.
+
+## 1.4.3-beta (2026-12-23)
+- **Begin with sword "Off" now counts in Oracle of Ages too**: Link begins without a sword in both worlds, with and without the intro. Both first swords
+  are in the randomizer's pool. With the intro Impa has no sword for you, and the one bush between her forest and Lynna City is gone, so you can go on. Until now Link always got one in Ages, and that of Seasons always lay in its old chest.
+- **Logic without a sword**: whatever lies behind bushes, enemies or switches waits for the sword of its world. Without one, the mayor of Horon and two
+  chests in the Hero's Cave can be had in Seasons; the way begins there or with another player.
+- **Your own character stays in sight**: after a change of worlds all players arrived at the very same spot, and another's character lay on top of yours. Now
+  everybody arrives at a place of their own, and your own character is in front.
+- Runs already begun keep their old rules. All players need 1.4.3.
+
+## 1.4.2-beta (2026-12-23)
+- One of the secret characters is gone, as it looked too coarse at Link's size. There are four now. Whatever else is unlocked stays so; whoever had chosen it
+  plays as Link again.
+- Players with an older version can no longer join: everybody needs 1.4.2.
+
+## 1.4.1-beta (2026-12-23)
+- **Show boss health bar** (on/off) in the setup, decided by the host for everybody. The bar now appears in every boss fight, alone, too, and no longer only in
+  shared ones. It is hidden while a text box is up. Smog and Dodongo have no health points and so no bar.
+
+## 1.4.0-beta (2026-12-23)
+
+### New
+- **The finale the other way round**: whoever plays as one of the unlocked characters does not meet the usual enemy in the last fight. The credits and all
+  that comes after follow as ever.
+- **A banner for whoever is unlocked**: right after the victory the new character appears in the game with a fanfare, in the game's language (DE/EN/FR/ES/IT).
+  It is stored in the same moment.
+
+### Changed
+- **Locked characters are called `???`** and only show their silhouette and a mysterious hint.
+- Two of the secret characters were bigger than doors and people. They are as big as Link now (16×16 pixels) and stand on the same spot.
+
+## 1.3.0-beta (2026-12-23)
+
+### New
+- **Character selection** in the hub, in the lobby and under Pause > Multiplayer, with an animated preview. Playable at once: Link, Nayru, Din, Farore,
+  Princess Zelda and Impa. Only the looks change, and everybody sees them.
+- **To be unlocked**, for good and for all saves: five secret characters. Until then the preview shows a silhouette and what to do.
+- **Mods in the hub**: "Mods (N active)" lists the mods, switches them on and off and opens the `mods/` folder.
+- This changelog.
+
+### Changed
+- **World inventory on `Q`/`E`** instead of `Q`/`W`, so `W` is free. The banner names the buttons of the device used last: `[Q/E]` or `[L/R]`.
+- With six item buttons, the default key for the right shoulder item is `E` as well.
+
+### Fixed
+- Cross-world items have the pictures and colours of their own game in the inventory and in the item bar. Outlines and light areas used to be swapped.
+  The harp is blue, as with the Tune of Ages.
+- The same pictures have the right colours in the tracker, too.
+
+## 1.2.0-beta (2026-12-23)
+- **World inventory** on the normal inventory page instead of a panel of its own.
+- **Harp of Ages and Rod of Seasons** take Link from the other world to Labrynna and Holodrum.
+- **Nayru in Lynna City of the past** as another way to Holodrum.
+- **Companion flutes**: optionally three separate flutes for Ricky, Dimitri and Moosh in the pool, changed with `Select`.
+- **Logic**: in rare cases a seed could get stuck in the first dungeon of Ages.
+
+## 1.1.0-beta (2026-12-23)
+- **Cross-world items**: Switch Hook, Cane of Somaria and Seed Shooter in Holodrum; Magnetic Gloves, Slingshot, Roc's Cape and Boomerang in Labrynna.
+- **Shared boss HP**: one health bar for all in the boss' room, 1.75 times for two, 2.5 times for three.
+- **Owl hints**: owl statues tell where important finds lie, collected in a hint log for everybody.
+- **Item and dungeon tracker** with tiles, levels and progress; an explanation of every option in the setup.
+
+## 1.0.0-beta
+The first version to be passed on, with all that had been made until then:
+
+### Playing together
+- **Co-op for up to 3 players** in the home network and over the internet, everybody with a colour, a name and a screen of his own, between Windows and Linux, too.
+- **Online without opening ports**: UDP hole punching with a lobby code, UPnP as the second way, an answer code as the fallback.
+- Shared chests, doors, switches and events; the others on the world map and the dungeon map; calling (ping); giving rupees and rings;
+  Switch Hook and Long Hook between players.
+- A lobby that shows who is ready; enemy damage and speed can be set.
+
+### Two worlds, one adventure
+- **Crossworld**: Oracle of Ages and Oracle of Seasons run together. Nayru and Din in Vasu's shop (or `F5`) take Link to the other world, and items, rings
+  and rupees travel along.
+- **True finale** with Twinrova and Ganon once both last bosses are beaten, without a password.
+
+### Randomizer
+- **Solo, co-op and multiworld** across both games: chests, gifts, shops and prices, boss drops, essences, Gasha nuts, dungeon entrances and last bosses.
+- **Keysanity**: small keys, boss keys, maps and compasses of all 16 dungeons in the pool.
+- Seeds, presets, a spoiler file, a sword to begin with and an intro skip.
+
+### Comfort
+- A start hub for mouse, keyboard and controller, widescreen, an emergency warp, automatic backup of the run before, programs for Windows and Linux.

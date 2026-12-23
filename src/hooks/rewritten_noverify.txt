@@ -1,0 +1,37 @@
+# rewritten routines whose direct-call chain reaches a halt without an intervening
+# hook boundary; nested verify's fixed-cycle-budget fallback can't sensibly compare
+# a routine that never returns, so these get HOOK_NOVERIFY like the generator already
+# does automatically for transliterated routines containing halt.
+_mainLoop
+_mainLoop_nextThread
+_nextThread__afterSp091a
+startGame__afterSp0925
+checkDisplayDmgModeScreen
+checkDisplayDmgModeScreen__vblankLoop
+introThreadStart
+loadTreeGfx_body
+partLoadGraphicsAndProperties
+interactionLoadGraphics
+itemLoadGraphics
+interactionInitGraphics
+interactionCode4b_body
+interactionCodeb1_body
+tuniNut_state0
+interactionCode39_body
+func_7cc7
+loadTreeGfx
+agesFunc_3f_4133
+agesFunc_3f_4133__afterCall4143
+updateTileIndexBaseForAllObjects
+enemyLoadGraphicsAndProperties
+resumeThreadNextFrameIfLcdIsOn
+reloadObjectGfx_b3f
+refreshObjectGfx_body
+refreshObjectGfx_body__afterCall41ad
+refreshObjectGfx_body__afterCall41d2
+loadObjectGfxHeaderToSlot4_body
+loadObjectGfxHeaderToSlot4_body__afterCall41f0
+refreshObjectGfx
+refreshLoadedTreeGfx
+reloadObjectGfx_b00
+loadObjectGfxHeaderToSlot4

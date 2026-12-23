@@ -1,0 +1,296 @@
+// The randomizer's table: every seed can be finished by its own rules, whatever is mixed, and is the same everywhere.
+#include "unit.h"
+#include "game/rando.h"
+
+#define DIR "no-such-folder/"
+#define HINTS "test-hints-"               // only the beginning of the names
+
+static RandoRun run_of(RandoMode mode, int players, int player, int options, const char *seed) {
+  RandoRun r = {.mode = mode, .players = players, .player = player, .options = (uint16_t)options};
+  snprintf(r.seed, sizeof r.seed, "%s", seed);
+  return r;
+}
+
+static void every_seed_can_be_finished(void) {
+  static const struct { RandoMode mode; int players, seeds, step; } kinds[] = {{RANDO_SOLO, 1, 1, 53}, {RANDO_SHARED, 3, 1, 113}, {RANDO_MULTI, 2, 1, 251}, {RANDO_MULTI, 3, 1, 487}};
+  for (size_t m = 0; m < sizeof kinds / sizeof *kinds; m++)
+    for (int options = 0; options <= RANDO_OPTIONS; options += kinds[m].step)
+      for (int i = 0; i < kinds[m].seeds; i++) {
+        char seed[RANDO_SEED_MAX + 1];
+        snprintf(seed, sizeof seed, "T%d", i);
+        RandoRun r = run_of(kinds[m].mode, kinds[m].players, kinds[m].players, options, seed);
+        ASSERT(rando_start(&r, DIR));
+        for (int k = 0; k < rando_places(); k++) ASSERT(rando_place(k).sphere > 0);
+      }
+}
+
+static void hints_are_kept(void) {
+  RandoRun r = run_of(RANDO_MULTI, 2, 1, RANDO_OPTIONS, "EULE");
+  char path[200];
+  snprintf(path, sizeof path, "%shints.txt", HINTS);
+  remove(path);
+  ASSERT(rando_start(&r, HINTS) && !rando_hints());
+  int inside = -1;
+  for (int k = 0; k < rando_places() && inside < 0; k++) if (rando_place(k).key && rando_place(k).dungeon == 3 && rando_place(k).world == 1) inside = k;
+  FILE *f = fopen(path, "w");
+  ASSERT(f && inside >= 0);
+  fprintf(f, "%d 2 7\n%d 2 7\n99999 1 3\n", inside, inside);         // twice the same, and nonsense
+  fclose(f);
+  ASSERT(rando_start(&r, HINTS));
+  ASSERT_EQ(rando_hints(), 1);
+  RandoHint h = rando_hint(0);
+  ASSERT(h.finder == 2 && !h.done && strstr(h.text[1], "Dungeon 3 in Holodrum") && strstr(h.text[0], "Dungeon 3 in Holodrum"));
+  remove(path);
+}
+
+static void nothing_is_lost_or_doubled(void) {
+  int to[6] = {0}, in[6] = {0}, mixed = 0;
+  RandoRun r = run_of(RANDO_MULTI, 3, 1, RANDO_CHESTS | RANDO_GIFTS, "ZELDA");
+  ASSERT(rando_start(&r, DIR));
+  for (int k = 0; k < rando_places(); k++) {
+    RandoPlace p = rando_place(k);
+    in[p.world]++;
+    to[p.to_world]++;
+    mixed += p.mixed;
+    if (!p.mixed) ASSERT(p.to_world == p.world);
+  }
+  for (int w = 0; w < 6; w++) ASSERT_EQ(in[w], to[w]);
+  ASSERT_EQ(mixed, 3 * rando_count(RANDO_CHESTS | RANDO_GIFTS));
+}
+
+static void all_players_get_the_same_table(void) {
+  static RandoPlace one[1000];
+  char seed[RANDO_SEED_MAX + 1];
+  ASSERT(rando_clean_seed(" hyrule 42!", seed) && !strcmp(seed, "HYRULE42"));
+  ASSERT(!rando_clean_seed(" !?", seed));
+  RandoRun r = run_of(RANDO_MULTI, 3, 1, RANDO_ALL, "hyrule 42");
+  ASSERT(rando_start(&r, DIR));
+  uint32_t id = rando_id();
+  int n = rando_places();
+  ASSERT(n <= 1000);
+  for (int k = 0; k < n; k++) one[k] = rando_place(k);
+  for (int player = 2; player <= 3; player++) {
+    r = run_of(RANDO_MULTI, 3, player, RANDO_ALL, "HYRULE42");
+    ASSERT(rando_start(&r, DIR));
+    ASSERT(rando_id() == id && rando_places() == n);
+    for (int k = 0; k < n; k++) { RandoPlace p = rando_place(k); ASSERT(p.item == one[k].item && p.to_world == one[k].to_world); }
+  }
+  r.options = RANDO_CHESTS;
+  ASSERT(rando_start(&r, DIR) && rando_id() != id);
+  r.player = 4;
+  ASSERT(!rando_start(&r, DIR));
+  ASSERT(!rando_on() && !rando_id() && !rando_places());
+}
+
+static void entrances_and_bosses_only_change_places(void) {
+  RandoRun r = run_of(RANDO_MULTI, 2, 1, RANDO_ALL, "DOORS");
+  ASSERT(rando_start(&r, DIR));
+  int elsewhere = 0;
+  for (int pair = 0; pair < 4; pair += 2) {
+    bool seen[2][9] = {{false}};
+    for (int w = pair; w < pair + 2; w++) {
+      const char *boss[9];
+      for (int d = 1; d <= 8; d++) {
+        int to = rando_behind(w, d);
+        ASSERT(to % 16 >= 1 && to % 16 <= 8 && !seen[to / 16][to % 16]);
+        seen[to / 16][to % 16] = true;
+        elsewhere += to != (w & 1) * 16 + d;
+        boss[d] = rando_boss(w, d);
+        ASSERT(boss[d] != NULL);
+        for (int k = 1; k < d; k++) ASSERT(strcmp(boss[k], boss[d]));
+      }
+    }
+  }
+  ASSERT(elsewhere > 8);
+  r = run_of(RANDO_SOLO, 1, 1, RANDO_CHESTS, "DOORS");
+  ASSERT(rando_start(&r, DIR));
+  for (int w = 0; w < 2; w++) for (int d = 1; d <= 8; d++) ASSERT_EQ(rando_behind(w, d), w * 16 + d);
+}
+
+static void prices_are_fair(void) {
+  RandoRun r = run_of(RANDO_SOLO, 1, 1, RANDO_GIFTS | RANDO_PRICES, "SHOP");
+  ASSERT(rando_start(&r, DIR));
+  int priced = 0;
+  for (int k = 0; k < rando_places(); k++) {
+    RandoPlace p = rando_place(k);
+    if (!p.price) continue;
+    priced++;
+    ASSERT(p.price >= 10 && p.price <= 300 && p.treasure >= 0x80);
+  }
+  ASSERT_EQ(priced, 12);
+}
+
+// Runs from before the stores could be mixed go on as they are: the same places, the same table.
+static void a_run_without_the_stores_is_as_before(void) {
+  RandoRun r = run_of(RANDO_MULTI, 3, 1, RANDO_ALL & ~RANDO_STORES, "HYRULE42");
+  ASSERT(rando_start(&r, DIR));
+  ASSERT_EQ(rando_id(), 1896334545u);
+  ASSERT_EQ(rando_places(), 909);
+  for (int k = 0; k < rando_places(); k++) ASSERT(rando_place(k).treasure != 0x81 && rando_place(k).treasure != 0xc5);
+  ASSERT_EQ(rando_count(RANDO_STORES), 14);
+  r.options = RANDO_ALL;
+  ASSERT(rando_start(&r, DIR));
+  ASSERT_EQ(rando_places(), 909 + 3 * 14);
+  for (int k = 0; k < rando_places(); k++) {
+    RandoPlace p = rando_place(k);
+    if (p.treasure == 0x83 || p.treasure == 0x84) ASSERT(p.price < 100);       // two digits on the shelf
+    if (p.treasure == 0x81 || p.treasure == 0xc5) ASSERT(p.mixed && !p.key);
+  }
+}
+
+static void the_counts_add_up(void) {
+  RandoRun run = {.mode = RANDO_MULTI, .players = 2, .player = 2, .options = RANDO_ALL, .seed = "COUNT"};
+  ASSERT(rando_start(&run, "/nowhere/"));
+  int found[2], all[2];
+  for (int g = 0; g < 2; g++) rando_checks(g, &found[g], &all[g]);
+  ASSERT_EQ(all[0] + all[1], rando_count(RANDO_ALL));
+  ASSERT_EQ(found[0] + found[1], 0);
+  ASSERT_EQ(rando_got(true, 0x05, -1), 0);
+  rando_stop();
+  rando_checks(false, &found[0], &all[0]);
+  ASSERT_EQ(all[0], 0);
+  uint8_t flags[0x400];
+  memset(flags, 0xff, sizeof flags);
+  rando_rooms(true, flags, &found[1], &all[1]);
+  ASSERT(all[1] > 80 && found[1] == all[1]);
+}
+
+// Runs from 1.4.3: begun without a sword, each world's first one lies somewhere, once, and only three places in Seasons can be had before it.
+static void nothing_asks_for_a_sword_before_it_is_there(void) {
+  for (int i = 0; i < 60; i++) {
+    char seed[RANDO_SEED_MAX + 1];
+    snprintf(seed, sizeof seed, "S%d", i);
+    static const RandoMode modes[] = {RANDO_SOLO, RANDO_SHARED, RANDO_MULTI};
+    int options = rando_new_options((uint16_t)(i < 30 ? RANDO_ALL & ~RANDO_SWORD : (i * 547) & RANDO_ALL & ~RANDO_SWORD)) & ~RANDO_TOOLS;
+    RandoRun r = run_of(modes[i % 3], i % 3 ? 2 + i % 2 : 1, 1, options, seed);
+    ASSERT(options & RANDO_SWORDS && rando_start(&r, DIR));
+    int sword[6] = {0}, swords[6] = {0}, worlds = i % 3 == 2 ? 2 * r.players : 2, early = 0;
+    for (int k = 0; k < rando_places(); k++) {
+      RandoPlace p = rando_place(k);
+      if (!strcmp(p.item, "Wooden Sword")) { ASSERT(p.key && p.mixed); sword[p.to_world] = p.sphere; swords[p.to_world]++; }
+    }
+    for (int w = 0; w < worlds; w++) ASSERT_EQ(swords[w], 1);
+    for (int k = 0; k < rando_places(); k++) {
+      RandoPlace p = rando_place(k);
+      bool free = p.world & 1 && ((p.group == 3 && p.room == 0x86) || (p.group == 4 && (p.room == 0x03 || p.room == 0x06)));
+      early += free;
+      if (!free) ASSERT(p.sphere > sword[p.world]);
+      else if (p.room != 0x06) ASSERT_EQ(p.sphere, 1);
+    }
+    ASSERT_EQ(early, 3 * worlds / 2);
+  }
+  ASSERT_EQ(rando_new_options(RANDO_ALL) & (RANDO_SWORDS | RANDO_TOOLS), 0);
+  RandoRun r = run_of(RANDO_SOLO, 1, 1, 16367, "ALT143");
+  ASSERT(rando_start(&r, DIR));
+  ASSERT_EQ(rando_id(), 1612735878u);
+}
+
+// Since 1.4.4 other things make up for it, where they do: much can be had before the sword, but never what takes a blade.
+static void tools_make_up_for_the_sword(void) {
+  int before[2] = {0};
+  for (int i = 0; i < 60; i++) {
+    char seed[RANDO_SEED_MAX + 1];
+    snprintf(seed, sizeof seed, "W%d", i);
+    RandoRun r = run_of(i % 2 ? RANDO_MULTI : RANDO_SOLO, i % 2 ? 2 : 1, 1, rando_new_options(RANDO_ALL & ~RANDO_SWORD), seed);
+    ASSERT(r.options & RANDO_TOOLS && rando_start(&r, DIR));
+    int sword[6] = {0}, swords = 0;
+    for (int k = 0; k < rando_places(); k++) {
+      RandoPlace p = rando_place(k);
+      ASSERT(p.sphere > 0);
+      if (!strcmp(p.item, "Wooden Sword")) { sword[p.to_world] = p.sphere; swords++; }
+    }
+    ASSERT_EQ(swords, 2 * r.players);
+    for (int k = 0; k < rando_places(); k++) {
+      RandoPlace p = rando_place(k);
+      if (!strcmp(p.where, "black tower worker")) ASSERT_EQ(p.sphere, 1);
+      if (p.sphere > sword[p.world]) continue;
+      before[p.world & 1]++;
+      ASSERT(strcmp(p.where, "d8 maze chest") && strcmp(p.where, "d8 armos chest") && strcmp(p.where, "d5 basement") && strcmp(p.where, "rescue nayru") && strncmp(p.where, "gasha", 5));
+    }
+  }
+  ASSERT(before[0] > 90 * 4 && before[1] > 90 * 3);
+}
+
+// With one bag for both worlds everything can still be had, and each world gets what lies there for the other.
+static void one_bag_does_for_both_worlds(void) {
+  for (int i = 0; i < 24; i++) {
+    char seed[RANDO_SEED_MAX + 1];
+    snprintf(seed, sizeof seed, "B%d", i);
+    RandoRun r = run_of(i % 3 ? i % 3 == 1 ? RANDO_SHARED : RANDO_MULTI : RANDO_SOLO, i % 3 ? 2 : 1, 1, rando_new_options((uint16_t)(RANDO_BAG | (i % 2 ? RANDO_ALL : RANDO_ALL & ~RANDO_SWORD) | (i % 4 < 2 ? RANDO_CROSS : 0))), seed);
+    ASSERT(r.options & RANDO_BAG && rando_start(&r, DIR));
+    ASSERT(rando_bag(0x19) && !rando_bag(0x05));
+    int feathers = 0, bracelets = 0, shovels = 0, boomerangs = 0;
+    for (int k = 0; k < rando_places(); k++) {
+      RandoPlace p = rando_place(k);
+      ASSERT(p.sphere > 0);
+      feathers += !strcmp(p.item, "Roc's Feather");
+      bracelets += !strcmp(p.item, "Power Bracelet");
+      shovels += !strcmp(p.item, "Shovel");
+      boomerangs += !strcmp(p.item, "Boomerang");
+    }
+    int pairs = i % 3 == 2 ? 2 : 1;
+    ASSERT(feathers == 2 * pairs && bracelets == 2 * pairs && shovels == pairs && boomerangs == 2 * pairs);
+  }
+  rando_stop();
+  ASSERT(!rando_bag(0x19));
+}
+
+// The flutes are three finds of the pool, each once, and somebody without one is never sent where an animal is needed.
+static void the_flutes_are_three_finds(void) {
+  for (int i = 0; i < 40; i++) {
+    char seed[RANDO_SEED_MAX + 1];
+    snprintf(seed, sizeof seed, "F%d", i);
+    RandoRun r = run_of(i % 2 ? RANDO_MULTI : RANDO_SOLO, i % 2 ? 2 : 1, 1, RANDO_RULES | RANDO_FLUTES | RANDO_CHESTS | RANDO_GIFTS | RANDO_DUNGEONS, seed);
+    ASSERT(rando_start(&r, DIR));
+    int n[2][3] = {{0}}, first[2] = {255, 255}, natzu[2] = {255, 255};
+    for (int k = 0; k < rando_places(); k++) {
+      RandoPlace p = rando_place(k);
+      for (int a = 0; a < 3; a++) if (!strcmp(p.item, a == 0 ? "Ricky's Flute" : a == 1 ? "Dimitri's Flute" : "Moosh's Flute")) {
+        n[p.to_world / 2][a]++;
+        if (p.sphere < first[p.to_world / 2]) first[p.to_world / 2] = p.sphere;
+      }
+      if (p.world % 2 && p.dungeon == 4 && p.sphere < natzu[p.world / 2]) natzu[p.world / 2] = p.sphere;
+    }
+    for (int pair = 0; pair < (i % 2 ? 2 : 1); pair++) {
+      for (int a = 0; a < 3; a++) ASSERT_EQ(n[pair][a], 1);
+      ASSERT(first[pair] < natzu[pair]);
+    }
+  }
+  ASSERT_EQ(rando_count(RANDO_FLUTES), 3);
+}
+
+// The rules since 1.2: what lies in the first dungeon of Ages behind its pots waits for the bracelet, and the basement for all keys.
+static void the_first_dungeon_closes_no_way(void) {
+  for (int i = 0; i < 60; i++) {
+    char seed[RANDO_SEED_MAX + 1];
+    snprintf(seed, sizeof seed, "D%d", i);
+    RandoRun r = run_of(RANDO_SOLO, 1, 1, RANDO_RULES | RANDO_CHESTS | RANDO_GIFTS | RANDO_DUNGEONS, seed);
+    ASSERT(rando_start(&r, DIR));
+    int bracelet = 255, key = 0, pot = 255, basement = 255;
+    for (int k = 0; k < rando_places(); k++) {
+      RandoPlace p = rando_place(k);
+      if (p.to_world == 0 && !strcmp(p.item, "Power Bracelet") && p.sphere < bracelet) bracelet = p.sphere;
+      if (p.to_world == 0 && !strcmp(p.item, "Small Key D1") && p.sphere > key) key = p.sphere;
+      if (!strcmp(p.where, "d1 pot chest") || !strcmp(p.where, "d1 west terrace")) { if (p.sphere < pot) pot = p.sphere; }
+      if (!p.world && !strcmp(p.where, "d1 basement")) basement = p.sphere;
+    }
+    ASSERT(pot > bracelet && basement > key);
+  }
+}
+
+int main(void) {
+  RUN(the_flutes_are_three_finds);
+  RUN(the_first_dungeon_closes_no_way);
+  RUN(the_counts_add_up);
+  RUN(nothing_asks_for_a_sword_before_it_is_there);
+  RUN(tools_make_up_for_the_sword);
+  RUN(one_bag_does_for_both_worlds);
+  RUN(every_seed_can_be_finished);
+  RUN(hints_are_kept);
+  RUN(nothing_is_lost_or_doubled);
+  RUN(all_players_get_the_same_table);
+  RUN(entrances_and_bosses_only_change_places);
+  RUN(prices_are_fair);
+  RUN(a_run_without_the_stores_is_as_before);
+  return 0;
+}

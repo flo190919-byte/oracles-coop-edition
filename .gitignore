@@ -1,0 +1,49 @@
+# Spiele und alles, was aus ihnen stammt: gehört nie ins Repository
+# Games and everything made from them: never belongs in the repository
+roms/
+*.gbc
+*.gb
+*.sav
+*.srm
+*.state
+*.savestate
+state_*
+rom.bin
+cyctab.bin
+title.rgb
+*.orstate
+
+# Gebautes / Build output
+build/
+build-*/
+out/
+Release/
+*.exe
+*.dll
+*.o
+*.obj
+*.a
+*.tar.gz
+*.AppImage
+
+# Laufzeit und Tests / Runtime and tests
+log.txt
+log.old.txt
+crash.log
+spoiler.txt
+backup_previous/
+/randomizer/
+Testing/
+tmp/
+test-tmp/
+.cache/
+__pycache__/
+*.pyc
+
+# Editor, System
+.DS_Store
+Thumbs.db
+desktop.ini
+.vs/
+.vscode/
+.idea/

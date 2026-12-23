@@ -1,0 +1,61 @@
+#include "ui/ui.h"
+#include <string.h>
+
+// title-screen palettes: Seasons gold/red/brown on cream, Ages cyan/purple/orange on ice
+static const UiTheme seasons_theme = {{24, 12, 0}, {90, 65, 0}, {213, 180, 0}, {255, 255, 238}, {197, 115, 0}, {213, 180, 0}, {164, 0, 0}};
+static const UiTheme ages_theme = {{16, 0, 32}, {90, 0, 139}, {98, 197, 230}, {230, 246, 255}, {115, 115, 148}, {98, 197, 230}, {246, 106, 0}};
+
+void ui_theme_default(UiTheme *t, bool ages) { *t = ages ? ages_theme : seasons_theme; }
+
+static UiColor gbc_color(const uint8_t *p) {
+  unsigned v = p[0] | (p[1] << 8);
+  return (UiColor){(uint8_t)((v & 31) * 255 / 31), (uint8_t)(((v >> 5) & 31) * 255 / 31), (uint8_t)(((v >> 10) & 31) * 255 / 31)};
+}
+
+static UiColor darken(UiColor c, int num, int den) { return (UiColor){(uint8_t)(c.r * num / den), (uint8_t)(c.g * num / den), (uint8_t)(c.b * num / den)}; }
+
+// The European ROMs (header game code ending in 'P') moved the graphics banks: the title-screen
+// palettes one bank up, the font one bank down.
+static bool rom_is_eu(const uint8_t *rom, size_t rom_size) { return rom && rom_size > 0x150 && rom[0x142] == 'P'; }
+
+bool ui_theme_load(UiTheme *t, const uint8_t *rom, size_t rom_size, bool ages) {
+  ui_theme_default(t, ages);
+  size_t off = (size_t)((ages ? 0x17 : 0x16) + (rom_is_eu(rom, rom_size) ? 1 : 0)) * 0x4000 + (0x4018 - 0x4000);
+  if (!rom || rom_size < off + 64) return false;
+  const uint8_t *pal = rom + off;                        // 8 palettes of 4 colours, 2 bytes each
+  if (ages) {
+    t->panel = gbc_color(pal + 0 * 8 + 3 * 2);           // bg0 colour 3: deep purple
+    t->border = t->highlight = gbc_color(pal + 0 * 8 + 2 * 2);   // bg0 colour 2: cyan
+    t->text = gbc_color(pal + 0 * 8 + 1 * 2);            // bg0 colour 1: ice white
+    t->dim = gbc_color(pal + 4 * 8 + 0 * 2);             // bg4 colour 0: grey-blue
+    t->accent = gbc_color(pal + 1 * 8 + 3 * 2);          // bg1 colour 3: orange
+  } else {
+    t->panel = gbc_color(pal + 2 * 8 + 3 * 2);           // bg2 colour 3: brown
+    t->border = t->highlight = gbc_color(pal + 0 * 8 + 2 * 2);   // bg0 colour 2: gold
+    t->text = gbc_color(pal + 0 * 8 + 1 * 2);            // bg0 colour 1: cream
+    t->dim = gbc_color(pal + 4 * 8 + 0 * 2);             // bg4 colour 0: amber
+    t->accent = gbc_color(pal + 0 * 8 + 3 * 2);          // bg0 colour 3: dark red
+  }
+  t->bg = darken(t->panel, 1, 4);
+  return true;
+}
+
+#define FONT_BANK 0x1c
+#define FONT_BANK_EU 0x1b
+#define FONT_ADDR 0x4720
+
+static size_t font_at(const uint8_t *rom, size_t rom_size) { return (size_t)(rom_is_eu(rom, rom_size) ? FONT_BANK_EU : FONT_BANK) * 0x4000 + (FONT_ADDR - 0x4000); }
+
+const uint8_t *ui_font_letter(const uint8_t *rom, size_t rom_size, uint8_t code) {
+  size_t at = font_at(rom, rom_size) + (size_t)code * UI_GLYPH_H;
+  return rom && at + UI_GLYPH_H <= rom_size && (code < 128 || rom_is_eu(rom, rom_size)) ? rom + at : NULL;
+}
+
+bool ui_font_load(UiFont *font, const uint8_t *rom, size_t rom_size) {
+  size_t off = font_at(rom, rom_size);
+  font->loaded = false;
+  if (!rom || rom_size < off + sizeof font->glyph) return false;
+  memcpy(font->glyph, rom + off, sizeof font->glyph);
+  font->loaded = true;
+  return true;
+}

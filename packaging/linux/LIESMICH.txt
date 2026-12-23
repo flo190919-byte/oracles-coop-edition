@@ -1,0 +1,204 @@
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.0.0
+=======================================================
+
+START UNTER LINUX (x86_64)
+Es ist nichts zu installieren. Wer den Ordner über Windows, einen USB-Stick
+oder Discord kopiert, muss die Datei danach einmal ausführbar machen:
+Rechtsklick auf Oracles > Eigenschaften > Berechtigungen > "Ausführbar", oder
+im Terminal in diesem Ordner:
+    chmod +x Oracles
+    ./Oracles
+Im Archiv Oracles-Coop-Linux.tar.gz ist das schon erledigt: unter Linux
+entpacken und starten.
+
+Nötig ist eine Distribution ab etwa 2022 (glibc 2.35): SteamOS 3.5 oder neuer,
+Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36, aktuelles Arch oder neuer.
+SDL ist eingebaut. Grafik, Ton und libcurl kommen vom System.
+
+STEAM DECK
+Im Desktop-Modus entpacken, in Steam "Spiel hinzufügen" > "Steam-fremdes Spiel
+hinzufügen" > "Durchsuchen" und Oracles auswählen. ROMs am besten auch im
+Desktop-Modus hinzufügen. Kein Proton einstellen, es ist ein Linux-Programm.
+
+DIE SPIELE
+Aus Urheberrechtsgründen liegen keine ROMs bei. Jeder braucht seine eigenen,
+USA oder Europa, für den Randomizer und die Reise zwischen den Welten beide:
+Oracle of Ages und Oracle of Seasons. Wähle sie im Start-Hub mit "ROM
+hinzufügen" aus, einmal für jedes Spiel. Danach bist du wieder im Hub, und oben
+steht "Ages: Bereit" und "Seasons: Bereit". Das Programm merkt sie sich.
+
+START-HUB
+Beim Start kommt immer zuerst der Hub: weiterspielen, neues Spiel oder
+Randomizer einrichten, einer Lobby beitreten, deinen Namen eingeben (bis zu 8
+Zeichen) oder Spielstände und Einstellungen öffnen. "Neues Spiel" löscht keine
+Spielstände. Alles geht mit Maus, Tastatur und Controller.
+Der Hintergrund kommt aus deinen eigenen ROMs: links das Titelbild von Ages,
+rechts das von Seasons. Dem Programm liegt kein Bild aus den Spielen bei.
+Geht ein ROM nicht, steht rechts der Grund: Es muss das unveränderte Spiel aus
+USA oder Europa sein.
+
+RANDOMIZER EINRICHTEN
+Die Schnellauswahl stellt alle Schalter auf einmal: Standard, Chaos (alles
+gemischt) oder Koop-Sprint. Rechts steht, was die markierte Option macht, wie
+viele Fundorte gemischt sind und wie lange es ungefähr dauert.
+
+ZUSAMMEN SPIELEN
+F6 (oder Pause mit Esc > Mehrspieler) öffnet das Menü, mit dem Controller
+Select + Start.
+  Host:       Modus und Spielerzahl einstellen, "Lobby öffnen", den Code
+              anklicken (kopiert ihn) und weitergeben. Rechts siehst du, wer
+              da und bereit ist. Dann "Spiel starten".
+  Mitspieler: "Lobby beitreten", Code eingeben, "Ich bin bereit".
+Alle brauchen dieselbe Version; Linux und Windows spielen zusammen. Läuft eine
+Firewall, muss sie das Programm (UDP, Port 7777) durchlassen.
+
+ÜBER DAS INTERNET
+Eine Portfreigabe ist nicht nötig, auch nicht an den meisten Anschlüssen mit
+DS-Lite. Der Host gibt den Code "Internet" weiter (nicht "Heimnetz") und lässt die Lobby offen. Beide Router werden dann von innen
+geöffnet. Damit Host und Mitspieler sich finden, fragt das Programm öffentliche
+STUN-Server nach der eigenen Adresse und hinterlegt sie verschlüsselt beim
+Dienst ntfy.sh; das Spiel selbst läuft direkt zwischen euch.
+Ist ntfy.sh nicht erreichbar, zeigt das Spiel des Mitspielers einen
+Antwort-Code. Den tippt der Host unter "Antwort-Code eingeben" ein.
+Klappt es nicht, nennt das Menü den Grund. Bei "symmetrisches NAT" (oft
+Mobilfunk) hilft: jemand anderes hostet, ein anderes Netz, oder ein VPN wie
+Tailscale mit dem Code "Heimnetz".
+
+Tauschhaken (Ages): Triffst du einen Mitspieler, tauscht ihr die Plätze. Mit
+dem großen Tauschhaken (Stufe 2) ziehst du ihn stattdessen zu dir.
+
+KARTE
+Auf der Karte (Select) blinken die anderen in ihrer Farbe und mit ihrer Nummer:
+1 grün, 2 rot, 3 blau. Wer in einem Dungeon ist, steht auf der Weltkarte an
+dessen Eingang und auf der Dungeonkarte im richtigen Raum und Stockwerk. Wer
+auf einer anderen Karte ist, wird unten genannt.
+
+RUFEN (PING)
+Zeig den anderen, wo du bist: kurz Select/Back am Controller tippen oder P auf
+der Tastatur. Bei allen klingelt es, und an deiner Stelle laufen Ringe in
+deiner Farbe, im selben Raum und 12 Sekunden lang auf der Karte.
+Solange jemand verbunden ist, öffnet am Controller zweimal Tippen (oder etwas
+längeres Drücken) die Karte. Langes Halten öffnet wie immer das Menü. Auf der
+Tastatur bleibt Select die Karte.
+
+RUBINE UND RINGE SCHENKEN
+Pause > Mehrspieler > "Rubine & Ringe schenken": Mitspieler wählen, dann 50 bis
+200 Rubine oder einen von Vasu geschätzten Ring. Zweimal auswählen, damit
+nichts aus Versehen weggeht. Was nicht in den Beutel passt oder schon da ist,
+kommt zurück. Der andere muss im Spiel sein.
+
+ITEMS & CHECKLISTE
+Pause > "Items & Checkliste" zeigt vier Seiten: die Haupt-Items beider Welten
+als Kacheln, die Dungeons von Ages und Seasons und die Hinweise. Hell und mit
+Stufe (Lv.1, Lv.2, Lv.3) ist gefunden, grau fehlt noch. "Wartet" heißt: schon
+gefunden, Link bekommt es, sobald er in diese Welt kommt.
+
+EULEN-HINWEISE (RANDOMIZER)
+Stell dich in einem Dungeon vor eine Eulenstatue und drücke A (ein
+Arkanum-Kern geht auch). Beim ersten Lesen verrät sie, wo ein wichtiger
+Gegenstand liegt, beim zweiten sagt sie wieder ihren eigenen Spruch. Jeder
+Hinweis steht danach bei allen Mitspielern unter "Hinweise".
+
+ITEMS AUS DER ANDEREN WELT (RANDOMIZER)
+Ist "Cross-Items nutzbar" eingeschaltet, stehen die Items der anderen Welt
+rechts neben dem Item-Menü des Spiels. Geh mit dem Cursor über den rechten
+Rand hinaus, oder spring mit L oder R hin (Tastatur: Q oder E, bei sechs
+Item-Tasten Tab). B oder A nimmt das Item in die Hand, noch einmal legt es ab.
+Links führt zurück. Ohne Breitbild schaltet L oder R das Menü um.
+  In Holodrum: Tauschhaken, Somaria-Stab, Blasrohr
+  In Labrynna: Magnethandschuhe, Schleuder, Greifenmantel, Bumerang
+  In beiden:   Kraftarmband, Greifenfeder und Schaufel der anderen Welt
+Der große Tauschhaken schießt weiter. In Labrynna gibt es keine Magnetsteine:
+Dort bewegen die Handschuhe liegende Dinge und kleine Gegner.
+Der Schalter gehört zum Seed und gilt für neue Durchgänge.
+
+GEMEINSAMES INVENTAR (RANDOMIZER)
+Mit diesem Schalter findest du Saatbeutel, Bomben, Flossen, Greifenfeder,
+Kraftarmband, Schaufel und Bumerang einmal für beide Welten. Ein zweiter Fund
+ist die bessere Stufe. Schwert, Schlüssel und Lieder bleiben bei ihrer Welt.
+
+CHARAKTERE
+Im Hub, in der Lobby und unter Pause > Mehrspieler wählst du mit "Charakter",
+als wer du unterwegs bist. Alle Mitspieler sehen es. Nur das Aussehen ändert
+sich: Items, Tempo und Trefferfläche bleiben wie bei Link.
+  Sofort:       Link, Nayru, Din, Farore, Prinzessin Zelda, Impa
+  Geheim:       vier weitere, im Menü als ??? mit einem Hinweis
+Wer freigeschaltet ist, erscheint gleich nach dem Sieg mit Fanfare im Spiel. Mit
+einer geheimen Figur läuft der letzte Kampf anders als gewohnt.
+Freigeschaltetes bleibt für alle Spielstände auf diesem Computer (heroes.txt im
+Datenordner). Die Bilder kommen aus deinen ROMs, für alle Charaktere brauchst du
+deshalb beide Spiele.
+
+MODS
+Im Hub zeigt "Mods (X aktiv)" deine Mods, schaltet sie ein und aus und öffnet den
+Mods-Ordner. Jeder Mod ist dort ein eigener Unterordner mit mod.ini und main.lua
+und zählt ab dem nächsten Spielstart. Im Mehrspieler sollten alle dieselben Mods
+benutzen. Wie man einen schreibt, steht in Source, Datei MODDING.md.
+
+ZWISCHEN DEN WELTEN REISEN
+Alle Wege fragen erst nach, in der Sprache des Spiels, und enden in Vasus Laden
+der anderen Welt.
+  Nayru: in Ages in Vasus Laden und in Lynna-Stadt in der Vergangenheit
+  Din:   in Seasons in Vasus Laden, zurück in die Gegenwart von Labrynna
+  Harfe der Zeiten: in Holodrum benutzen (Welt-Inventar), dann nach Labrynna
+  Stab der Jahreszeiten: in Labrynna benutzen, dann nach Holodrum
+Harfe und Stab brauchen "Cross-Items nutzbar". In ihrer eigenen Welt tun sie,
+was sie immer tun.
+
+BEGLEITER-FLÖTEN (RANDOMIZER)
+"Standard" lässt die Flöte, wie sie im Spiel ist. "Einzeln im Pool" mischt drei
+Flöten, für Ricky, Dimitri und Moosh, jede gilt in beiden Welten. Wechseln:
+im Item-Menü den Cursor auf die Flöte und Select drücken. Es kommen nur Tiere
+dran, deren Flöte gefunden ist. Mitten in Nuun und Natzu und solange ein Tier
+dabei ist, geht der Wechsel nicht, denn dort richtet sich der Weg nach dem
+Begleiter. Im deutschen Spiel heißt Moosh "Benny".
+
+GEMEINSAME BOSSKÄMPFE
+Stehen zwei oder drei Spieler im selben Bossraum, haben sie einen gemeinsamen
+Lebensbalken: 1,75-mal so viel zu zweit, 2,5-mal zu dritt. Fällt der Boss,
+bekommt jeder seine Belohnung. Der Host schaltet das im Setup an oder aus.
+Geteilt wird das Leben, nicht der Ort: Jeder sieht den Boss an seiner eigenen
+Stelle. Bosse ohne Lebenspunkte (Smog in Ages, Dodongo in Seasons) kämpft
+jeder für sich.
+
+BOSS-LEBENSLEISTE
+"Boss-Lebensleiste anzeigen" im Setup blendet bei jedem Bosskampf unten im Bild
+ein, wie viel Leben der Gegner noch hat, auch allein. Der Host schaltet sie für
+alle an oder aus. Smog und Dodongo haben keine Lebenspunkte und keine Leiste.
+
+LÄDEN IM RANDOMIZER
+"Läden & Preise" mischt auch die normale Ware, ab dem nächsten Durchgang: Das erste
+Stück in jedem Fach ist ein gemischtes Item, danach gibt es die normale Ware.
+Laufende Durchgänge bleiben, wie sie sind.
+
+FESTGESTECKT?
+Pause (Esc) > "Notfall-Warp (Startstadt)" bringt dich vor Vasus Laden, nach
+Lynna-Stadt in der Gegenwart oder nach Horon-Dorf. Items und Fortschritt
+bleiben.
+
+DAS WAHRE FINALE
+Ist Veran besiegt, folgen in Seasons nach Onox Twinrova und Ganon, und
+umgekehrt. Im Koop gilt das für alle, im Multiworld für jeden selbst.
+
+SPIELSTÄNDE
+Sie liegen nicht in diesem Ordner, sondern unter ~/.local/share. Der Ordner lässt
+sich also jederzeit löschen, ersetzen und weitergeben.
+Der Datenordner: ~/.local/share/oracles-decomp/oracles
+Vor jedem neuen Randomizer- oder Koop-Lauf wird das bisherige Spiel dort nach
+backup_previous kopiert, die letzten zehn bleiben. Zum Zurückholen das Programm
+beenden und den Inhalt des Sicherungsordners zurückkopieren: "normales-spiel"
+direkt in den Datenordner, einen Lauf nach randomizer/<Name des Laufs>.
+
+FEHLER MELDEN
+Im selben Ordner liegt log.txt mit Fehlern und Netzwerkmeldungen. Lobby-Codes
+und Internetadressen stehen nicht darin, Spielernamen und Seeds schon.
+
+Was in welcher Version dazukam, steht in CHANGELOG.md.
+
+LIZENZ
+GNU GPL Version 3 (LICENSE). Wer das Programm weitergibt, muss auch den
+Quellcode dieser Version anbieten: Er liegt im Ordner Source daneben. Grundlage ist oracles-decomp von
+kirby-letsgo (github.com/kirby-letsgo/oracles-decomp), hier verändert. Lizenzen der
+verwendeten Bibliotheken: LICENSE-THIRD-PARTY.txt
+
+Ein inoffizielles Fanprojekt, ohne Verbindung zu Nintendo oder Capcom.
