@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.0.0
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.0.1
 =======================================================
 
 START UNTER LINUX (x86_64)

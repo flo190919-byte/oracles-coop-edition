@@ -1472,11 +1472,24 @@ static void holders(GB *gb) {
   }
 }
 
+// The way to the Maku Path of the past is open for good. Its portal beside Lynna City is there however the save came to be (with the intro kept, Veran leaves it
+// behind); below the Maku Tree the portal back shows up only with the tree saved, and soft earth lies before the path.
+static void maku_path(GB *gb) {
+  enum { CITY = 0x039, BELOW = 0x148, TREE_SAVED = 0x12, EARTH = 0xcd, DUG = 0x3a, PAVING = 0x0c, SPOT = 0xd7 };
+  int room = W8(wActiveGroup) << 8 | W8(wActiveRoom);
+  uint8_t *tiles = &gb->wram[0][wRoomLayout & 0xfff];
+  if (room == CITY && (!R.run.keep_intro || flag_set(gb, TREE_SAVED))) tiles[0x22] = SPOT;
+  if (room != BELOW) return;
+  if (tiles[0x31] == EARTH) tiles[0x31] = DUG;
+  if (tiles[0x41] == EARTH) tiles[0x41] = DUG;
+  if (tiles[0x45] == PAVING) tiles[0x45] = SPOT;
+}
+
 // Impa's scene ends in the Forest of Time, and one bush shuts it off from Lynna City: without a sword to give, it is left out.
 void rando_room_loaded(GB *gb) {
   enum { ROOM = 0x69, AT = 0x42, BUSH = 0xc5, GRASS = 0x3a };
   if (!R.on) return;
-  if (!game_seasons) holders(gb);
+  if (!game_seasons) holders(gb), maku_path(gb);
   if (game_seasons || !(R.run.options & SWORDS) || W8(wActiveGroup) || W8(wActiveRoom) != ROOM || owned(gb, T_SWORD)) return;
   uint8_t *tile = &gb->wram[0][(wRoomLayout & 0xfff) + AT];
   if (*tile == BUSH) *tile = GRASS;

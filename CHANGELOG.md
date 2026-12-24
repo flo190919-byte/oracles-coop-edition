@@ -5,6 +5,19 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+## 1.0.1 (2026-12-24)
+
+### Behoben: tote Zeitportale im Randomizer (Ages)
+- **Der Weg zum Maku-Pfad der Vergangenheit ging verloren**: Sobald der Maku-Baum gerettet war, erlosch das Portal neben Lynna-Stadt. Wer keine Harfe hatte, kam nicht
+  mehr in die Vergangenheit. Das Portal zurück unter dem Maku-Baum erlosch ebenso mit dem Saatbeutel.
+- Im Randomizer sind jetzt **alle Zeitportale der Oberwelt dauerhaft aktiv**, auch ohne Harfe und unabhängig von der Geschichte. Liegt ein Portal noch unter einem Busch oder
+  Stein, muss es weiterhin freigelegt werden.
+- Der **Eingang zum Maku-Pfad** ist in beiden Zeiten immer offen. In der Vergangenheit braucht es dafür keine Schaufel mehr, und das Portal zurück steht dort von Anfang an.
+- Wer aus einem Portal kommt, muss erst einen Schritt daneben gehen, bevor es ihn wieder mitnimmt.
+
+### Sonstiges
+- Das gilt sofort auch für laufende Spielstände, sobald man den Bildschirm betritt. Fundorte und Seeds bleiben gleich.
+
 ## 1.0.0 (2026-12-23)
 
 Die erste fertige Version. Sie ist neuer als alle `1.x-beta`. Behoben sind die Fehler aus einem großen Prüflauf über alle Modi.
@@ -143,6 +156,19 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+## 1.0.1 (2026-12-24)
+
+### Fixed: dead time portals in the randomizer (Ages)
+- **The way to the Maku Path of the past was lost**: once the Maku Tree was saved, the portal beside Lynna City went out. Without the harp there was no way into the
+  past any more. The portal back below the Maku Tree went out likewise with the Seed Satchel.
+- In the randomizer **all time portals of the overworld are now active for good**, without the harp and whatever the story has come to. A portal that still lies under a bush or
+  a rock has to be uncovered as before.
+- The **entrance to the Maku Path** is always open in both ages. In the past it takes no shovel any more, and the portal back is there from the start.
+- Whoever comes out of a portal has to step beside it once before it takes him again.
+
+### Other
+- This holds at once for runs under way, as soon as you enter the screen. Finds and seeds stay the same.
 
 ## 1.0.0 (2026-12-23)
 

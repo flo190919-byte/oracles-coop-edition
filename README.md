@@ -3,7 +3,7 @@
 **Two classic Zelda adventures, connected into one game, for one to three players.**
 Native PC port · online co-op · a randomizer across both worlds · Windows & Linux
 
-[**Download v1.0.0**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
+[**Download v1.0.1**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
 
 ![Three players fight a boss together and share its health bar](docs/coop.png)
 
@@ -47,11 +47,11 @@ Built on **[kirby-letsgo/oracles-decomp](https://github.com/kirby-letsgo/oracles
 You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodified **European** versions (the USA versions work, too). The randomizer and travelling between the worlds need both.
 
 **Windows**
-1. Download `Oracles-Coop-v1.0.0-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
+1. Download `Oracles-Coop-v1.0.1-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
 2. Start `Oracles.exe`. If Windows warns about an unknown program (the file is not signed), choose "More info", then "Run anyway".
 
 **Linux and Steam Deck**
-1. Download `Oracles-Coop-v1.0.0-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
+1. Download `Oracles-Coop-v1.0.1-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
 2. Start `./Oracles`. If it is not executable: `chmod +x Oracles`. The Steam Deck has not been tested yet.
 
 **Then, on both**
@@ -77,7 +77,9 @@ You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodifi
 
 **A randomizer across both worlds**
 - Shuffles chests, keys, shops and prices, gifts, minigames, essences, gasha nuts, dungeon entrances and final bosses, each with its own switch.
-- Every seed can be finished. A `spoiler.txt` shows a way through.
+- Every seed can be finished. A `spoiler.txt` shows a way through. It is written when a run starts, into a folder of its own for each run:
+  - Windows: `%APPDATA%\oracles-decomp\oracles\randomizer\<run>\spoiler.txt`
+  - Linux: `~/.local/share/oracles-decomp/oracles/randomizer/<run>/spoiler.txt`
 - **Cross-world items:** Switch Hook, Cane of Somaria and Seed Shooter in Holodrum, Magnetic Gloves, Slingshot and Roc's Cape in Labrynna, to the right of the item menu. If you like, the satchel, bombs, feather, bracelet and more are good for both worlds at once (shared inventory).
 - **Travel:** Nayru (Vasu's shop and Lynna City in the past) and Din take Link to the other world, and so do the Harp of Ages in Holodrum and the Rod of Seasons in Labrynna.
 - **Characters:** Link, Nayru, Din, Farore, Zelda and Impa at once; four secret characters to be unlocked. Only the looks change, and everybody sees them.
@@ -162,11 +164,11 @@ Die Screenshots stehen [oben im englischen Teil](#screenshots). Das Spiel selbst
 Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die unveränderten **Europa-Fassungen** (die USA-Fassungen gehen auch). Für Randomizer und Weltenreise sind beide nötig.
 
 **Windows**
-1. `Oracles-Coop-v1.0.0-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
+1. `Oracles-Coop-v1.0.1-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
 2. `Oracles.exe` starten. Warnt Windows vor einem unbekannten Programm (die Datei ist nicht signiert): „Weitere Informationen“, dann „Trotzdem ausführen“.
 
 **Linux und Steam Deck**
-1. `Oracles-Coop-v1.0.0-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
+1. `Oracles-Coop-v1.0.1-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
 2. `./Oracles` starten. Ist die Datei nicht ausführbar: `chmod +x Oracles`. Auf dem Steam Deck ist es noch nicht getestet.
 
 **Danach auf beiden**
@@ -192,7 +194,9 @@ Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die
 
 **Randomizer über beide Welten**
 - Mischt Truhen, Schlüssel, Läden und Preise, Geschenke, Minispiele, Essenzen, Gasha-Nüsse, Dungeon-Eingänge und Endbosse, jeweils einzeln schaltbar.
-- Jeder Seed ist schaffbar. Eine `spoiler.txt` zeigt den Lösungsweg.
+- Jeder Seed ist schaffbar. Eine `spoiler.txt` zeigt den Lösungsweg. Sie entsteht beim Start eines Durchgangs, in einem eigenen Ordner je Durchgang:
+  - Windows: `%APPDATA%\oracles-decomp\oracles\randomizer\<Durchgang>\spoiler.txt`
+  - Linux: `~/.local/share/oracles-decomp/oracles/randomizer/<Durchgang>/spoiler.txt`
 - **Cross-Items:** Tauschhaken, Somaria-Stab und Blasrohr in Holodrum, Magnethandschuhe, Schleuder und Greifenmantel in Labrynna, rechts neben dem Item-Menü. Auf Wunsch gelten Saatbeutel, Bomben, Feder, Armband und mehr gleich für beide Welten (Gemeinsames Inventar).
 - **Reisen:** Nayru (Vasus Laden und Lynna-Stadt in der Vergangenheit) und Din bringen Link in die andere Welt, ebenso die Harfe der Zeiten in Holodrum und der Stab der Jahreszeiten in Labrynna.
 - **Charaktere:** Link, Nayru, Din, Farore, Zelda und Impa sofort, vier geheime Charaktere zum Freischalten. Nur das Aussehen ändert sich, alle Mitspieler sehen es.

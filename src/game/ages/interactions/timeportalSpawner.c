@@ -1,5 +1,6 @@
 #include "game/game.h"
 #include "game/gen.h"
+#include "game/rando.h"
 
 #undef CYC
 #undef CYCT
@@ -9,6 +10,10 @@
 // object_code/ages/interactions/timeportalSpawner.s (INTERAC_TIMEPORTAL_SPAWNER), bank $10.
 
 void markSpotDiscovered_hook(GB *gb);
+
+// In a randomizer run every portal is active for good, whatever the story has come to. Portals in the same spot of both ages would then throw Link to and fro,
+// so one takes him only once he has been seen beside it since he came into the room.
+enum { V_LEFT = INTERACTION_BASE + 0x30 };
 
 static uint16_t timeportalSpawner_jump_table(GB *gb) {
   burn_rom(gb, 0x00, 0x0000, 0x0001, false); alu_add(gb, A);
@@ -53,6 +58,12 @@ state3:
   if (F & FC) { RET_TAKEN(b_+30); return; }
   CYC(b_+30, b_+31);
   CALL_C(b_+31, objectCheckCollidedWithLink_notDeadAndNotGrabbing_hook, SYM(objectCheckCollidedWithLink_notDeadAndNotGrabbing), b_+34);
+  if (rando_on()) {
+    uint16_t left = (uint16_t)(D << 8 | V_LEFT);
+    bool touching = F & FC;
+    if (!touching && mem_rd(gb, w1Link_collisionType) & 0x80) mem_wr(gb, left, 1);
+    if (touching && !mem_rd(gb, left)) F &= (uint8_t)~FC;
+  }
   if (!(F & FC)) { RET_TAKEN(b_+34); return; }
   CYC(b_+34, b_+35);
   CALL_C(b_+35, checkLinkCollisionsEnabled_hook, SYM(checkLinkCollisionsEnabled), b_+38);
@@ -74,6 +85,7 @@ interBankToBeginTimewarp:
   CYC(b_+56, b_+59);
   TAIL(interBankCall);
 state0:
+  if (rando_on()) goto setSubidBit7;
   CYC(b_+59, b_+61); E = INTERACTION_BASE + OBJ_SUBID;
   CYC(b_+61, b_+62); A = mem_rd(gb, DE);
   CYC(b_+62, b_+64); alu_and(gb, 0x0f);
