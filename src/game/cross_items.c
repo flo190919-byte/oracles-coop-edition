@@ -126,9 +126,9 @@ static void travel(GB *gb, uint8_t d) {
 
 static void swing(GB *gb, uint8_t d, uint8_t *p) {
   if (p[STATE]) {
-    bool ends = p[ANIM_PARAMETER] & 0x80;
+    bool ends = p[ANIM_PARAMETER] & 0x80, rod = p[ID] == X_ROD;             // of which nothing is left when it ends
     until_shown(gb, d, p);
-    if (ends && p[ID] != X_CANE && !W8(wLinkInAir) && !W8(wLinkSwimmingState)) travel(gb, d);
+    if (ends && rod && !W8(wLinkInAir) && !W8(wLinkSwimmingState)) travel(gb, d);
     return;
   }
   DO(updateLinkDirectionFromAngle);

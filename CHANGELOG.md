@@ -5,6 +5,16 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+## 1.2.2 (2026-12-25)
+
+Verbesserungen am Boss-Rush. Laufende Durchgänge und Seeds bleiben gültig, auch ein angefangener Boss-Rush aus 1.2.1. Mit 1.2.1 lässt sich eine Verbindung aufbauen, am besten nehmen aber alle 1.2.2.
+
+- **Belohnungen in Originalfarben**: Schwerter, Bomben, Bumerang und andere Items hatten auf den Podesten vertauschte Farben. Jetzt hat jedes Bild die Farbpalette aus dem Spiel, und jeder Ring sieht aus wie im Ring-Menü.
+- **Direktere Steuerung**: Link zuckt nicht mehr, wenn er gegen ein Podest läuft. Ein Druck auf A davor geht nicht mehr verloren und bleibt auch nicht hängen. Ein Boss, der mitten in einem Angriff fällt, kann Link nicht mehr festhalten. In den nächsten Kampf nimmt Link keinen halben Schwerthieb und keinen erhobenen Schild mehr mit.
+- **Somaria-Stab in Holodrum**: Nach jedem Schwung öffnete sich die Frage, ob Link in die andere Welt reisen will. Das ist behoben, auch im normalen Spiel.
+- **Türen bleiben zu**: Im Kampf und bei den Podesten führt kein Weg mehr aus der Arena. Wer bei Mothula in ein Loch fällt, landet nicht mehr einen Stock tiefer, sondern steht wieder in der Arena.
+- **Automatisch weiter**: Nach der Wahl spielt etwa eine Sekunde lang die Fanfare, dann geht es direkt in die nächste Arena. Im Koop beginnt das, sobald alle gewählt haben. Dazwischen steht da, was du genommen hast und welcher Boss als Nächstes kommt.
+
 ## 1.2.1 (2026-12-25)
 
 Alle Mitspieler brauchen 1.2.1. Laufende Durchgänge und Seeds bleiben gültig. Ein Boss-Rush aus 1.2.0 läuft nach den alten Regeln zu Ende.
@@ -235,6 +245,16 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+## 1.2.2 (2026-12-25)
+
+Improvements to the boss rush. Runs and seeds already going stay valid, a boss rush begun with 1.2.1 too. You can still connect with 1.2.1, but it is best if everybody has 1.2.2.
+
+- **Rewards in their own colours**: swords, bombs, the boomerang and other things had their colours mixed up on the podiums. Every picture has the palette of the game now, and every ring looks as it does in the ring menu.
+- **More direct controls**: Link no longer jitters when he walks into a podium. A press of A in front of one is neither lost nor stuck. A boss that falls in the middle of an attack can no longer leave Link frozen. Half a swing or a raised shield does not come along into the next fight.
+- **Cane of Somaria in Holodrum**: after every swing it asked whether Link wants to travel to the other world. That is fixed, in the normal game too.
+- **Doors stay shut**: no way leads out of an arena, neither in the fight nor at the podiums. Whoever falls into a hole in Mothula's room no longer ends up one floor below, but gets up again in the arena.
+- **On by itself**: after the choice the fanfare plays for about a second, then you go straight to the next arena. In co-op that begins once everybody has chosen. Meanwhile you read what you took and which boss is next.
 
 ## 1.2.1 (2026-12-25)
 

@@ -59,11 +59,13 @@ static struct {
   bool fitted, world, lent;     // fitted: this world's Link has what the run says; lent: something of it only for now
   int empty;                    // for how long he has had no bombs or seeds
   int nowhere;                  // for how long no place was found there
+  bool unsaved;
   bool calm;                    // he was taken to where the podiums are to be
   bool fell_here;               // the last boss fell in our game, in the room Link is in
-  struct { bool known, up; uint8_t group, room, at[3]; uint8_t offer[3], under[3]; int wait, round; } spot;     // the podiums: the place, and what lies on them
+  struct { bool known, up; uint8_t group, room, at[3]; uint8_t offer[3], under[3]; int wait, round; bool others; char got[2][48]; } spot;     // the podiums: the place, and what lies on them; others: we wait for the other players; got: what he took
   int near;                     // the one Link stands before, -1
-  bool press, held;
+  bool held, ours;               // the A button: down; and that press was for a podium
+  int press;                    // for how long that one is still waiting to be used
   uint8_t bag_b[2];             // what was in his left hand before a loan took its place
 } rush = {.near = -1};
 
@@ -72,7 +74,10 @@ int rush_at(void) { return rush.at; }
 const char *rush_name(int fight) { return fight >= 0 && fight < RUSH_FIGHTS ? fights[fight].name : ""; }
 bool rush_in_seasons(int fight) { return fight >= RUSH_FIGHTS || fights[fight < 0 ? 0 : fight].seasons; }
 
-static void store(void) {
+static void store(void) { rush.unsaved = true; }              // once a frame at most, by rush_frame
+static void write_down(void) {
+  if (!rush.unsaved) return;
+  rush.unsaved = false;
   FILE *f = rush.path[0] ? fopen(rush.path, "w") : NULL;
   if (!f) return;
   const Gear *g = &rush.gear;
@@ -85,6 +90,7 @@ static void store(void) {
   fclose(f);
 }
 void rush_load(const char *dir) {
+  write_down();
   memset(&rush, 0, sizeof rush);
   rush.near = -1;
   if (!rando_on() || rando_run()->mode != RANDO_RUSH) return;
@@ -294,24 +300,24 @@ uint8_t rush_dealt_damage(uint8_t item, uint8_t damage) {
 
 typedef enum { NOTHING, HEART, HEAL, BLUE, SWORD, RED, BOMBS, LAUNCHER, CAPE, BOOMERANG, CANE, RING } Reward;                // RING: and the ring's number
 enum { R_POWER1 = 0x01, R_POWER2, R_POWER3, R_ARMOR1, R_ARMOR2, R_ARMOR3, R_RED = 0x07, R_BLUE, R_GREEN, R_BLAST = 0x0c, R_RANG1, R_HEART1 = 0x13, R_HEART2, R_CHARGE = 0x16, R_LIGHT1, R_LIGHT2, R_BOMBPROOF = 0x30, R_ENERGY };
-static const struct { uint8_t ring; const char *name[2], *about[2]; uint8_t palette; } rings[] = {
-  {R_POWER1, {"Attack Ring", "Angriffsring"}, {"Your sword hits harder, but you take a little more.", "Dein Schwert trifft härter, dafür steckst du etwas mehr ein."}, 2},
-  {R_ARMOR1, {"Armor Ring", "Schutzring"}, {"You take less damage, but your sword is a little weaker.", "Du nimmst weniger Schaden, dein Schwert ist etwas schwächer."}, 1},
-  {R_ENERGY, {"Energy Ring", "Energiering"}, {"Hold the sword button: beams instead of a spin.", "Schwertknopf halten: Strahlen statt Wirbelattacke."}, 5},
-  {R_HEART1, {"Heart Ring", "Herzring"}, {"Hearts come back slowly while you fight.", "Beim Kämpfen kommen langsam Herzen zurück."}, 2},
-  {R_CHARGE, {"Charge Ring", "Laderring"}, {"The spin attack is ready much sooner.", "Die Wirbelattacke ist viel schneller bereit."}, 3},
-  {R_LIGHT1, {"Light Ring", "Lichtring"}, {"Sword beams with two hearts missing, too.", "Schwertstrahlen auch, wenn zwei Herzen fehlen."}, 5},
-  {R_POWER2, {"Attack Ring Lv. 2", "Angriffsring Lvl 2"}, {"Your sword hits much harder, but you take more.", "Dein Schwert trifft viel härter, dafür steckst du mehr ein."}, 2},
-  {R_ARMOR2, {"Armor Ring Lv. 2", "Schutzring Lvl 2"}, {"You take clearly less damage, but your sword is weaker.", "Du nimmst deutlich weniger Schaden, dein Schwert ist schwächer."}, 1},
-  {R_HEART2, {"Heart Ring Lv. 2", "Herzring Lvl 2"}, {"Hearts come back faster while you fight.", "Beim Kämpfen kommen schneller Herzen zurück."}, 2},
-  {R_BOMBPROOF, {"Bombproof Ring", "Bombenschutzring"}, {"Your own bombs don't hurt you.", "Deine eigenen Bomben tun dir nichts."}, 4},
-  {R_BLAST, {"Blast Ring", "Sprengring"}, {"Your bombs do more damage.", "Deine Bomben richten mehr Schaden an."}, 3},
-  {R_POWER3, {"Attack Ring Lv. 3", "Angriffsring Lvl 3"}, {"Your sword hits hardest, but you take much more.", "Dein Schwert trifft am härtesten, dafür steckst du viel mehr ein."}, 2},
-  {R_ARMOR3, {"Armor Ring Lv. 3", "Schutzring Lvl 3"}, {"You take far less damage, but your sword is much weaker.", "Du nimmst viel weniger Schaden, dein Schwert ist viel schwächer."}, 1},
-  {R_LIGHT2, {"Light Ring Lv. 2", "Lichtring Lvl 2"}, {"Sword beams with three hearts missing, too.", "Schwertstrahlen auch, wenn drei Herzen fehlen."}, 5},
-  {R_GREEN, {"Green Ring", "Grüner Ring"}, {"A bit more sword damage, a bit less for you.", "Etwas mehr Schwertschaden, etwas weniger für dich."}, 0},
-  {R_BLUE, {"Blue Ring", "Blauer Ring"}, {"You take half the damage.", "Du nimmst nur halben Schaden."}, 1},
-  {R_RED, {"Red Ring", "Roter Ring"}, {"Your sword does twice the damage.", "Dein Schwert macht doppelten Schaden."}, 2}};
+static const struct { uint8_t ring; const char *name[2], *about[2]; } rings[] = {
+  {R_POWER1, {"Attack Ring", "Angriffsring"}, {"Your sword hits harder, but you take a little more.", "Dein Schwert trifft härter, dafür steckst du etwas mehr ein."}},
+  {R_ARMOR1, {"Armor Ring", "Schutzring"}, {"You take less damage, but your sword is a little weaker.", "Du nimmst weniger Schaden, dein Schwert ist etwas schwächer."}},
+  {R_ENERGY, {"Energy Ring", "Energiering"}, {"Hold the sword button: beams instead of a spin.", "Schwertknopf halten: Strahlen statt Wirbelattacke."}},
+  {R_HEART1, {"Heart Ring", "Herzring"}, {"Hearts come back slowly while you fight.", "Beim Kämpfen kommen langsam Herzen zurück."}},
+  {R_CHARGE, {"Charge Ring", "Laderring"}, {"The spin attack is ready much sooner.", "Die Wirbelattacke ist viel schneller bereit."}},
+  {R_LIGHT1, {"Light Ring", "Lichtring"}, {"Sword beams with two hearts missing, too.", "Schwertstrahlen auch, wenn zwei Herzen fehlen."}},
+  {R_POWER2, {"Attack Ring Lv. 2", "Angriffsring Lvl 2"}, {"Your sword hits much harder, but you take more.", "Dein Schwert trifft viel härter, dafür steckst du mehr ein."}},
+  {R_ARMOR2, {"Armor Ring Lv. 2", "Schutzring Lvl 2"}, {"You take clearly less damage, but your sword is weaker.", "Du nimmst deutlich weniger Schaden, dein Schwert ist schwächer."}},
+  {R_HEART2, {"Heart Ring Lv. 2", "Herzring Lvl 2"}, {"Hearts come back faster while you fight.", "Beim Kämpfen kommen schneller Herzen zurück."}},
+  {R_BOMBPROOF, {"Bombproof Ring", "Bombenschutzring"}, {"Your own bombs don't hurt you.", "Deine eigenen Bomben tun dir nichts."}},
+  {R_BLAST, {"Blast Ring", "Sprengring"}, {"Your bombs do more damage.", "Deine Bomben richten mehr Schaden an."}},
+  {R_POWER3, {"Attack Ring Lv. 3", "Angriffsring Lvl 3"}, {"Your sword hits hardest, but you take much more.", "Dein Schwert trifft am härtesten, dafür steckst du viel mehr ein."}},
+  {R_ARMOR3, {"Armor Ring Lv. 3", "Schutzring Lvl 3"}, {"You take far less damage, but your sword is much weaker.", "Du nimmst viel weniger Schaden, dein Schwert ist viel schwächer."}},
+  {R_LIGHT2, {"Light Ring Lv. 2", "Lichtring Lvl 2"}, {"Sword beams with three hearts missing, too.", "Schwertstrahlen auch, wenn drei Herzen fehlen."}},
+  {R_GREEN, {"Green Ring", "Grüner Ring"}, {"A bit more sword damage, a bit less for you.", "Etwas mehr Schwertschaden, etwas weniger für dich."}},
+  {R_BLUE, {"Blue Ring", "Blauer Ring"}, {"You take half the damage.", "Du nimmst nur halben Schaden."}},
+  {R_RED, {"Red Ring", "Roter Ring"}, {"Your sword does twice the damage.", "Dein Schwert macht doppelten Schaden."}}};
 enum { RINGS_HERE = sizeof rings / sizeof *rings };
 static bool has_ring(int i) { return rush.gear.rings >> rings[i].ring & 1; }
 
@@ -413,7 +419,7 @@ static void take_reward(GB *gb, uint8_t what) {
 
 // --- the podiums --------------------------------------------------------------------------------------
 
-enum { WIDE = 16, SIDE_VIEW = 0x20, CALM_AGES = 0x13, CALM_SEASONS = 0x12, CALM_PLACE = 0x97, APART = 3, AFTER_CHOICE = 50, REACH = 22 };
+enum { WIDE = 16, SIDE_VIEW = 0x20, CALM_AGES = 0x13, CALM_SEASONS = 0x12, CALM_PLACE = 0x97, APART = 3, AFTER_CHOICE = 60, REACH = 22, PRESS_KEPT = 15, SHUT_AFTER = 90 };
 static bool stands(GB *gb, int pos) { return coop_can_stand(gb, (pos & 0xf0) + 8, (pos & 15) * 16 + 8); }
 
 // Three tiles in a row near the middle of the room, with room before them, and a way there for Link.
@@ -455,6 +461,42 @@ static bool find_places(GB *gb, uint8_t out[3]) {
 
 static uint8_t *flags_of(GB *gb, const Fight *f) { return &gb->wram[0][(f->group & 1 ? 0xa00 : 0x900) | f->room]; }
 
+static void free_link(GB *gb) { W8(wDisabledObjects) = W8(wMenuDisabled) = W8(wDisableLinkCollisionsAndMenu) = W8(wLinkImmobilized) = 0; }
+// Before he is taken somewhere else: nothing of what he was doing comes along, no raised shield, half a swing or fixed look (clearAllParentItems).
+static void let_go(GB *gb) {
+  enum { FIRST_PARENT = 2, LAST_PARENT = 5 };
+  free_link(gb);
+  W8(wLinkForceState) = W8(wLinkGrabState) = W8(wLinkGrabState2) = 0;
+  W8(wLinkInAir) = W8(wLinkSwimmingState) = 0;
+  W8(wUsingShield) = W8(wcc63) = W8(wMagnetGloveState) = W8(wLinkUsingItem1) = W8(wLinkTurningDisabled) = 0;
+  for (int i = FIRST_PARENT; i <= LAST_PARENT; i++) memset(&gb->wram[1][i << 8], 0, 64);
+  uint8_t *link = &gb->wram[1][w1Link_enabled & 0xfff];
+  link[4] = 1;
+  link[5] = link[0x0e] = link[0x0f] = 0;
+}
+
+// Nobody leaves an arena on foot. The way in falls shut behind him as ever; once the boss lies there, what would open the doors is gone, and
+// whatever is still open at the edge of the room is a wall.
+static void shut(GB *gb, bool over) {
+  enum { SCRIPT = 0x20, DOOR = 0x1e, WALL = 0x0f, TOP = 12 };
+  if (over) for (int i = 0; i < 16; i++) { uint8_t *o = &gb->wram[1][i << 8 | 0x40]; if (o[0] && (o[1] == DOOR || o[1] == SCRIPT)) memset(o, 0, 64); }
+  int high = W8(wRoomHeight) / 2, wide = W8(wRoomWidth) / 2;
+  uint8_t *walls = &gb->wram[0][wRoomCollisions & 0xfff], *link = &gb->wram[1][w1Link_enabled & 0xfff];
+  if (high < 5 || high > 11 || wide < 9 || wide > 15) return;
+  bool side = W8(wTilesetFlags) & SIDE_VIEW;
+  if (side && link[0x0b] < TOP) link[0x0b] = TOP;
+  for (int y = 0; y < high; y++) for (int x = 0; x < wide; x++) {
+    if (x && x < wide - 1 && (side || (y && y < high - 1))) continue;
+    if (abs(link[0x0b] - y * 16 - 8) >= 16 || abs(link[0x0d] - x * 16 - 8) >= 16) walls[y << 4 | x] = WALL;         // not where he stands himself
+  }
+}
+
+// A hole with a floor below it is a hole like any other here: he gets up again at the edge of the same arena.
+static void no_way_down(GB *gb) {
+  enum { FALLS = 2, HOLE = 1, HOLE_WITH_A_FLOOR = 2 };
+  if (gb->wram[1][(w1Link_enabled & 0xfff) + 4] == FALLS && W8(wActiveTileType) == HOLE_WITH_A_FLOOR) W8(wActiveTileType) = HOLE;
+}
+
 static void to_the_fight(GB *gb, const Fight *f) {
   int side = gPlayer > 1 ? f->room == 0x36 ? 0 : gPlayer - 1 : 0;               // side by side, where there is room
   uint8_t place = (uint8_t)(f->place + (gPlayer == 3 ? -1 : side));
@@ -464,12 +506,7 @@ static void to_the_fight(GB *gb, const Fight *f) {
   static const uint8_t octogon[] = {0, 0, 0xff, 0x28, 0x28, 0x78, 0xff};
   memset(&gb->wram[0][wTmpcfc0 & 0xfff], 0, 0x20);
   if (f->also) memcpy(&gb->wram[0][(wTmpcfc0 & 0xfff) + 0x10], octogon, sizeof octogon);
-  W8(wDisabledObjects) = W8(wMenuDisabled) = W8(wDisableLinkCollisionsAndMenu) = 0;
-  W8(wLinkForceState) = W8(wLinkGrabState) = W8(wLinkGrabState2) = W8(wLinkImmobilized) = 0;
-  W8(wLinkInAir) = W8(wLinkSwimmingState) = 0;
-  uint8_t *link = &gb->wram[1][w1Link_enabled & 0xfff];
-  link[4] = 1;
-  link[5] = link[0x0e] = link[0x0f] = 0;
+  let_go(gb);
   W8(wScreenTransitionDirection) = 0;           // from there he walks in: up
   const uint8_t to[] = {(uint8_t)(0x80 | f->group), f->room, 0, place, 1};      // group, room, transition, position, transition 2
   memcpy(&gb->wram[0][wWarpDestGroup & 0xfff], to, sizeof to);
@@ -499,7 +536,7 @@ static void go_on(int to) {
   rush.won = rush.away = rush.waited = 0;
   rush.there = rush.asked = rush.fell_here = rush.calm = false;
   rush.nowhere = 0;
-  rush.spot.known = rush.spot.up = false;
+  rush.spot.known = rush.spot.up = rush.spot.others = false;
   store();
   fprintf(stderr, "rush: %d of %d\n", rush.at, RUSH_FIGHTS);
 }
@@ -524,16 +561,11 @@ static bool others_choose(void) {
   for (int p = 1; p <= NET_PLAYERS; p++) if (chooses(p)) return true;
   return false;
 }
-static bool at_podiums(void) { return rush.on && !rush.old && rush.at < RUSH_FIGHTS && (rush.taken < rush.at || (rush.spot.known && (rush.spot.wait > 0 || others_choose()))); }
+static bool at_podiums(void) { return rush.on && !rush.old && rush.at < RUSH_FIGHTS && (rush.taken < rush.at || (rush.spot.known && (rush.spot.wait > 0 || rush.spot.others || others_choose()))); }
 
 static bool in_scene(GB *gb) { return !loadout_can_give(gb); }
 static void warp_to(GB *gb, uint8_t group, uint8_t room, uint8_t place) {
-  W8(wDisabledObjects) = W8(wMenuDisabled) = W8(wDisableLinkCollisionsAndMenu) = 0;
-  W8(wLinkForceState) = W8(wLinkGrabState) = W8(wLinkGrabState2) = W8(wLinkImmobilized) = 0;
-  W8(wLinkInAir) = W8(wLinkSwimmingState) = 0;
-  uint8_t *link = &gb->wram[1][w1Link_enabled & 0xfff];
-  link[4] = 1;
-  link[5] = link[0x0e] = link[0x0f] = 0;
+  let_go(gb);
   W8(wScreenTransitionDirection) = 0;           // from there he walks in: up
   const uint8_t to[] = {(uint8_t)(0x80 | group), room, 0, place, 1};            // group, room, transition, position, transition 2
   memcpy(&gb->wram[0][wWarpDestGroup & 0xfff], to, sizeof to);
@@ -570,6 +602,7 @@ static void podiums(GB *gb) {
     if (seasons != (game_seasons != 0)) { rush.calm = rush.fell_here = false; if (!rush.asked) rush.trip = rush.asked = true; return; }
     if ((rush.fell_here || rush.calm) && rush.fitted && W8(wActiveGroup) == group && W8(wActiveRoom) == room) {
       rush.away = 0;
+      shut(gb, true);
       if (in_scene(gb)) return;
       if (!find_places(gb, rush.spot.at)) { rush.nowhere++; return; }
       rush.spot.group = group;
@@ -593,20 +626,25 @@ static void podiums(GB *gb) {
     rush.away = rush.waited = 0;
   }
   rush.away = 0;
+  shut(gb, true);
   if (in_scene(gb) && !rush.spot.up) return;
+  if (!in_scene(gb)) free_link(gb);           // a boss that fell in the middle of something may have left him held
   no_enemies(gb);
   if (!rush.spot.up) {
     if (rush.taken < rush.at) offers(rush.taken, rush.spot.offer);
     rush.spot.round = rush.taken;
     rush.spot.up = true;
-    rush.press = false;
+    rush.press = 0;
+    if (rush.taken < rush.at) for (int i = 0; i < 3; i++) {             // nobody stands in one; from now on it is a wall as any other
+      int dy = link[0x0b] - (rush.spot.at[i] & 0xf0) - 8, dx = link[0x0d] - (rush.spot.at[i] & 15) * 16 - 8;
+      if (abs(dy) < 14 && abs(dx) < 13) link[0x0b] = (uint8_t)((rush.spot.at[i] & 0xf0) + 24);
+    }
     for (int i = 0; i < 3; i++) rush.spot.under[i] = gb->wram[0][(wRoomCollisions & 0xfff) + rush.spot.at[i]];
     coop_sound(gb, SND_APPEAR);
   }
   if (rush.taken == rush.spot.round && rush.taken < rush.at) for (int i = 0; i < 3; i++) {
     gb->wram[0][(wRoomCollisions & 0xfff) + rush.spot.at[i]] = 0x0f;
     int dy = link[0x0b] - (rush.spot.at[i] & 0xf0) - 8, dx = link[0x0d] - (rush.spot.at[i] & 15) * 16 - 8;
-    if (abs(dy) < 12 && abs(dx) < 12) link[0x0b] = (uint8_t)((rush.spot.at[i] & 0xf0) + 24);        // nobody stands in one
     if (dy * dy + dx * dx < REACH * REACH && dy > -6) rush.near = i;
   }
   if (rush.spot.wait > 0) {
@@ -614,13 +652,24 @@ static void podiums(GB *gb) {
     rush.spot.up = false;               // one more to choose: a boss the others beat without us
     return;
   }
-  bool press = rush.press;
-  rush.press = false;
-  if (press && rush.near >= 0 && !in_scene(gb)) {
-    take_reward(gb, rush.spot.offer[rush.near]);
-    fprintf(stderr, "rush: reward %d, %d of %d\n", rush.spot.offer[rush.near], rush.near + 1, 3);
+  if (rush.taken >= rush.at) {          // on they go together, a moment after the last one has chosen
+    if (others_choose()) rush.spot.others = true;
+    else if (rush.spot.others) { rush.spot.others = false; rush.spot.wait = AFTER_CHOICE; coop_sound(gb, SND_GET); }
+    return;
+  }
+  if (rush.press) rush.press--;
+  if (rush.press && rush.near >= 0 && !in_scene(gb)) {
+    uint8_t what = rush.spot.offer[rush.near];
+    const char *name, *about;
+    reward_text(what, false, &name, &about);
+    snprintf(rush.spot.got[0], sizeof rush.spot.got[0], "%s", name);
+    reward_text(what, true, &name, &about);
+    snprintf(rush.spot.got[1], sizeof rush.spot.got[1], "%s", name);
+    take_reward(gb, what);
+    fprintf(stderr, "rush: reward %d, %d of %d\n", what, rush.near + 1, 3);
     rush.taken++;
     rush.near = -1;
+    rush.press = 0;
     for (int i = 0; i < 3; i++) gb->wram[0][(wRoomCollisions & 0xfff) + rush.spot.at[i]] = rush.spot.under[i];
     rush.spot.wait = AFTER_CHOICE;
     store();
@@ -649,27 +698,40 @@ static void look_after(GB *gb) {
   }
 }
 
+// A before a podium takes what is on it. That one press is ours until it is let go, and no other.
 uint8_t rush_joy(uint8_t joy) {
   enum { A_BUTTON = 1 };
   bool a = joy & A_BUTTON;
-  if (rush.near >= 0 && a && !rush.held) rush.press = true;
-  bool ours = rush.near >= 0 || (rush.held && rush.press) || (rush.spot.up && rush.spot.wait > 0);
+  if (a && !rush.held && rush.near >= 0) { rush.press = PRESS_KEPT; rush.ours = true; }
+  if (!a) rush.ours = false;
   rush.held = a;
-  return ours ? (uint8_t)(joy & ~A_BUTTON) : joy;
+  return rush.ours ? (uint8_t)(joy & ~A_BUTTON) : joy;
 }
 
+static PodiumLook look_of(uint8_t what) {
+  PodiumLook p = {.ring = -1};
+  switch (what) {
+  case HEART: p.picture = 0x3b; break;
+  case HEAL: p.picture = SHOP_PICTURES + 7; break;
+  case BLUE: p.tunic = 1; break;
+  case RED: p.tunic = 2; break;
+  case SWORD: p.picture = rush.gear.sword >= 2 || act_of(rush.taken) >= 3 ? 0x12 : 0x11; break;
+  case BOMBS: p.picture = 0x05; break;
+  case LAUNCHER: p.picture = 0x21; p.seasons = game_seasons; break;
+  case CAPE: p.picture = 0x17; p.seasons = true; break;
+  case BOOMERANG: p.picture = 0x1d; p.seasons = true; break;
+  case CANE: p.picture = 0x17; break;
+  default: if (what >= RING && what < RING + RINGS_HERE) p.ring = rings[what - RING].ring;
+  }
+  return p;
+}
 bool rush_podiums(GB *gb, PodiumLook out[3]) {
   if (!rush_on() || rush.old || !rush.spot.known || !rush.spot.up || rush.taken >= rush.at || rush.spot.wait > 0 || W8(wActiveGroup) != rush.spot.group || W8(wActiveRoom) != rush.spot.room || W8(wOpenedMenuType)) return false;
-  static const struct { uint8_t seasons, picture; } looks[RING] = {[HEART] = {0, 0x3b}, [HEAL] = {0, SHOP_PICTURES + 7}, [SWORD] = {0, 0x11}, [BOMBS] = {0, 0x05}, [LAUNCHER] = {1, 0x21}, [CAPE] = {1, 0x17}, [BOOMERANG] = {1, 0x1d}, [CANE] = {0, 0x17}};
   for (int i = 0; i < 3; i++) {
-    uint8_t w = rush.spot.offer[i];
-    PodiumLook *p = &out[i];
-    *p = (PodiumLook){.y = (rush.spot.at[i] & 0xf0) + 8, .x = (rush.spot.at[i] & 15) * 16 + 8, .near = rush.near == i, .palette = -1};
-    if (w == BLUE || w == RED) p->tunic = w == BLUE ? 1 : 2;
-    else if (w >= RING) { p->picture = 0x0e; p->palette = rings[w - RING].palette; }
-    else if (w == LAUNCHER && !game_seasons) p->picture = 0x21;
-    else if (w == SWORD) p->picture = rush.gear.sword >= 2 || act_of(rush.taken) >= 3 ? 0x12 : 0x11;
-    else { p->seasons = looks[w].seasons; p->picture = looks[w].picture; }
+    out[i] = look_of(rush.spot.offer[i]);
+    out[i].y = (rush.spot.at[i] & 0xf0) + 8;
+    out[i].x = (rush.spot.at[i] & 15) * 16 + 8;
+    out[i].near = rush.near == i;
   }
   return true;
 }
@@ -686,8 +748,12 @@ bool rush_board(bool de, RushBoard *b) {
     snprintf(b->hint, sizeof b->hint, "%s", de ? "A: Nehmen" : "A: take it");
     return true;
   }
-  if (!others_choose()) return false;
   snprintf(b->title, sizeof b->title, "%s", de ? "Gewählt" : "Chosen");
+  snprintf(b->name, sizeof b->name, "%s", rush.spot.got[de]);
+  if (!others_choose()) {
+    snprintf(b->line, sizeof b->line, de ? "Gleich geht es weiter. Boss %d von %d: %s" : "On we go. Boss %d of %d: %s", rush.at + 1, RUSH_FIGHTS, fights[rush.at].name);
+    return true;
+  }
   for (int p = 1, n = 0; p <= NET_PLAYERS; p++) if (chooses(p)) {
     size_t at = strlen(b->line);
     snprintf(b->line + at, sizeof b->line - at, "%s%s", n++ ? ", " : de ? "Es wählt noch: " : "Still choosing: ", coop_name(p, de));
@@ -704,11 +770,12 @@ void rush_build(bool de, char *out, size_t size) {
   if (r && n < size) snprintf(out + n, size - n, r == 1 ? ", %d Ring" : de ? ", %d Ringe" : ", %d rings", r);
 }
 
-void rush_frame(GB *gb) {
+static void step(GB *gb) {
   if (!rush_on() || rush.at >= RUSH_FIGHTS || !threads_parked(gb) || !loadout_file_running(gb)) return;
   const Fight *f = &fights[rush.at];
   if (!rush.old) {
     no_containers(gb);
+    if (rush.at < VERAN || at_podiums()) no_way_down(gb);
     look_after(gb);
     if (rush.ahead > rush.at) { if (rush.ahead == RUSH_FIGHTS) go_on(rush.ahead); else beaten(gb, rush.ahead, false); if (rush.at >= RUSH_FIGHTS) return; }
     if (at_podiums()) { podiums(gb); return; }
@@ -717,6 +784,7 @@ void rush_frame(GB *gb) {
   if (W8(wLinkDeathTrigger)) { rush.there = false; rush.won = 0; }             // once he is up again it begins anew
   bool here = (rush.old || rush.fitted) && f->seasons == (game_seasons != 0) && W8(wActiveGroup) == f->group && W8(wActiveRoom) == f->room;
   if (here && rush.there && (rush.won || fell(gb, rush.at))) {
+    if (!rush.old) shut(gb, true);
     // the last blow of the two rulers begins a long scene, which is not for here
     int wait = rush.at == VERAN || rush.at == ONOX ? 60 : WON_FRAMES;
     if (!rush.won) fprintf(stderr, "rush: %s is beaten\n", f->name);
@@ -730,6 +798,7 @@ void rush_frame(GB *gb) {
   }
   if (here && rush.there) {
     rush.away = 0;
+    if (!rush.old && rush.settled > SHUT_AFTER) shut(gb, false);        // until then the doors do it themselves, to be seen
     back_here(gb, f);
     // the boss waits for the door behind Link to fall shut, and nobody came through one
     if (++rush.settled > 50 && W8(wcc93) == 0x80 && W8(wLinkForceState) == 0) W8(wcc93) = 0;
@@ -738,11 +807,12 @@ void rush_frame(GB *gb) {
   rush.settled = 0;
   // Twinrova's part and the dragon's are played elsewhere, and a door may lead out: he is given time
   if (rush.there && ((f->also && W8(wActiveRoom) == f->also) || rush.at >= ONOX) && mem_rd(gb, wThreadStateBuffer + 15) != 0) {
+    if (!rush.old && !in_scene(gb)) shut(gb, false);
     if (fell(gb, rush.at)) { if (rush.old || rush.at == LAST) go_on(rush.at + 1); else beaten(gb, rush.at + 1, false); }
     return;
   }
   if (rush.there && ++rush.away < LOST_FRAMES) return;
-  if (!loadout_can_give(gb) && !((rush.at > VERAN || rush.at == LAST) && loadout_file_running(gb) && ++rush.waited > PATIENCE)) return;
+  if (!loadout_can_give(gb) && !((!rush.old || rush.at > VERAN) && !W8(wOpenedMenuType) && !W8(wTextIsActive) && loadout_file_running(gb) && ++rush.waited > PATIENCE)) return;
   if (rush.at == LAST) { W8(wIsLinkedGame) = 1; W8(wFileIsLinkedGame) |= 1; }
   if (rush.old) outfit(gb);
   else {
@@ -756,9 +826,10 @@ void rush_frame(GB *gb) {
   to_the_fight(gb, f);
   back_here(gb, f);
   rush.there = rush.news = true;
-  rush.spot.known = rush.spot.up = rush.calm = false;
+  rush.spot.known = rush.spot.up = rush.spot.others = rush.calm = false;
   rush.away = rush.waited = 0;
 }
+void rush_frame(GB *gb) { step(gb); write_down(); }
 bool rush_wants_trip(void) { bool t = rush.trip; rush.trip = false; return t; }
 
 void rush_net(uint32_t with) {

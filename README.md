@@ -3,7 +3,7 @@
 **Two classic Zelda adventures, connected into one game, for one to three players.**
 Native PC port · online co-op · a randomizer across both worlds · Windows & Linux
 
-[**Download v1.2.1**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
+[**Download v1.2.2**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
 
 ![Three players fight a boss together and share its health bar](docs/coop.png)
 
@@ -49,11 +49,11 @@ Built on **[kirby-letsgo/oracles-decomp](https://github.com/kirby-letsgo/oracles
 You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodified **European** versions (the USA versions work, too). The randomizer and travelling between the worlds need both.
 
 **Windows**
-1. Download `Oracles-Coop-v1.2.1-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
+1. Download `Oracles-Coop-v1.2.2-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
 2. Start `Oracles.exe`. If Windows warns about an unknown program (the file is not signed), choose "More info", then "Run anyway".
 
 **Linux and Steam Deck**
-1. Download `Oracles-Coop-v1.2.1-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
+1. Download `Oracles-Coop-v1.2.2-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
 2. Start `./Oracles`. If it is not executable: `chmod +x Oracles`. The Steam Deck has not been tested yet.
 
 **Then, on both**
@@ -77,7 +77,7 @@ You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodifi
 - **Co-op randomizer:** the same shuffled worlds for everyone. What one player finds, all get.
 - **Multiworld:** everyone has worlds of their own, and what you find may belong to anyone.
 - **Versus race:** everyone plays the same seed alone, at the same time. The first to beat Ganon wins.
-- **Boss rush (roguelike):** 19 fights in four acts, from Aquamentus to Ganon, against the clock. You begin with 5 hearts and simple gear. After each win 2 hearts come back, and three podiums hold a reward each: survival, attack, or gadgets and rings. Everybody chooses one for himself. What a boss cannot be beaten without is lent for that fight. Alone or for up to three, with shared boss health.
+- **Boss rush (roguelike):** 19 fights in four acts, from Aquamentus to Ganon, against the clock. You begin with 5 hearts and simple gear. After each win 2 hearts come back, and three podiums hold a reward each: survival, attack, or gadgets and rings. Everybody chooses one for himself, then the next arena follows by itself. What a boss cannot be beaten without is lent for that fight. Alone or for up to three, with shared boss health.
 - **Daily seed (today):** one button in the hub. Seed and rules come from the date, so everybody has the same run that day.
 
 **A randomizer across both worlds**
@@ -207,11 +207,11 @@ Die Screenshots stehen [oben im englischen Teil](#screenshots). Das Spiel selbst
 Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die unveränderten **Europa-Fassungen** (die USA-Fassungen gehen auch). Für Randomizer und Weltenreise sind beide nötig.
 
 **Windows**
-1. `Oracles-Coop-v1.2.1-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
+1. `Oracles-Coop-v1.2.2-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
 2. `Oracles.exe` starten. Warnt Windows vor einem unbekannten Programm (die Datei ist nicht signiert): „Weitere Informationen“, dann „Trotzdem ausführen“.
 
 **Linux und Steam Deck**
-1. `Oracles-Coop-v1.2.1-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
+1. `Oracles-Coop-v1.2.2-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
 2. `./Oracles` starten. Ist die Datei nicht ausführbar: `chmod +x Oracles`. Auf dem Steam Deck ist es noch nicht getestet.
 
 **Danach auf beiden**
@@ -235,7 +235,7 @@ Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die
 - **Koop-Randomizer:** dieselben gemischten Welten für alle. Was einer findet, bekommen alle.
 - **Multiworld:** Jeder hat eigene Welten, und dein Fund kann jedem gehören.
 - **Gegeneinander:** Jeder spielt denselben Seed für sich, alle zur selben Zeit. Wer Ganon zuerst besiegt, gewinnt.
-- **Boss-Rush (Roguelike):** 19 Kämpfe in vier Akten, von Aquamentus bis Ganon, auf Zeit. Du beginnst mit 5 Herzen und einfacher Ausrüstung. Nach jedem Sieg kommen 2 Herzen zurück, und auf drei Podesten liegt je eine Belohnung: Überleben, Angriff oder Gadgets und Ringe. Jeder wählt für sich eine. Was ein Boss zwingend verlangt, gibt es für den Kampf geliehen. Allein oder bis zu dritt, mit gemeinsamem Bossleben.
+- **Boss-Rush (Roguelike):** 19 Kämpfe in vier Akten, von Aquamentus bis Ganon, auf Zeit. Du beginnst mit 5 Herzen und einfacher Ausrüstung. Nach jedem Sieg kommen 2 Herzen zurück, und auf drei Podesten liegt je eine Belohnung: Überleben, Angriff oder Gadgets und Ringe. Jeder wählt für sich eine, dann geht es von selbst in die nächste Arena. Was ein Boss zwingend verlangt, gibt es für den Kampf geliehen. Allein oder bis zu dritt, mit gemeinsamem Bossleben.
 - **Daily Seed (Heute):** ein Knopf im Hub. Seed und Regeln kommen aus dem Datum, an einem Tag spielen also alle dasselbe.
 
 **Randomizer über beide Welten**

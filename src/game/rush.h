@@ -25,7 +25,8 @@ int rush_tunic(void);                   // the one he wears: 0 none, 1 blue, 2 r
 int rush_taken_damage(int eighths);     // the blue tunic
 uint8_t rush_dealt_damage(uint8_t item, uint8_t damage);        // the red one, and better bombs; damage as an item has it, below zero
 uint8_t rush_joy(uint8_t joy);          // before a podium A takes what is on it
-typedef struct { int y, x, picture, palette, tunic; bool seasons, near; } PodiumLook;           // picture: pictures.h, of that game; palette: -1 its own; tunic: 1 blue, 2 red, instead of a picture
+// picture: pictures.h, of that game, by the treasure object or (in_hand) as the bag shows it; or a ring (else -1); or a tunic: 1 blue, 2 red
+typedef struct { int y, x, picture, level, ring, tunic; bool seasons, in_hand, near; } PodiumLook;
 bool rush_podiums(struct GB *gb, PodiumLook out[3]);
 typedef struct { char title[48], name[48], line[120], hint[24]; } RushBoard;
 bool rush_board(bool german, RushBoard *out);   // what is to be read meanwhile

@@ -2444,7 +2444,7 @@ static void extras_frame(GB *gb) {
 
 static void coop_frame(GB *gb) {
   static bool on;
-  if (portal.leaving < 0 && portal_frame(gb)) portal.stepped = true;
+  if (portal.leaving < 0 && portal_frame(gb) && !rush_on()) portal.stepped = true;
   rando_frame(gb);
   finale_frame(gb);
   race_frame(gb);

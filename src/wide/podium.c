@@ -13,8 +13,6 @@ static const char *const stone[16] = {
 static const char *const tunic[16] = {
   "................", "....111..111....", "..112213312211..", ".12222233222221.", "1222222222222221", "1222122222212221", "1221122222211221", ".11.122222221.11",
   "...1222222221...", "...1333333331...", "...1331111331...", "...1222222221...", "..122222222221..", "..122222222221..", "..122122221221..", "...11.1111.11..."};
-static const uint8_t bright[8][3][3] = {{{0, 0, 0}, {16, 168, 64}, {248, 184, 120}}, {{0, 0, 0}, {40, 80, 248}, {248, 208, 152}}, {{0, 0, 0}, {240, 24, 24}, {248, 208, 152}}, {{0, 0, 0}, {248, 128, 0}, {248, 240, 160}},
-                                         {{0, 0, 0}, {80, 120, 248}, {255, 255, 255}}, {{0, 0, 0}, {248, 40, 40}, {248, 224, 80}}, {{0, 0, 0}, {160, 80, 20}, {248, 200, 120}}, {{0, 0, 0}, {90, 90, 90}, {220, 220, 220}}};
 void podium_draw(const GBSample *s, bool seasons, const uint8_t *rom, size_t rom_size, const PlayerState *local, const PodiumLook look[3], uint8_t *pic, int pic_w) {
   static const uint8_t grey[5][3] = {{0}, {20, 18, 30}, {150, 146, 168}, {214, 212, 228}, {104, 98, 124}}, gold[5][3] = {{0}, {40, 24, 0}, {216, 160, 40}, {255, 232, 144}, {160, 104, 24}};
   static unsigned t;
@@ -30,23 +28,21 @@ void podium_draw(const GBSample *s, bool seasons, const uint8_t *rom, size_t rom
   for (int i = 0; i < 3; i++) {
     const PodiumLook *p = &look[i];
     for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if (stone[y][x] != '.') SPOT(p->y - 8 + y, p->x - 8 + x, (p->near ? gold : grey)[stone[y][x] - '0']);
-    const Picture *q = p->tunic ? NULL : picture_of(p->seasons, p->picture);
     int top = p->y - 22 - bob;
-    uint8_t kind[18][18] = {{0}};
-    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
-      if (p->tunic) { char c = tunic[y][x]; kind[y + 1][x + 1] = c >= '1' && c <= '3' ? (uint8_t)(c - '0') : 0; continue; }
-      if (!q) continue;
-      const uint8_t *row = q->tiles + x / 8 * 32 + y * 2;
-      kind[y + 1][x + 1] = (uint8_t)((row[0] >> (7 - x % 8) & 1) | (row[1] >> (7 - x % 8) & 1) << 1);
-    }
-    int palette = p->tunic ? p->tunic : p->palette >= 0 ? p->palette : q ? q->palette & 7 : 0;
+    uint8_t own[PICTURE_RGBA];
+    const uint8_t *art = p->ring >= 0 ? picture_ring(p->ring) : own;
+    if (p->tunic) {
+      memset(own, 0, sizeof own);
+      for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if (tunic[y][x] != '.') { memcpy(own + (y * 16 + x) * 4, sprite_colours[p->tunic][tunic[y][x] - '1'], 3); own[(y * 16 + x) * 4 + 3] = 255; }
+    } else if (p->ring < 0) picture_paint(p->in_hand ? picture_in_hand(p->seasons, p->picture, p->level) : picture_of(p->seasons, p->picture), own);
+    if (!art) continue;
+#define THERE(y, x) ((y) >= 0 && (x) >= 0 && (y) < 16 && (x) < 16 && art[((y) * 16 + (x)) * 4 + 3])
     static const uint8_t rim[3] = {255, 255, 255};
-    for (int y = 0; y < 18; y++) for (int x = 0; x < 18; x++) {
-      int c = kind[y][x];
-      bool edge = !c && ((y && kind[y - 1][x]) || (x && kind[y][x - 1]) || (y < 17 && kind[y + 1][x]) || (x < 17 && kind[y][x + 1]));
-      if (c) SPOT(top - 1 + y, p->x - 9 + x, bright[palette][c - 1]);
-      else if (edge) SPOT(top - 1 + y, p->x - 9 + x, rim);
+    for (int y = -1; y < 17; y++) for (int x = -1; x < 17; x++) {
+      if (THERE(y, x)) SPOT(top + y, p->x - 8 + x, art + (y * 16 + x) * 4);
+      else if (THERE(y - 1, x) || THERE(y + 1, x) || THERE(y, x - 1) || THERE(y, x + 1)) SPOT(top + y, p->x - 8 + x, rim);
     }
+#undef THERE
   }
 #undef SPOT
 }

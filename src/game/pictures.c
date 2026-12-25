@@ -6,6 +6,11 @@ enum { HARP = 0x68, TREASURE = 0x60, SHOP = 0x47, SHEET = PICTURE_SHEET, SHEET_T
 static Picture pictures[2][PICTURES];
 enum { HAND_THINGS = 0x20 };
 static Picture in_hand[2][HAND_THINGS][2];
+// standardSpritePaletteData, the same in both games, without the first colour, which is not drawn
+const uint8_t sprite_colours[8][3][3] = {{{0, 0, 0}, {0x10, 0xad, 0x42}, {0xff, 0xd6, 0x8c}}, {{0, 0, 0}, {0x18, 0x84, 0xff}, {0xff, 0xd6, 0x8c}}, {{0, 0, 0}, {0xff, 0x08, 0x29}, {0xff, 0xd6, 0x8c}},
+  {{0, 0, 0}, {0xff, 0x7b, 0x08}, {0xff, 0xd6, 0x8c}}, {{0x73, 0xad, 0xff}, {0, 0, 0xff}, {0, 0, 0}}, {{0xff, 0xb5, 0x31}, {0xde, 0, 0}, {0, 0, 0}},
+  {{0xf8, 0xf8, 0xf8}, {0xa0, 0xa0, 0xa0}, {0, 0, 0}}, {{0xf8, 0xf8, 0xf8}, {0xa0, 0xa0, 0xa0}, {0, 0, 0}}};
+static struct { bool there; uint8_t rgba[64][PICTURE_RGBA]; } ring_art;
 
 const Picture *picture_of(bool seasons, int subid) {
   return subid >= 0 && subid < PICTURES && pictures[seasons][subid].there ? &pictures[seasons][subid] : NULL;
@@ -16,12 +21,12 @@ static size_t at_bank(int bank, int address) { return (size_t)(bank & 0x3f) * 0x
 static uint8_t rd(const GB *gb, size_t at) { return at < gb->rom_size ? gb->rom[at] : 0; }
 static int word(const GB *gb, size_t at) { return rd(gb, at) | rd(gb, at + 1) << 8; }
 
-// decompressGraphics, for one sheet
-static void unpack(const GB *gb, int mode, size_t in, uint8_t out[SHEET]) {
+// decompressGraphics
+static void unpack(const GB *gb, int mode, size_t in, uint8_t *out, size_t size) {
   size_t n = 0;
-  if (mode == 0) { for (; n < SHEET; n++) out[n] = rd(gb, in++); return; }
+  if (mode == 0) { for (; n < size; n++) out[n] = rd(gb, in++); return; }
   if (mode == 2) {                      // for each tile the bytes that are the same common one
-    while (n < SHEET) {
+    while (n < size) {
       int same = rd(gb, in) << 8 | rd(gb, in + 1);
       in += 2;
       uint8_t common = same ? rd(gb, in++) : 0;
@@ -29,9 +34,9 @@ static void unpack(const GB *gb, int mode, size_t in, uint8_t out[SHEET]) {
     }
     return;
   }
-  while (n < SHEET) {                   // copies of what came before
+  while (n < size) {                   // copies of what came before
     uint8_t kinds = rd(gb, in++);
-    for (int i = 7; i >= 0 && n < SHEET; i--) {
+    for (int i = 7; i >= 0 && n < size; i--) {
       if (!(kinds >> i & 1)) { out[n++] = rd(gb, in++); continue; }
       int back, count;
       if (mode == 1) {
@@ -45,14 +50,14 @@ static void unpack(const GB *gb, int mode, size_t in, uint8_t out[SHEET]) {
         count = b >> 3 ? (b >> 3) + 2 : 0;
       }
       if (!count) { count = rd(gb, in++); if (!count) count = 256; }
-      for (; count && n < SHEET; count--, n++) out[n] = (size_t)back <= n ? out[n - (size_t)back] : 0;
+      for (; count && n < size; count--, n++) out[n] = (size_t)back <= n ? out[n - (size_t)back] : 0;
     }
   }
 }
 
 void picture_sheet(const GB *gb, int sheet, uint8_t out[SHEET]) {
   size_t h = at_bank(SYMBANK(objectGfxHeaderTable), SYM(objectGfxHeaderTable)) + (size_t)sheet * 3;
-  unpack(gb, rd(gb, h) >> 6, at_bank(rd(gb, h), (rd(gb, h + 1) & 0x7f) << 8 | rd(gb, h + 2)), out);
+  unpack(gb, rd(gb, h) >> 6, at_bank(rd(gb, h), (rd(gb, h + 1) & 0x7f) << 8 | rd(gb, h + 2)), out, SHEET);
 }
 
 // Entries first to end of an object's list become the pictures from `to` on.
@@ -133,7 +138,76 @@ static void read_hands(GB *gb) {
   }
 }
 
+// The rings as the ring menu has them: four tiles for each out of map_rings (a tile and its attributes; the palettes from 2 on are
+// those of the sprites). There white is the paper, too: it is taken off around the ring and inside it, and stays where it shines.
+static void read_rings(GB *gb) {
+  enum { TILES = 0x40, BASE_TILE = 0xa0, HOLE = 12, MENU_MAP = 0x1b, MAP_AT = 0x57a0 };
+  static uint8_t tiles[TILES * 16];
+  if (ring_art.there) return;
+  // Where they are is not the same in every version. It is said in the list of what the ring menu loads: packed in mode 3, 64 tiles to $8a00, and
+  // after them something to $8e00.
+  size_t h = 0;
+  for (size_t at = 0; at + 12 < gb->rom_size && !h; at++) {
+    const uint8_t *r = gb->rom + at;
+    if (r[3] == 0x8a && !r[4] && r[5] == 0xbf && r[0] > 0xc0 && r[1] >= 0x40 && r[1] < 0x80 && r[9] == 0x8e && !r[10]) h = at;
+  }
+  if (!h) return;
+  unpack(gb, rd(gb, h) >> 6, at_bank(rd(gb, h), (rd(gb, h + 1) & 0x7f) << 8 | rd(gb, h + 2)), tiles, sizeof tiles);
+  for (int ring = 0; ring < 64; ring++) {
+    uint8_t *out = ring_art.rgba[ring], kind[16][16], todo[256];
+    bool seen[16][16] = {{0}};
+    memset(out, 0, PICTURE_RGBA);
+    for (int q = 0; q < 4; q++) {
+      size_t at = at_bank(MENU_MAP, MAP_AT) + (size_t)(ring * 8 + q * 2);
+      int tile = (rd(gb, at) - BASE_TILE) & (TILES - 1), attr = rd(gb, at + 1), palette = ((attr & 7) - 2) & 7;
+      for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+        const uint8_t *row = tiles + tile * 16 + (attr & 0x40 ? 7 - y : y) * 2;
+        int bit = attr & 0x20 ? x : 7 - x, c = (row[0] >> bit & 1) | (row[1] >> bit & 1) << 1, py = q / 2 * 8 + y, px = q % 2 * 8 + x;
+        uint8_t *to = out + (py * 16 + px) * 4;
+        kind[py][px] = (uint8_t)c;
+        if (c) memcpy(to, sprite_colours[palette][c - 1], 3); else memset(to, 255, 3);
+        to[3] = 255;
+      }
+    }
+    for (int start = 0; start < 256; start++) {
+      if (seen[start / 16][start % 16] || kind[start / 16][start % 16]) continue;
+      int n = 0;
+      bool out_side = false;
+      todo[n++] = (uint8_t)start;
+      seen[start / 16][start % 16] = true;
+      for (int at = 0; at < n; at++) {
+        int y = todo[at] / 16, x = todo[at] % 16;
+        static const int8_t step[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        out_side |= !y || !x || y == 15 || x == 15;
+        for (int d = 0; d < 4; d++) {
+          int ny = y + step[d][0], nx = x + step[d][1];
+          if (ny < 0 || nx < 0 || ny > 15 || nx > 15 || seen[ny][nx] || kind[ny][nx]) continue;
+          seen[ny][nx] = true;
+          todo[n++] = (uint8_t)(ny * 16 + nx);
+        }
+      }
+      if (out_side || n >= HOLE) for (int at = 0; at < n; at++) out[todo[at] * 4 + 3] = 0;
+    }
+  }
+  ring_art.there = true;
+}
+
+const uint8_t *picture_ring(int ring) { return ring_art.there && ring >= 0 && ring < 64 ? ring_art.rgba[ring] : NULL; }
+bool picture_paint(const Picture *p, uint8_t rgba[PICTURE_RGBA]) {
+  memset(rgba, 0, PICTURE_RGBA);
+  if (!p) return false;
+  for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+    const uint8_t *row = p->tiles + x / 8 * 32 + y * 2;
+    int c = (row[0] >> (7 - x % 8) & 1) | (row[1] >> (7 - x % 8) & 1) << 1;
+    if (!c) continue;
+    if (c == 3 && p->paper) memset(rgba + (y * 16 + x) * 4, 255, 3); else memcpy(rgba + (y * 16 + x) * 4, sprite_colours[p->palette & 7][c - 1], 3);
+    rgba[(y * 16 + x) * 4 + 3] = 255;
+  }
+  return true;
+}
+
 void pictures_read(GB *gb) {
+  read_rings(gb);
   read_hands(gb);
   memset(pictures[game_seasons ? 1 : 0], 0, sizeof pictures[0]);
   read_object(gb, TREASURE, 0, SHOP_PICTURES, 0);
