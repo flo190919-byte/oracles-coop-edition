@@ -69,6 +69,8 @@ struct lua_State;
 // reported only on stderr -- versus "this is a real, accepted mod for this game whose own payload
 // did not run", which is what mods_enabled()/mods_error() exist to describe.
 bool mods_init(const char *dir, bool seasons);
+// Fair play: from the next mods_init on, mods with changes_game=yes are listed but do not run. For races.
+void mods_fair_play(bool on);
 void mods_shutdown(void);
 
 // The number of mods accepted for the current game, counting both the ones running normally and

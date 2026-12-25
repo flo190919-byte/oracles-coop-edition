@@ -1,6 +1,8 @@
 #include "game/game.h"
 #include "game/features.h"
 #include "game/rando.h"
+#include "game/difficulty.h"
+#include "game/rules.h"
 #include "game/gen.h"
 
 #undef CYC
@@ -66,9 +68,10 @@ static uint16_t treasure_jump_table(GB *gb) {
 void giveTreasure_body_hook(GB *gb) {
   BASE(giveTreasure_body);
   uint16_t sp0_ = gb->sp;
-  if (rando_on()) {
+  if (rando_on() || gDifficulty.rules) {
     uint8_t id = B, param = C;
-    rando_treasure_given(gb, DE, &id, &param);
+    rules_treasure(gb, &id, &param);
+    if (rando_on()) rando_treasure_given(gb, DE, &id, &param);
     B = id;
     C = param;
   }

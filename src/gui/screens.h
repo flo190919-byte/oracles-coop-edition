@@ -79,14 +79,14 @@ int gui_mods(const ModInfo *official, const bool *enabled, int selected, bool pl
 
 // The start hub, and multiplayer and the randomizer (F6): what the page says and its rows; entering shows the code, name
 // or seed being typed.
-#define MULTI_ROWS 72
+#define MULTI_ROWS 80
 // The letters to pick from without a keyboard, in rows of KEY_COLUMNS; the last one takes a letter back.
 #define KEY_COLUMNS 10
 #define KEYS 40
 extern const char gui_keys[KEYS + 1];
 #define GUI_KEY 100              // a tap on letter i: GUI_KEY + i
 #define GUI_CHOICE 1000          // a tap on choice k of row i: GUI_CHOICE + i * MULTI_CHOICES + k
-#define MULTI_CHOICES 4
+#define MULTI_CHOICES 6
 typedef enum { ROW_BUTTON, ROW_TOGGLE, ROW_CHOICE, ROW_PRESETS, ROW_CODE } MultiplayerRowKind;       // presets: choice marked is only applied when picked
 typedef struct {
   const char *label;
@@ -94,6 +94,7 @@ typedef struct {
   bool enabled;
   MultiplayerRowKind kind;
   bool on;                      // a switch
+  bool done;                    // what it is about is done: its value shines
   int at, marked, choices;      // the choice that holds (-1: none), and the one a preset row is at
   const char *choice[MULTI_CHOICES];
   const char *section;          // the heading over it
@@ -129,11 +130,15 @@ typedef struct {
 } MultiplayerMenu;
 int gui_multiplayer(MultiplayerMenu *m, const GuiFrame *f);
 
+void gui_race_clock(const char *time, const char *hash, bool done, const GuiTheme *t, const GuiFrame *f);
+void gui_reward(const char *title, const char *name, const char *line, const char *hint, const GuiTheme *t, const GuiFrame *f);         // before the podiums of the boss rush
+void gui_race_results(const char *title, const char *const lines[], int n, const GuiTheme *t, const GuiFrame *f);
+
 // What Link has: the main items of both worlds, the dungeons, a page for each world, and what the owls said; returns a tapped page, or Back.
 #define CHECKLIST_ROWS 9
 #define TRACKED 12
 #define CHECKLIST_HINTS 48
-enum { CHECK_ITEMS, CHECK_AGES, CHECK_SEASONS, CHECK_HINTS, CHECK_PAGES };
+enum { CHECK_ITEMS, CHECK_AGES, CHECK_SEASONS, CHECK_TRADES, CHECK_HINTS, CHECK_PAGES };        // trades: the things of the trading sequences, only when they are mixed
 enum { DUNGEON_KEY, DUNGEON_BOSS_KEY, DUNGEON_MAP, DUNGEON_COMPASS, DUNGEON_ESSENCE, DUNGEON_THINGS };
 typedef struct { const char *name; int keys, total; bool have[DUNGEON_THINGS]; SDL_Texture *icon[DUNGEON_THINGS]; } ChecklistRow;
 typedef struct { const char *name; char badge[16]; bool have, waits; SDL_Texture *icon; } TrackedItem;           // waits: found, and there when Link goes to that world
@@ -146,7 +151,8 @@ typedef struct {
   TrackedItem item[2][TRACKED];
   ChecklistHint hint[CHECKLIST_HINTS];
   int found[2], all[2];         // checks, by world
-  char note[160];
+  char note[160], goal[100];    // goal: the essences the finale takes
+  bool goal_met, trades;
 } Checklist;
 int gui_checklist(const Checklist *c, const GuiFrame *f);
 

@@ -6,8 +6,9 @@
 #include <stdint.h>
 
 struct GB;
-typedef enum { HERO_LINK, HERO_NAYRU, HERO_DIN, HERO_FARORE, HERO_ZELDA, HERO_IMPA, HERO_SHADOW, HERO_VERAN, HERO_ONOX, HERO_TWINROVA, HEROES } Hero;
-enum { HERO_BOX = 48, HERO_ROOM = 96, HERO_COLOURS = 8, HERO_STEEL = HERO_COLOURS + 3, HERO_WOOD, HERO_BOMB };       // HERO_ROOM: what the biggest needs around Link's place; from HERO_COLOURS on: palettes of our own (hero_colour), the games' before
+typedef enum { HERO_LINK, HERO_NAYRU, HERO_DIN, HERO_FARORE, HERO_ZELDA, HERO_IMPA, HERO_SHADOW, HERO_VERAN, HERO_ONOX, HERO_TWINROVA,
+               HERO_GOLD, HERO_BLACK, HERO_VIOLET, HERO_WHITE, HERO_PINK, HERO_TEAL, HEROES } Hero;             // the last six: Link in another tunic, opened by feats (feats.h)
+enum { HERO_BOX = 48, HERO_ROOM = 96, HERO_COLOURS = 8, HERO_STEEL = HERO_COLOURS + 3, HERO_WOOD, HERO_BOMB, HERO_TUNICS };       // HERO_ROOM: what the biggest needs around Link's place; from HERO_COLOURS on: palettes of our own (hero_colour), the games' before
 
 // Reads those of this game's ROM. From a ROM alone, while no game runs: heroes_from_rom.
 void heroes_read(struct GB *gb);
@@ -29,6 +30,8 @@ void heroes_load(const char *path);
 int hero_chosen(void);                  // one that is open and there, else Link
 void hero_choose(int hero);
 bool hero_open(int hero);
+static inline bool hero_is_tunic(int hero) { return hero >= HERO_GOLD && hero < HEROES; }
+void hero_unlock(int hero);             // without a word
 // After each frame of the active game: who was beaten just now. It is kept at once; hero_news then names whom that opened, one after the other.
 void heroes_watch(struct GB *gb);
 int hero_news(void);                    // -1: none

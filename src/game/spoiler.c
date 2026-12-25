@@ -30,11 +30,11 @@ static void whose(FILE *f, int w, bool several) {
 }
 
 bool rando_spoiler(const char *path) {
-  static const char *const modes[] = {"", "Singleplayer", "Koop (geteilter Fortschritt)", "Multiworld (jeder hat eigene Welten)"};
+  static const char *const modes[] = {"", "Singleplayer", "Koop (geteilter Fortschritt)", "Multiworld (jeder hat eigene Welten)", "Rennen gegeneinander", "Boss-Rush"};
   static const char *const options[] = {"Truhen & Oberwelt-Funde", "Dungeon-Schlüssel, Karten, Kompasse", "NPC-Geschenke, Läden, Minispiele", "Boss-Drops & Essenzen",
                                         "Start-Schwert", "Zufällige Ladenpreise", "Dungeon-Eingänge getauscht", "Endbosse getauscht", "Gasha-Nuss-Funde (Herzteil, Ringe)", "Normale Ladenwaren"};
   const RandoRun *run = rando_run();
-  if (!rando_on()) return false;
+  if (!rando_on() || run->options & RANDO_RACE) return false;            // nobody is to look anything up
   FILE *f = fopen(path, "w");
   if (!f) return false;
   bool several = run->mode == RANDO_MULTI;
@@ -46,10 +46,18 @@ bool rando_spoiler(const char *path) {
   title(f, "EINSTELLUNGEN");
   for (int i = 0; i < 10; i++) { column(f, options[i], 40); fprintf(f, "%s\n", run->options >> i & 1 ? "An" : "Aus"); }
 
+  column(f, "Tauschquest & freie Herzteile", 40);
+  fprintf(f, "%s\n", run->options & RANDO_TRADES ? "An" : "Aus");
+  bool together;
+  int goal = rando_goal(&together);
+  column(f, "Essenzen für das Finale", 40);
+  fprintf(f, "%d %s%s\n", goal, together ? "von 16, aus beiden Welten zusammen" : "von 8 in jeder Welt", rando_goal_of(run->options) == GOAL_RANDOM ? " (vom Seed ausgelost)" : "");
   column(f, "Schaden, den Link nimmt", 40);
   fprintf(f, "%dx\n", gDifficulty.damage);
   column(f, "Gegner-Geschwindigkeit", 40);
   fprintf(f, "%s\n", gDifficulty.fast ? "Schnell" : "Normal");
+  static const char *const rules[] = {"Hero-Mode", "Koop-Seelenband", "Chaos-Truhen", "Musik-Shuffle"};
+  for (int i = 0; i < 4; i++) { column(f, rules[i], 40); fprintf(f, "%s\n", gDifficulty.rules >> i & 1 ? "An" : "Aus"); }
 
   title(f, "DUNGEON-EINGÄNGE");
   if (!(run->options & RANDO_ENTRANCES)) fprintf(f, "Nicht getauscht.\n");

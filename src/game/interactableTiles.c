@@ -1,5 +1,6 @@
 #include "game/game.h"
 #include "game/gen.h"
+#include "game/rules.h"
 
 #undef CYC
 #undef CYCT
@@ -423,6 +424,7 @@ open_chest:
   CYC(b_+31, b_+34); W8(wcca2) = A;
   CYC(b_+34, b_+36); A = 0xf0;
   CALL_C(b_+36, setTile_hook, SYM(setTile), b_+39);
+  if (!W8(wInShop)) rules_chest(gb);
   CYC(b_+39, b_+41); A = 0x6c;
   CALL_C(b_+41, playSound_b00_hook, SYM(playSound_b00), b_+44);
   CYC(b_+44, b_+47); A = W8(wInShop);

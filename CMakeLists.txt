@@ -140,7 +140,7 @@ add_library(oraclesitem STATIC src/wide/item.c)
 target_include_directories(oraclesitem PUBLIC src)
 # hud.c calls wide_window_left, so it pulls in the engine too; split it out like oraclesitem if mods
 # or ui ever need hud_glyph.
-add_library(oracleswide STATIC src/wide/wide.c src/wide/room.c src/wide/hud.c src/wide/npcs.c src/wide/partner.c src/wide/mapmarks.c)
+add_library(oracleswide STATIC src/wide/wide.c src/wide/room.c src/wide/hud.c src/wide/npcs.c src/wide/partner.c src/wide/podium.c src/wide/mapmarks.c)
 target_include_directories(oracleswide PUBLIC src)
 target_link_libraries(oracleswide PUBLIC oraclesitem oraclesnet oraclesnative)
 # Two-player UDP: plain sockets, no library beyond the system's own.
@@ -237,7 +237,14 @@ foreach(part IN ITEMS main ini)
       -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
     DEPENDS ${randomizer_source} cmake/embed.cmake)
 endforeach()
-add_library(oraclesmods STATIC ${CMAKE_BINARY_DIR}/official_randomizer_main.c ${CMAKE_BINARY_DIR}/official_randomizer_ini.c ${CMAKE_BINARY_DIR}/official_tracker_ini.c ${CMAKE_BINARY_DIR}/official_essence_tracker.c src/mods/overlay.c src/mods/mods.c src/mods/api.c src/mods/sandbox.c src/mods/treasures.c
+# the example of MODDING.md, which the app puts into the player's mods folder, switched off
+foreach(part IN ITEMS main.lua mod.ini off)
+  string(REPLACE "." "_" symbol example_${part})
+  add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${symbol}.c
+    COMMAND ${CMAKE_COMMAND} -DIN=${CMAKE_SOURCE_DIR}/mods/example-hello/${part} -DOUT=${CMAKE_BINARY_DIR}/${symbol}.c -DNAME=${symbol} -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
+    DEPENDS mods/example-hello/${part} cmake/embed.cmake)
+endforeach()
+add_library(oraclesmods STATIC ${CMAKE_BINARY_DIR}/example_main_lua.c ${CMAKE_BINARY_DIR}/example_mod_ini.c ${CMAKE_BINARY_DIR}/example_off.c ${CMAKE_BINARY_DIR}/official_randomizer_main.c ${CMAKE_BINARY_DIR}/official_randomizer_ini.c ${CMAKE_BINARY_DIR}/official_tracker_ini.c ${CMAKE_BINARY_DIR}/official_essence_tracker.c src/mods/overlay.c src/mods/mods.c src/mods/api.c src/mods/sandbox.c src/mods/treasures.c
   third_party/lua/lapi.c third_party/lua/lauxlib.c third_party/lua/lbaselib.c
   third_party/lua/lcode.c third_party/lua/lcorolib.c third_party/lua/lctype.c third_party/lua/ldblib.c
   third_party/lua/ldebug.c third_party/lua/ldo.c third_party/lua/ldump.c third_party/lua/lfunc.c

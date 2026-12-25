@@ -237,6 +237,17 @@ void rival_draw(const GBSample *s, bool seasons, const uint8_t *rom, size_t rom_
 #undef DOT
 }
 
+static Picture front;
+static bool front_there;
+void own_link_read(bool seasons, const uint8_t *rom, size_t rom_size, const PlayerState *local) {
+  front_there = local->link.visible && picture_of(&local->link, seasons, rom, rom_size, -1, &front);
+  if (front_there) wear(&front, &local->link, local->hero, local->direction);
+}
+bool own_link_at(const PlayerState *local, int y, int x) {
+  int ly = y - local->link.y - local->link.z + HALF, lx = x - local->link.x + HALF;
+  return front_there && ly >= 0 && ly < BOX && lx >= 0 && lx < BOX && front.px[ly][lx];
+}
+
 void ping_draw(const GBSample *s, bool seasons, int palette, int y, int x, int ms, uint8_t *pic, int pic_w) {
   static const uint8_t bright[3][3] = {{0x58, 0xf0, 0x70}, {0x80, 0x98, 0xff}, {0xff, 0x60, 0x58}};
   static const uint16_t arrow[8] = {0x3c, 0x24, 0x24, 0xe7, 0x81, 0x42, 0x24, 0x18}, inside[8] = {0, 0x18, 0x18, 0x18, 0x7e, 0x3c, 0x18, 0};

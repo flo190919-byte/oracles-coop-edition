@@ -15,8 +15,10 @@
 struct GB;
 #define RANDO_SEED_MAX 16               // characters
 
-// SOLO: one player; SHARED: several with the same two worlds, each find is everybody's; MULTI: two worlds each.
-typedef enum { RANDO_OFF, RANDO_SOLO, RANDO_SHARED, RANDO_MULTI } RandoMode;
+// SOLO: one player; SHARED: several with the same two worlds, each find is everybody's; MULTI: two worlds each; RIVALS: the same two worlds
+// for everybody, but each plays them for himself and nothing is passed on: a race against each other.
+// RUSH: nothing is mixed. One boss after the other, for one to three players (rush.h).
+typedef enum { RANDO_OFF, RANDO_SOLO, RANDO_SHARED, RANDO_MULTI, RANDO_RIVALS, RANDO_RUSH } RandoMode;
 // What is mixed; the rest stays where the original games have it.
 enum {
   RANDO_CHESTS = 1,             // chests and things lying about
@@ -36,12 +38,19 @@ enum {
   RANDO_SWORDS = 8192,          // no switch either: in runs begun since 1.4.3 without RANDO_SWORD the first swords of both worlds are two finds, and all that takes one waits for it
   RANDO_TOOLS = 16384,          // nor this: in runs begun since 1.4.4 that have RANDO_SWORDS, other things make up for a sword where they really do (rando_swordless.h)
   RANDO_BAG = 32768,            // what both games know is found once for both worlds: satchel, bombs, flippers, feather, bracelet, shovel, boomerang
-  RANDO_OPTIONS = 65535
+  RANDO_TRADES = 1 << 16,       // the trading sequences of both games, the last sword at the end of each, and the pieces of heart that lie about
+  RANDO_GOAL = 31 << 17,        // how many essences the finale takes: see rando_goal
+  RANDO_RACE = 1 << 22,         // a race: no spoiler, no save states, no way round (race.h). It is part of the seed, so nobody can look its places up in a normal run
+  RANDO_OPTIONS = (1 << 23) - 1
 };
+// The five bits of RANDO_GOAL: all eight of each world; 1 to 7 of each; 1 to 16 of both together; or the seed draws 4 to 14 of both together.
+enum { GOAL_ALL = 0, GOAL_EACH = 0, GOAL_TOTAL = 7, GOAL_RANDOM = 24, GOAL_SHIFT = 17 };                // GOAL_EACH + n, GOAL_TOTAL + n
+static inline uint32_t rando_goal_bits(int goal) { return (uint32_t)goal << GOAL_SHIFT; }
+static inline int rando_goal_of(uint32_t options) { return (int)(options >> GOAL_SHIFT & 31); }
 typedef struct {
   RandoMode mode;
   int players, player;          // up to 3; player is this one
-  uint16_t options;
+  uint32_t options;
   // not part of what is mixed, and free to change:
   uint8_t start;                // the world to begin in, 0 Ages, 1 Seasons
   uint8_t damage;               // difficulty.h
@@ -49,6 +58,7 @@ typedef struct {
   bool keep_intro;              // the opening scenes are played
   bool shared_bosses;           // coop_boss.h
   bool no_boss_bar;             // the bar is not to be shown
+  uint8_t rules;                // rules.h
   char seed[RANDO_SEED_MAX + 1];
 } RandoRun;
 
@@ -62,7 +72,7 @@ bool rando_same(const RandoRun *a, const RandoRun *b);
 // The same for all players of a run and different for every other; 0 when off.
 uint32_t rando_id(void);
 // These options as a new run has them: with what is no switch.
-uint16_t rando_new_options(uint16_t options);
+uint32_t rando_new_options(uint32_t options);
 // A seed as typed, in the form it is used: capitals, digits and dashes. False when nothing is left.
 bool rando_clean_seed(const char *text, char out[RANDO_SEED_MAX + 1]);
 
@@ -101,7 +111,8 @@ void rando_warp(struct GB *gb);
 bool rando_trip(void);
 void rando_arrive(struct GB *gb);
 // What the world that is not active is ready for: Link can come there; he can dive in it.
-void rando_other_world(bool started, bool mermaid_suit);
+// essences: a bit for each that lies in its save.
+void rando_other_world(bool started, bool mermaid_suit, uint8_t essences);
 
 // An owl statue speaks: in a run it tells where something lies. rando_owl: showText is about to show the text of the
 // statue with this subid; true when a hint was put in its place. What was told, by anybody, is kept in the run's folder.
@@ -119,7 +130,22 @@ typedef struct {
 } RandoPlace;
 int rando_places(void);
 RandoPlace rando_place(int i);
-int rando_count(int options);           // places mixed per pair of worlds
+// How many things somebody else has found for this player's worlds.
+int rando_shared_finds(void);
+// The seed's drawn number and the switch as numbers: how many essences open the finale, of both worlds together or of each.
+int rando_goal(bool *together);
+// How many of a world's essences this player has, and what the other world's save said last (rando_other_world).
+int rando_essences(bool seasons);
+// The finale may begin in the active world.
+bool rando_goal_met(struct GB *gb);
+// Seasons: which of her scenes the Maku Tree plays, instead of the one the game picked.
+uint8_t rando_maku_stage(struct GB *gb, uint8_t stage);
+// The things of the trading sequence Link has in a world, a bit for each.
+int rando_trades(bool seasons);
+extern const char *const rando_trade_names[2][12][2];           // by world and number: English, German
+// The seed, the options and the mode in one short word, the same for all players: "7K4Q-2D9M".
+const char *rando_hash(void);
+int rando_count(uint32_t options);           // places mixed per pair of worlds
 // Behind the entrance of dungeon d (1-8) of a world: that dungeon, as world * 16 + number.
 int rando_behind(int world, int d);
 // The room outside that a dungeon of the active player's world is entered from now. False when that is in the other world.

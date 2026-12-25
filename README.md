@@ -3,7 +3,7 @@
 **Two classic Zelda adventures, connected into one game, for one to three players.**
 Native PC port · online co-op · a randomizer across both worlds · Windows & Linux
 
-[**Download v1.0.1**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
+[**Download v1.2.1**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
 
 ![Three players fight a boss together and share its health bar](docs/coop.png)
 
@@ -23,8 +23,10 @@ Built on **[kirby-letsgo/oracles-decomp](https://github.com/kirby-letsgo/oracles
 | **Co-op for three** | Play together online or on your home network. Windows and Linux can join each other. |
 | **No port forwarding, mostly** | A lobby code is enough: UDP hole punching and UPnP connect the players directly. |
 | **Both worlds in one game** | Travel between Labrynna (*Ages*) and Holodrum (*Seasons*) at any time, with items that cross over. |
-| **Randomizer** | Solo, co-op or multiworld, across more than 300 places in the two games. |
-| **Characters** | Play as Link, Nayru, Din, Farore, Zelda or Impa, and unlock four more. |
+| **Randomizer** | Solo, co-op, multiworld or against each other, across up to 359 places in the two games. |
+| **Daily seed & boss rush** | The same seed for everybody each day, or a roguelike run through 19 bosses with rewards to choose. |
+| **Race mode** | A clock, one seed code for all, no shortcuts, and a ranking at the end. |
+| **Characters** | Play as Link, Nayru, Din, Farore, Zelda or Impa, unlock four more, and earn tunic colours with achievements. |
 | **Reverse finale** | Play as an unlocked character, and somebody else is waiting in the last fight. |
 | **Tracker** | Items, dungeons, keys and hints at a glance in the pause menu. |
 
@@ -47,11 +49,11 @@ Built on **[kirby-letsgo/oracles-decomp](https://github.com/kirby-letsgo/oracles
 You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodified **European** versions (the USA versions work, too). The randomizer and travelling between the worlds need both.
 
 **Windows**
-1. Download `Oracles-Coop-v1.0.1-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
+1. Download `Oracles-Coop-v1.2.1-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
 2. Start `Oracles.exe`. If Windows warns about an unknown program (the file is not signed), choose "More info", then "Run anyway".
 
 **Linux and Steam Deck**
-1. Download `Oracles-Coop-v1.0.1-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
+1. Download `Oracles-Coop-v1.2.1-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
 2. Start `./Oracles`. If it is not executable: `chmod +x Oracles`. The Steam Deck has not been tested yet.
 
 **Then, on both**
@@ -70,29 +72,40 @@ You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodifi
 - **Shared boss fights:** one health bar in the same boss room, 1.75 times for two, 2.5 times for three. Can be switched off.
 - **Boss health bar:** shows how much health a boss has left, alone, too. On or off in the setup.
 
-**Three ways to play**
+**Five ways to play**
 - **Normal game:** both games as they were, alone or together in one world.
 - **Co-op randomizer:** the same shuffled worlds for everyone. What one player finds, all get.
 - **Multiworld:** everyone has worlds of their own, and what you find may belong to anyone.
+- **Versus race:** everyone plays the same seed alone, at the same time. The first to beat Ganon wins.
+- **Boss rush (roguelike):** 19 fights in four acts, from Aquamentus to Ganon, against the clock. You begin with 5 hearts and simple gear. After each win 2 hearts come back, and three podiums hold a reward each: survival, attack, or gadgets and rings. Everybody chooses one for himself. What a boss cannot be beaten without is lent for that fight. Alone or for up to three, with shared boss health.
+- **Daily seed (today):** one button in the hub. Seed and rules come from the date, so everybody has the same run that day.
 
 **A randomizer across both worlds**
 - Shuffles chests, keys, shops and prices, gifts, minigames, essences, gasha nuts, dungeon entrances and final bosses, each with its own switch.
-- Every seed can be finished. A `spoiler.txt` shows a way through. It is written when a run starts, into a folder of its own for each run:
+- **Trades & heart pieces:** both trading sequences (24 stations and the two Noble Swords) and 16 free pieces of heart join the pool. Traders still ask for their thing, but give a mixed find, and you keep what you trade.
+- **Essence goal:** 8 essences per world as in the original, 1 to 8 per world, 1 to 16 of both worlds together, or a number between 4 and 14 the seed draws. The Maku Tree and the tracker tell how many are needed.
+- **Race mode:** a clock in the picture from the first step until Ganon falls, a seed code to compare, a ranking for all. No `spoiler.txt`, save states, F5 jump, emergency warp, fast-forward, cheats, or mods that change the game.
+- Every seed can be finished. A `spoiler.txt` shows a way through (not in race mode). It is written when a run starts, into a folder of its own for each run:
   - Windows: `%APPDATA%\oracles-decomp\oracles\randomizer\<run>\spoiler.txt`
   - Linux: `~/.local/share/oracles-decomp/oracles/randomizer/<run>/spoiler.txt`
 - **Cross-world items:** Switch Hook, Cane of Somaria and Seed Shooter in Holodrum, Magnetic Gloves, Slingshot and Roc's Cape in Labrynna, to the right of the item menu. If you like, the satchel, bombs, feather, bracelet and more are good for both worlds at once (shared inventory).
 - **Travel:** Nayru (Vasu's shop and Lynna City in the past) and Din take Link to the other world, and so do the Harp of Ages in Holodrum and the Rod of Seasons in Labrynna.
 - **Characters:** Link, Nayru, Din, Farore, Zelda and Impa at once; four secret characters to be unlocked. Only the looks change, and everybody sees them.
 - **Reverse finale:** whoever plays as an unlocked character meets somebody else in the last fight.
-- **Mods:** Lua mods from the `mods/` folder, switched on and off in the hub ([MODDING.md](MODDING.md)).
+- **Mods:** Lua mods from the `mods/` folder, switched on and off in the hub, with an example to start from ([MODDING.md](MODDING.md)).
 - **Companion flutes:** optionally three separate flutes for Ricky, Dimitri and Moosh in the pool; `Select` on the flute changes between the ones found.
 - **Owl hints:** owl statues tell where important things lie. All players share the log.
+- **Extra rules**, each with its own switch: hero mode (no hearts from grass and enemies, double damage), shared hearts (one bar of life for all), chaos chests (every tenth to fifteenth chest has a surprise) and music shuffle across both games.
+- **Setup code:** copies seed, mode and all switches as a short text (`ORC12-...`) and takes one over from the clipboard.
 - Presets, starting sword, intro skip, enemy damage 1x to 4x, faster enemies.
 
 **Comfort**
 - Start hub with a live lobby, for mouse, keyboard and controller
 - A tile tracker for items and dungeons with a progress bar in the pause menu
 - Travel between the worlds in Vasu's shop (or `F5`), the true finale in both directions
+- **Rings** in the pause menu: appraise found rings, fill the ring box and put one on without the way to Vasu
+- **22 achievements**; six of them open new tunic colours for Link
+- **Run summary** after the last boss: time, places found, deaths, finds of the others and the setup code, also as `summary.txt`
 - Emergency warp, save states, widescreen, screen filters
 - Before each new run the previous one is saved to `backup_previous/`.
 
@@ -141,6 +154,34 @@ This is an unofficial fan project with no connection to Nintendo or Capcom. *The
 
 The original project and this extension were written largely with the help of AI.
 
+### FAQ and first aid
+
+**Where are my saves and `spoiler.txt`?** In the data folder, not beside the program:
+
+| | Data folder |
+|---|---|
+| Windows | `%APPDATA%\oracles-decomp\oracles` (press Windows key + R and paste it) |
+| Linux, Steam Deck | `~/.local/share/oracles-decomp/oracles` |
+
+- Every randomizer run has a folder of its own in `randomizer/<run>/`, with its saves, `spoiler.txt` and, once it is finished, `summary.txt`. Races, daily seeds and the boss rush have no `spoiler.txt`.
+- The normal games are saved in the folders `ages-eu` and `seasons-eu` (USA versions: `ages` and `seasons`). Earlier runs are in `backup_previous/`.
+- Updating is safe: unpack the new version wherever you like and start it, the data folder stays.
+
+**The lobby does not connect.**
+1. Does everybody have the same version? The hub shows it at the top.
+2. Over the internet the host passes on the code under "Internet", at home the one under "Home network", and leaves the lobby open.
+3. Let the program through the firewall (UDP, port 7777). Windows asks when you host for the first time.
+4. "Symmetric NAT" (often mobile networks): let somebody else host, use another network, or a VPN such as Tailscale with the home network code.
+5. The reason is in the menu and in `log.txt` in the data folder.
+
+**I am stuck.** Pause (`Esc`) > "Emergency warp" takes you to the starting town, and you keep everything. In a race it is locked until you give the race up in the pause menu. Travelling to the other world and back also ends in Vasu's shop.
+
+**Do Windows and Linux play together?** Yes, in every mode, as long as everybody has the same version.
+
+**A setup code is refused.** Copy all of it, from `ORC12-` to the last character. One wrong character is enough for it to be refused.
+
+**Why don't I hear the shuffled music?** It needs both games in the hub.
+
 ---
 
 ## Deutsch
@@ -152,8 +193,10 @@ The original project and this extension were written largely with the help of AI
 | **Koop zu dritt** | Gemeinsam online oder im Heimnetz spielen. Windows und Linux spielen zusammen. |
 | **Meist ohne Portfreigabe** | Ein Lobby-Code genügt: UDP Hole Punching und UPnP verbinden die Spieler direkt. |
 | **Beide Welten in einem Spiel** | Jederzeit zwischen Labrynna (*Ages*) und Holodrum (*Seasons*) reisen, mit Items, die in beiden Welten gehen. |
-| **Randomizer** | Solo, Koop oder Multiworld, über mehr als 300 Fundorte in beiden Spielen. |
-| **Charaktere** | Spiele als Link, Nayru, Din, Farore, Zelda oder Impa und schalte vier weitere frei. |
+| **Randomizer** | Solo, Koop, Multiworld oder gegeneinander, über bis zu 359 Fundorte in beiden Spielen. |
+| **Daily Seed & Boss-Rush** | Jeden Tag derselbe Seed für alle, oder ein Roguelike-Lauf durch 19 Bosse mit Belohnungen zur Wahl. |
+| **Race-Modus** | Stoppuhr, ein Seed-Code für alle, keine Abkürzungen und am Ende eine Rangliste. |
+| **Charaktere** | Spiele als Link, Nayru, Din, Farore, Zelda oder Impa schalte vier weitere frei und verdiene dir Tunika-Farben mit Erfolgen. |
 | **Finale andersherum** | Mit einer freigeschalteten Figur wartet im letzten Kampf jemand anderes auf dich. |
 | **Tracker** | Items, Dungeons, Schlüssel und Hinweise auf einen Blick im Pausemenü. |
 
@@ -164,11 +207,11 @@ Die Screenshots stehen [oben im englischen Teil](#screenshots). Das Spiel selbst
 Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die unveränderten **Europa-Fassungen** (die USA-Fassungen gehen auch). Für Randomizer und Weltenreise sind beide nötig.
 
 **Windows**
-1. `Oracles-Coop-v1.0.1-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
+1. `Oracles-Coop-v1.2.1-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
 2. `Oracles.exe` starten. Warnt Windows vor einem unbekannten Programm (die Datei ist nicht signiert): „Weitere Informationen“, dann „Trotzdem ausführen“.
 
 **Linux und Steam Deck**
-1. `Oracles-Coop-v1.0.1-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
+1. `Oracles-Coop-v1.2.1-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
 2. `./Oracles` starten. Ist die Datei nicht ausführbar: `chmod +x Oracles`. Auf dem Steam Deck ist es noch nicht getestet.
 
 **Danach auf beiden**
@@ -187,29 +230,40 @@ Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die
 - **Gemeinsame Bosskämpfe:** ein geteilter Lebensbalken im selben Bossraum, 1,75-fach zu zweit, 2,5-fach zu dritt. Abschaltbar.
 - **Boss-Lebensleiste:** zeigt auch allein, wie viel Leben ein Boss noch hat. Im Setup an oder aus.
 
-**Drei Arten zu spielen**
+**Fünf Arten zu spielen**
 - **Normales Spiel:** beide Spiele wie im Original, allein oder gemeinsam in einer Welt.
 - **Koop-Randomizer:** dieselben gemischten Welten für alle. Was einer findet, bekommen alle.
 - **Multiworld:** Jeder hat eigene Welten, und dein Fund kann jedem gehören.
+- **Gegeneinander:** Jeder spielt denselben Seed für sich, alle zur selben Zeit. Wer Ganon zuerst besiegt, gewinnt.
+- **Boss-Rush (Roguelike):** 19 Kämpfe in vier Akten, von Aquamentus bis Ganon, auf Zeit. Du beginnst mit 5 Herzen und einfacher Ausrüstung. Nach jedem Sieg kommen 2 Herzen zurück, und auf drei Podesten liegt je eine Belohnung: Überleben, Angriff oder Gadgets und Ringe. Jeder wählt für sich eine. Was ein Boss zwingend verlangt, gibt es für den Kampf geliehen. Allein oder bis zu dritt, mit gemeinsamem Bossleben.
+- **Daily Seed (Heute):** ein Knopf im Hub. Seed und Regeln kommen aus dem Datum, an einem Tag spielen also alle dasselbe.
 
 **Randomizer über beide Welten**
 - Mischt Truhen, Schlüssel, Läden und Preise, Geschenke, Minispiele, Essenzen, Gasha-Nüsse, Dungeon-Eingänge und Endbosse, jeweils einzeln schaltbar.
-- Jeder Seed ist schaffbar. Eine `spoiler.txt` zeigt den Lösungsweg. Sie entsteht beim Start eines Durchgangs, in einem eigenen Ordner je Durchgang:
+- **Tauschquest & freie Herzteile:** Beide Tauschketten (24 Stationen und die beiden Edelschwerter) und 16 freie Herzteile kommen in den Pool. Wer tauscht, will sein Ding wie immer sehen, gibt aber einen gemischten Fund her, und du behältst, was du tauschst.
+- **Essenz-Ziel:** 8 Essenzen je Welt wie im Original, 1 bis 8 je Welt, 1 bis 16 aus beiden Welten zusammen oder eine Zahl von 4 bis 14, die der Seed auslost. Der Maku-Baum und der Tracker sagen, wie viele es sein müssen.
+- **Race-Modus:** Stoppuhr im Bild vom ersten Schritt bis zum Sieg über Ganon, ein Seed-Code zum Vergleichen, eine Rangliste für alle. Ohne `spoiler.txt`, Save-States, F5-Sprung, Notfall-Warp, Vorspulen, Cheats und Mods, die das Spiel ändern.
+- Jeder Seed ist schaffbar. Eine `spoiler.txt` zeigt den Lösungsweg (nicht im Race-Modus). Sie entsteht beim Start eines Durchgangs, in einem eigenen Ordner je Durchgang:
   - Windows: `%APPDATA%\oracles-decomp\oracles\randomizer\<Durchgang>\spoiler.txt`
   - Linux: `~/.local/share/oracles-decomp/oracles/randomizer/<Durchgang>/spoiler.txt`
 - **Cross-Items:** Tauschhaken, Somaria-Stab und Blasrohr in Holodrum, Magnethandschuhe, Schleuder und Greifenmantel in Labrynna, rechts neben dem Item-Menü. Auf Wunsch gelten Saatbeutel, Bomben, Feder, Armband und mehr gleich für beide Welten (Gemeinsames Inventar).
 - **Reisen:** Nayru (Vasus Laden und Lynna-Stadt in der Vergangenheit) und Din bringen Link in die andere Welt, ebenso die Harfe der Zeiten in Holodrum und der Stab der Jahreszeiten in Labrynna.
 - **Charaktere:** Link, Nayru, Din, Farore, Zelda und Impa sofort, vier geheime Charaktere zum Freischalten. Nur das Aussehen ändert sich, alle Mitspieler sehen es.
 - **Finale andersherum:** Wer eine freigeschaltete Figur spielt, trifft im letzten Kampf auf jemand anderen.
-- **Mods:** Lua-Mods aus dem `mods/`-Ordner, im Hub ein- und ausschaltbar ([MODDING.md](MODDING.md)).
+- **Mods:** Lua-Mods aus dem `mods/`-Ordner, im Hub ein- und ausschaltbar, mit einem Beispiel zum Anfangen ([MODDING.md](MODDING.md), auch auf Deutsch).
 - **Begleiter-Flöten:** auf Wunsch drei einzelne Flöten für Ricky, Dimitri und Moosh im Pool; `Select` auf der Flöte wechselt zwischen den gefundenen.
 - **Eulen-Hinweise:** Eulenstatuen verraten, wo wichtige Gegenstände liegen. Das Logbuch teilen alle Mitspieler.
+- **Zusatzregeln**, einzeln schaltbar: Hero-Mode (keine Herzen aus Gras und von Gegnern, doppelter Schaden), Koop-Seelenband (eine Lebensleiste für alle), Chaos-Truhen (jede zehnte bis fünfzehnte Truhe hält eine Überraschung bereit) und Musik-Shuffle über beide Spiele.
+- **Setup-Code:** kopiert Seed, Modus und alle Schalter als kurzen Text (`ORC12-...`) und übernimmt einen aus der Zwischenablage.
 - Presets, Start-Schwert, Intro überspringen, Gegner-Schaden 1x bis 4x, schnellere Gegner.
 
 **Komfort**
 - Start-Hub mit Lobby-Vorschau, Bedienung mit Maus, Tastatur und Controller
 - Kachel-Tracker für Items und Dungeons mit Fortschrittsbalken im Pausemenü, Menüs auf Deutsch und Englisch
 - Reise zwischen den Welten in Vasus Laden (oder `F5`), wahres Finale in beiden Richtungen
+- **Ringe** im Pausemenü: gefundene Ringe schätzen lassen, die Ring-Box füllen und einen anlegen, ohne den Weg zu Vasu
+- **22 Erfolge**, sechs davon öffnen neue Tunika-Farben für Link
+- **Abschluss-Statistik** nach dem letzten Boss: Zeit, Fundorte, Tode, Funde der Mitspieler und Setup-Code, auch als `summary.txt`
 - Notfall-Warp, Speicherstände, Breitbild, Bildfilter
 - Vor jedem neuen Lauf wird der vorherige nach `backup_previous/` gesichert.
 
@@ -255,3 +309,31 @@ Wie der Code aufgebaut ist, steht in [DEVELOPMENT.md](DEVELOPMENT.md) (englisch)
 Dies ist ein inoffizielles Fanprojekt ohne Verbindung zu Nintendo oder Capcom. *The Legend of Zelda* und die Spieltitel gehören ihren Inhabern. Das Repository und die Downloads enthalten **keine ROMs, Grafikdateien oder Musik** aus den Spielen; nur die Screenshots in `docs/` zeigen das laufende Programm. Was das Programm davon zeigt, liest es zur Laufzeit aus deinen eigenen ROMs. Der Programmcode bildet das Verhalten der Originale nach.
 
 Das Originalprojekt und diese Erweiterung wurden zu großen Teilen mit KI-Unterstützung geschrieben.
+
+### FAQ und Erste Hilfe
+
+**Wo liegen meine Spielstände und die `spoiler.txt`?** Im Datenordner, nicht neben dem Programm:
+
+| | Datenordner |
+|---|---|
+| Windows | `%APPDATA%\oracles-decomp\oracles` (Windows-Taste + R, dann einfügen) |
+| Linux, Steam Deck | `~/.local/share/oracles-decomp/oracles` |
+
+- Jeder Randomizer-Durchgang hat seinen Ordner unter `randomizer/<Durchgang>/`, mit Spielständen, `spoiler.txt` und nach dem Ende `summary.txt`. Rennen, Daily Seeds und der Boss-Rush haben keine `spoiler.txt`.
+- Die normalen Spiele liegen in `ages-eu` und `seasons-eu` (USA-Fassungen: `ages` und `seasons`). Frühere Läufe stehen in `backup_previous/`.
+- Aktualisieren ist gefahrlos: neue Version irgendwo entpacken und starten, der Datenordner bleibt.
+
+**Die Lobby verbindet nicht.**
+1. Haben alle dieselbe Version? Sie steht oben im Hub.
+2. Übers Internet gibt der Host den Code unter „Internet“ weiter, daheim den unter „Heimnetz“, und lässt die Lobby offen.
+3. Das Programm durch die Firewall lassen (UDP, Port 7777). Windows fragt beim ersten Hosten.
+4. „Symmetrisches NAT“ (oft Mobilfunk): jemand anderes hostet, ein anderes Netz oder ein VPN wie Tailscale mit dem Heimnetz-Code.
+5. Der Grund steht im Menü und in `log.txt` im Datenordner.
+
+**Ich stecke fest.** Pause (`Esc`) > „Notfall-Warp“ bringt dich in die Startstadt, und du behältst alles. Im Rennen ist er gesperrt, bis du es im Pausemenü aufgibst. Auch eine Reise in die andere Welt und zurück endet in Vasus Laden.
+
+**Spielen Windows und Linux zusammen?** Ja, in jedem Modus, solange alle dieselbe Version haben.
+
+**Ein Setup-Code wird abgelehnt.** Kopiere ihn ganz, von `ORC12-` bis zum letzten Zeichen. Schon ein falsches Zeichen genügt, und er gilt nicht.
+
+**Warum höre ich keine gemischte Musik?** Sie braucht beide Spiele im Hub.

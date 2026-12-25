@@ -1,12 +1,16 @@
 // The randomizer's table: every seed can be finished by its own rules, whatever is mixed, and is the same everywhere.
 #include "unit.h"
 #include "game/rando.h"
+#include "game/setup_code.h"
 
 #define DIR "no-such-folder/"
 #define HINTS "test-hints-"               // only the beginning of the names
 
-static RandoRun run_of(RandoMode mode, int players, int player, int options, const char *seed) {
-  RandoRun r = {.mode = mode, .players = players, .player = player, .options = (uint16_t)options};
+// All switches there are; the goal is a number in the middle of them.
+#define EVERYTHING (RANDO_OPTIONS & ~RANDO_GOAL)
+
+static RandoRun run_of(RandoMode mode, int players, int player, uint32_t options, const char *seed) {
+  RandoRun r = {.mode = mode, .players = players, .player = player, .options = options};
   snprintf(r.seed, sizeof r.seed, "%s", seed);
   return r;
 }
@@ -14,8 +18,9 @@ static RandoRun run_of(RandoMode mode, int players, int player, int options, con
 static void every_seed_can_be_finished(void) {
   static const struct { RandoMode mode; int players, seeds, step; } kinds[] = {{RANDO_SOLO, 1, 1, 53}, {RANDO_SHARED, 3, 1, 113}, {RANDO_MULTI, 2, 1, 251}, {RANDO_MULTI, 3, 1, 487}};
   for (size_t m = 0; m < sizeof kinds / sizeof *kinds; m++)
-    for (int options = 0; options <= RANDO_OPTIONS; options += kinds[m].step)
+    for (uint32_t low = 0; low <= 65535; low += (uint32_t)kinds[m].step)
       for (int i = 0; i < kinds[m].seeds; i++) {
+        uint32_t options = low | (low / (uint32_t)kinds[m].step % 2 ? RANDO_TRADES : 0) | rando_goal_bits((int)(low / (uint32_t)kinds[m].step % 25)) | (low / (uint32_t)kinds[m].step % 5 ? 0 : RANDO_RACE);
         char seed[RANDO_SEED_MAX + 1];
         snprintf(seed, sizeof seed, "T%d", i);
         RandoRun r = run_of(kinds[m].mode, kinds[m].players, kinds[m].players, options, seed);
@@ -25,7 +30,7 @@ static void every_seed_can_be_finished(void) {
 }
 
 static void hints_are_kept(void) {
-  RandoRun r = run_of(RANDO_MULTI, 2, 1, RANDO_OPTIONS, "EULE");
+  RandoRun r = run_of(RANDO_MULTI, 2, 1, EVERYTHING, "EULE");
   char path[200];
   snprintf(path, sizeof path, "%shints.txt", HINTS);
   remove(path);
@@ -278,7 +283,28 @@ static void the_first_dungeon_closes_no_way(void) {
   }
 }
 
+static void a_setup_code_comes_back_whole(void) {
+  RandoRun q = {.mode = RANDO_SHARED, .players = 3, .player = 1, .options = 0x637e2f, .start = 1, .damage = 3, .fast = true, .no_boss_bar = true, .rules = 11}, r;
+  snprintf(q.seed, sizeof q.seed, "AB-12Z");
+  char code[SETUP_CODE_MAX], text[120];
+  setup_code_write(&q, code);
+  snprintf(text, sizeof text, "nimm %s !", code);
+  ASSERT(setup_code_read(text, &r));
+  ASSERT(r.mode == q.mode && r.players == 3 && r.options == q.options && r.start == 1 && r.damage == 3 && r.fast && r.no_boss_bar && !r.shared_bosses && r.rules == 11 && !strcmp(r.seed, q.seed));
+  code[9] = code[9] == 'A' ? 'B' : 'A';
+  ASSERT(!setup_code_read(code, &r));
+  ASSERT(!setup_code_read("", &r) && !setup_code_read("ORC12-", &r));
+}
+static void a_day_is_the_same_for_all(void) {
+  RandoRun a, b;
+  setup_daily(2026, 12, 25, &a);
+  setup_daily(2026, 12, 25, &b);
+  ASSERT(!memcmp(&a, &b, sizeof a) && !strcmp(a.seed, "DAILY-20261225") && a.options & RANDO_RACE);
+}
+
 int main(void) {
+  RUN(a_setup_code_comes_back_whole);
+  RUN(a_day_is_the_same_for_all);
   RUN(the_flutes_are_three_finds);
   RUN(the_first_dungeon_closes_no_way);
   RUN(the_counts_add_up);

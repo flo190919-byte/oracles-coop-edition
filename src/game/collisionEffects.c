@@ -1,3 +1,4 @@
+#include "game/rush.h"
 #include "game/game.h"
 #include "game/gen.h"
 
@@ -1264,7 +1265,7 @@ void applyDamageToEnemyOrPart_hook(GB *gb) {
     CYC(b_+11, b_+13);
     CYC(b_+13, b_+15); C = 0x28;
     CYC(b_+15, b_+16); A = mem_rd(gb, BC);
-    CYC(b_+16, b_+17); C = A;
+    CYC(b_+16, b_+17); C = B >= 0xd6 && B < 0xe0 ? rush_dealt_damage(gb->wram[1][(B & 15) << 8 | 1], A) : A;
     CYC(b_+17, b_+18); A = mem_rd(gb, DE);
     CYC(b_+18, b_+19); alu_add(gb, C);
     if (F & FC) {

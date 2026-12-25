@@ -17,7 +17,7 @@ bool texts_extend(uint8_t **rom, size_t *size) {
 }
 
 static uint8_t *bank_of(const GB *gb) {         // the image is the app's own copy
-  return gb->rom_size == (size_t)(TEXT_BANK + 1) * BANK ? (uint8_t *)gb->rom + (size_t)TEXT_BANK * BANK : NULL;
+  return gb->rom_size >= (size_t)(TEXT_BANK + 1) * BANK ? (uint8_t *)gb->rom + (size_t)TEXT_BANK * BANK : NULL;
 }
 
 static int cell_of(const uint8_t *bank, uint8_t high, uint8_t low) {

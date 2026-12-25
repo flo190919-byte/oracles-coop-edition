@@ -94,6 +94,8 @@ typedef struct {
 } Mod;
 
 static Mod mods[MODS_MAX];
+static bool fair_play;
+void mods_fair_play(bool on) { fair_play = on; }
 static int count;
 // Set by mods_init, read by api.c's oracles.game() by way of mods_current_frame() -- not read
 // directly here otherwise.
@@ -1390,6 +1392,9 @@ bool mods_init(const char *dir, bool seasons) {
               name, m.api, MODS_API_VERSION);
       snprintf(m.error, sizeof m.error, "needs mod api %d (this build supports up to %d)",
                m.api, MODS_API_VERSION);
+      m.enabled = false;
+    } else if (fair_play && m.changes_game) {
+      snprintf(m.error, sizeof m.error, "off during a race: it changes the game");
       m.enabled = false;
     } else {
       // Only now -- known to apply to this game, known to still have a slot, and declaring an api

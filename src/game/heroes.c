@@ -18,8 +18,10 @@ static Looks looks[HEROES];
 static const uint16_t own[][4] = {{0x7fff, 0x0000, 0x2483, 0x51ad},          // a shadow: black, night blue, grey violet
                                    {0x7fff, 0x0000, 0x0174, 0x3b9f},          // Onox' armour: paletteData48c8
                                    {0x7fff, 0x0000, 0x0174, 0x169b},          // between its two
-                                   {0x7fff, 0x0000, 0x7e8c, 0x7fff}, {0x7fff, 0x0000, 0x0d54, 0x2b7f}, {0x7fff, 0x0000, 0x6086, 0x7f35}};      // what the hero fights with (rival.h)
-int hero_colour(int palette, int colour) { return palette >= HERO_COLOURS && palette <= HERO_BOMB ? own[palette - HERO_COLOURS][colour & 3] : 0; }
+                                   {0x7fff, 0x0000, 0x7e8c, 0x7fff}, {0x7fff, 0x0000, 0x0d54, 0x2b7f}, {0x7fff, 0x0000, 0x6086, 0x7f35},      // what the hero fights with (rival.h)
+                                   // the tunics: Link's own palette with another second colour, his face as it is
+                                   {0x7fff, 0x0000, 0x0aff, 0x475f}, {0x7fff, 0x0000, 0x2108, 0x475f}, {0x7fff, 0x0000, 0x6050, 0x475f}, {0x7fff, 0x0000, 0x77bd, 0x475f}, {0x7fff, 0x0000, 0x599f, 0x475f}, {0x7fff, 0x0000, 0x5ec4, 0x475f}};
+int hero_colour(int palette, int colour) { return palette >= HERO_COLOURS && palette < HERO_TUNICS + 6 ? own[palette - HERO_COLOURS][colour & 3] : 0; }
 
 static size_t at_bank(int bank, int address) { return (size_t)(bank & 0x3f) * 0x4000 + (size_t)(address & 0x3fff); }
 static uint8_t rd(const GB *gb, size_t at) { return at < gb->rom_size ? gb->rom[at] : 0; }
@@ -138,6 +140,12 @@ static void read_link(GB *gb) {
   looks[HERO_SHADOW] = looks[HERO_LINK];
   uint8_t *p = &looks[HERO_SHADOW].px[0][0][0][0];
   for (size_t i = 0; i < sizeof looks[HERO_SHADOW].px; i++) if (p[i]) p[i] = (uint8_t)(P_SHADOW << 2 | (p[i] & 3));
+  for (int h = HERO_GOLD; h < HEROES; h++) {
+    looks[h] = looks[HERO_LINK];
+    p = &looks[h].px[0][0][0][0];
+    for (size_t i = 0; i < sizeof looks[h].px; i++) if (p[i] && !(p[i] >> 2)) p[i] = (uint8_t)((HERO_TUNICS + h - HERO_GOLD) << 2 | (p[i] & 3));
+    looks[h].there = true;
+  }
   looks[HERO_LINK].there = looks[HERO_SHADOW].there = true;
 }
 
@@ -197,8 +205,9 @@ void hero_wear(int hero, uint8_t id, uint8_t frame, int direction, bool flashes,
   if (id == 0 && frame >= SPLASH && frame <= SPLASH_END) return;                // nobody to be seen in it
   int flash = 0;
   if (flashes) for (int i = 0; i < HERO_ROOM * HERO_ROOM && !flash; i++) flash = px[i / HERO_ROOM][i % HERO_ROOM] >> 2;
-  if (hero == HERO_SHADOW) {            // Link in every pose there is
-    if (!flash) for (int i = 0; i < HERO_ROOM * HERO_ROOM; i++) { uint8_t *p = &px[i / HERO_ROOM][i % HERO_ROOM]; if (*p) *p = (uint8_t)(P_SHADOW << 2 | (*p & 3)); }
+  if (hero == HERO_SHADOW || hero_is_tunic(hero)) {             // Link in every pose there is
+    int as = hero == HERO_SHADOW ? P_SHADOW : HERO_TUNICS + hero - HERO_GOLD;
+    if (!flash) for (int i = 0; i < HERO_ROOM * HERO_ROOM; i++) { uint8_t *p = &px[i / HERO_ROOM][i % HERO_ROOM]; if (*p) *p = (uint8_t)(as << 2 | (*p & 3)); }
     return;
   }
   bool ways = id == 0 && frame >= WALK;         // these come in fours, one for each side
@@ -228,7 +237,7 @@ enum { FROM_THE_START = 1 << HERO_LINK | 1 << HERO_NAYRU | 1 << HERO_DIN | 1 << 
 static void store(void) {
   FILE *f = book.path[0] ? fopen(book.path, "w") : NULL;
   if (!f) { if (book.path[0]) fprintf(stderr, "could not write %s\n", book.path); return; }
-  fprintf(f, "%d %u\n", book.chosen, (unsigned)book.open);
+  fprintf(f, "%d %u 2\n", book.chosen, (unsigned)book.open);
   fclose(f);
 }
 void heroes_load(const char *path) {
@@ -237,11 +246,11 @@ void heroes_load(const char *path) {
   book.news = 0;
   snprintf(book.path, sizeof book.path, "%s", path);
   FILE *f = fopen(path, "r");
-  int chosen;
+  int chosen, version = 1;
   unsigned open;
-  if (f && fscanf(f, "%d %u", &chosen, &open) == 2) {
+  if (f && fscanf(f, "%d %u %d", &chosen, &open, &version) >= 2) {
     enum { WAS_GANON = 9, WAS_TWINROVA = 10 };  // up to 1.4.1 there was one more before her; the two were opened together
-    if (open >> WAS_TWINROVA & 1) { chosen = chosen == WAS_TWINROVA ? HERO_TWINROVA : chosen == WAS_GANON ? HERO_LINK : chosen; open &= (1u << HEROES) - 1; }
+    if (version < 2 && open >> WAS_TWINROVA & 1) { chosen = chosen == WAS_TWINROVA ? HERO_TWINROVA : chosen == WAS_GANON ? HERO_LINK : chosen; open &= (1u << HERO_GOLD) - 1; }
     if (chosen < 0 || chosen >= HEROES) chosen = HERO_LINK;
     book.chosen = chosen;
     book.open = open;
@@ -255,6 +264,7 @@ int hero_news(void) {
   for (int h = 0; h < HEROES; h++) if (book.news >> h & 1) { book.news &= ~(1u << h); return h; }
   return -1;
 }
+void hero_unlock(int hero) { if (hero > HERO_LINK && hero < HEROES && !hero_open(hero)) { book.open |= 1u << hero; store(); } }
 static void unlock(int hero) {
   if (hero_open(hero)) return;
   book.open |= 1u << hero;

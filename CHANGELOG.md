@@ -5,6 +5,85 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+## 1.2.1 (2026-12-25)
+
+Alle Mitspieler brauchen 1.2.1. Laufende Durchgänge und Seeds bleiben gültig. Ein Boss-Rush aus 1.2.0 läuft nach den alten Regeln zu Ende.
+
+### Der Boss-Rush ist jetzt ein Roguelike
+- **Start**: 5 Herzen, Schwert und Schild Lvl 1, Greifenfeder, Kraftarmband, Bomben und Samenbeutel mit Glut- und Pegasus-Kernen.
+- **Vier Akte, 19 Kämpfe**, von leicht nach schwer:
+  1. Aquamentus, Dodongo, Mothula, Pumpkin Head, Head Thwomp
+  2. Shadow Hag, Eyesoar, Smog, Gohma, Digdogger
+  3. Manhandla, Gleeok, Medusa Head, Octogon, Plasmarine, Ramrock
+  4. Veran, Onox, Twinrova und Ganon
+- **Nach jedem Sieg** kommen 2 Herzen zurück statt aller. Wer fällt, versucht denselben Kampf noch einmal, mit so vielen Herzen wie zu Beginn, mindestens der Hälfte.
+- **Drei Podeste** mit sichtbaren Belohnungen. Davor stehen zeigt Name und Wirkung, A nimmt sie:
+  - Links: Herzcontainer, volle Heilung mit Trank, ab Akt 2 die Blaue Tunika (halber Schaden).
+  - Mitte: Schwert-Upgrade (Lvl 3 ab Akt 3), Bomben-Upgrade, Schleuder / Samenblaster, ab Akt 2 die Rote Tunika (doppelter Schaden).
+  - Rechts: Greifenmantel, Magischer Bumerang, Somaria-Stab oder ein fertig geschätzter Kampf-Ring.
+- **Im Koop** wählt jeder für sich eine der Belohnungen. Der nächste Kampf beginnt, wenn alle gewählt haben. Wer später dazukommt, holt seine Wahl nach.
+- **Leihgaben**: Tauschhaken, Magnethandschuhe und andere Items, ohne die ein Boss nicht zu schlagen ist, liegen für diesen Kampf in der Hand.
+- Alles Gewählte gilt in beiden Welten. Der Greifenmantel, der Bumerang und der Somaria-Stab stehen in der anderen Welt rechts neben dem Item-Menü.
+- Die Abschluss-Statistik zeigt, womit du am Ende ausgerüstet warst.
+
+## 1.2.0 (2026-12-25)
+
+Alle Mitspieler brauchen 1.2.0. Mit älteren Versionen lässt sich keine Verbindung aufbauen. Laufende Durchgänge und Seeds bleiben gültig und unverändert.
+
+### Neu: Daily Seed und Boss-Rush
+- **Daily Seed (Heute)** im Hub: Seed und Regeln kommen aus dem Datum des Computers. Am selben Tag spielen damit alle dasselbe, allein und auf Zeit.
+- **Boss-Rush** im Setup: die 16 Dungeon-Bosse aus Ages und Seasons, dazu Veran, Onox, Twinrova und Ganon, einer nach dem anderen. Link ist gut ausgerüstet und wird vor jedem
+  Kampf geheilt. Allein, zu zweit oder zu dritt mit gemeinsamem Bossleben. Wer fällt, beginnt beim selben Boss neu, die Uhr läuft weiter.
+
+### Neu: vier Regeln im Setup
+- **Hero-Mode**: keine Herzen aus Gras, Krügen und von Gegnern, Herz-Ringe und gekaufte Herzen heilen nicht, doppelter Schaden. Nur Feen und Tränke helfen.
+- **Koop-Seelenband**: eine Lebensleiste für alle, die verbunden sind. Treffer, Heilung und Herzteile gelten für alle.
+- **Chaos-Truhen**: Etwa jede 10. bis 15. Truhe löst etwas aus: Rubinregen, Fee, Windeseile, verkehrte Steuerung für 8 Sekunden, zwei Flattermänner oder eine Reise in die andere Welt.
+- **Musik-Shuffle**: mischt die Musik beider Spiele. Der Seed bestimmt, was wo spielt.
+
+### Neu: Erfolge, Ringe, Setup-Code, Statistik
+- 22 **Erfolge** im Hub und im Pausemenü. Sechs öffnen Tunika-Farben für Link: Gold, Schwarz, Violett, Weiß, Rosa und Türkis. Die Erfolge von RetroAchievements heißen im Menü jetzt
+  "RetroAchievements".
+- **Ringe** im Pausemenü: gefundene Ringe schätzen lassen (20 Rubine wie bei Vasu), in die Ring-Box legen und anlegen.
+- **Code kopieren** und **Code einfügen** im Setup: Seed, Modus und alle Schalter als kurzer Text (`ORC12-...`).
+- **Abschluss-Statistik** nach dem letzten Boss mit Zeit, Fundorten, Toden, Funden der Mitspieler und Setup-Code, auch als `summary.txt` im Ordner des Durchgangs.
+
+### Behoben
+- Wer einen Durchgang "Gegeneinander" fortsetzen wollte oder diesen Modus im Setup ansah, konnte Zeichensalat statt Text sehen, im schlimmsten Fall einen Absturz (seit 1.1.0).
+- Schaden, Gegner-Tempo und Boss-Schalter gehören jetzt zum Durchgang. Vorher galt beim Weiterspielen, was zuletzt im Setup stand.
+
+### Sonstiges
+- Die `README.md` endet mit einer FAQ und Ersten Hilfe auf Deutsch und Englisch.
+
+## 1.1.0 (2026-12-25)
+
+Alle Mitspieler brauchen 1.1.0. Mit älteren Versionen lässt sich keine Verbindung aufbauen. Laufende Durchgänge und Seeds bleiben gültig und unverändert.
+
+### Neu: Tauschquest & freie Herzteile mischen
+- Beide Tauschketten sind im Pool: in Ages von der Poe-Uhr bis zum Zerbrochenen Schwert, in Seasons vom Cuccodex bis zum Grammofon, dazu das Edelschwert bei Patch und in
+  den Verlorenen Wäldern. Jede Station will ihr Ding sehen und gibt einen gemischten Fund her, mit dem richtigen Bild.
+- Getauschtes geht nicht verloren. Wer mehrere Tauschdinge hat, muss nichts umschalten: Jede Station erkennt ihres.
+- 16 freie Herzteile auf der Oberwelt, in Höhlen und in einer Truhe sind Fundorte. Zusammen sind es 42 mehr, höchstens 359.
+- Der Tracker hat eine eigene Seite "Tausch".
+
+### Neu: Essenz-Ziel
+- Wie viele Essenzen das Finale öffnen, ist einstellbar: Standard (8 pro Welt), 1 bis 8 pro Welt, 1 bis 16 aus beiden Welten zusammen, oder zufällig. Dann lost der Seed 4 bis 14
+  aus beiden Welten aus.
+- Der Maku-Baum nennt die Zahl und wie viele du hast. Sie steht auch im Tracker und in der `spoiler.txt`.
+
+### Neu: Race-Modus und "Gegeneinander"
+- Stoppuhr `HH:MM:SS.z` im Bild und im Pausemenü, vom ersten Schritt bis zum letzten Treffer gegen Ganon. Darunter steht ein Seed-Code zum Vergleichen.
+- Gesperrt sind `spoiler.txt`, Save-States, F5-Sprung, Notfall-Warp, Vorspulen, Cheats und Mods, die das Spiel ändern. "Race aufgeben" im Pausemenü hebt die Sperren auf.
+- Neuer Modus "Gegeneinander": Jeder spielt denselben Seed für sich. Am Ende sehen alle die Rangliste mit Platz und Zeit. Im Koop kommen alle gemeinsam ins Ziel.
+
+### Mods
+- `MODDING.md` gibt es jetzt auch auf Deutsch, mit allen Hooks und Funktionen, dem Schalter im Hub und klaren Regeln für Mehrspieler und Race.
+- Ein kleines Beispiel, `example-hello`, liegt ausgeschaltet im Mods-Ordner.
+
+### Sonstiges
+- Im Randomizer gibt es zu jedem Zeitportal der Oberwelt von Labrynna auch den Weg zurück, wenn die Harfe fehlt.
+- Lange Erklärungen im Setup überdecken die Zeilen darunter nicht mehr.
+
 ## 1.0.1 (2026-12-24)
 
 ### Behoben: tote Zeitportale im Randomizer (Ages)
@@ -156,6 +235,85 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+## 1.2.1 (2026-12-25)
+
+Everybody in a game needs 1.2.1. Runs and seeds already going stay valid. A boss rush begun with 1.2.0 goes on by the old rules.
+
+### The boss rush is a roguelike now
+- **You begin** with 5 hearts, sword and shield Lv. 1, Roc's Feather, Power Bracelet, bombs and a satchel with Ember and Pegasus Seeds.
+- **Four acts, 19 fights**, from easy to hard:
+  1. Aquamentus, Dodongo, Mothula, Pumpkin Head, Head Thwomp
+  2. Shadow Hag, Eyesoar, Smog, Gohma, Digdogger
+  3. Manhandla, Gleeok, Medusa Head, Octogon, Plasmarine, Ramrock
+  4. Veran, Onox, Twinrova and Ganon
+- **After each win** 2 hearts come back instead of all. Whoever falls tries the same fight again, with as many hearts as at its beginning, at least half.
+- **Three podiums** with rewards in plain sight. Stand before one to read its name and effect, A takes it:
+  - Left: a heart container, full healing with a potion, from act 2 on the Blue Tunic (half damage).
+  - Middle: a better sword (Lv. 3 from act 3 on), more bombs, Slingshot / Seed Shooter, from act 2 on the Red Tunic (double damage).
+  - Right: Roc's Cape, Magic Boomerang, Cane of Somaria or an appraised ring for fighting.
+- **In co-op** everybody chooses one of the rewards for himself. The next fight begins when all have chosen. Whoever comes later catches up on his choices.
+- **On loan**: Switch Hook, Magnetic Gloves and other things a boss cannot be beaten without are in your hand for that fight.
+- What you choose counts in both worlds. Roc's Cape, the boomerang and the cane are to the right of the item menu in the other one.
+- The run summary shows what you had got together in the end.
+
+## 1.2.0 (2026-12-25)
+
+Everybody in a game needs 1.2.0; older versions cannot connect. Runs and seeds already going stay valid and unchanged.
+
+### New: daily seed and boss rush
+- **Daily seed (today)** in the hub: seed and rules come from the computer's date, so on the same day everybody plays the same, alone and against the clock.
+- **Boss rush** in the setup: the 16 dungeon bosses of Ages and Seasons, and then Veran, Onox, Twinrova and Ganon, one after the other. Link is well equipped and healed before each
+  fight. Alone, for two or for three with shared boss health. Whoever falls begins again at the same boss, and the clock goes on.
+
+### New: four rules in the setup
+- **Hero mode**: no hearts from grass, pots and enemies, heart rings and bought hearts don't heal, double damage. Only fairies and potions help.
+- **Shared hearts**: one bar of life for all who are connected. Hits, healing and pieces of heart count for all.
+- **Chaos chests**: about every 10th to 15th chest sets something off: a rain of rupees, a fairy, great speed, reversed controls for 8 seconds, two keese or a trip to the other world.
+- **Music shuffle**: mixes the music of both games. The seed decides what plays where.
+
+### New: achievements, rings, setup code, summary
+- 22 **achievements** in the hub and the pause menu. Six open tunic colours for Link: gold, black, violet, white, pink and turquoise. Those of RetroAchievements are now called
+  "RetroAchievements" in the menu.
+- **Rings** in the pause menu: appraise the ones you found (20 rupees, as with Vasu), put them into the ring box and wear one.
+- **Copy code** and **Paste code** in the setup: seed, mode and all switches as a short text (`ORC12-...`).
+- **Run summary** after the last boss with time, places, deaths, the others' finds and the setup code, also as `summary.txt` in the run's folder.
+
+### Fixed
+- Whoever continued a "Versus race" or looked at that mode in the setup could see garbled text, at worst a crash (since 1.1.0).
+- Damage, enemy speed and the boss switches now belong to the run. Before, what was last set in the setup counted when you went on.
+
+### Other
+- `README.md` ends with an FAQ and first aid in German and English.
+
+## 1.1.0 (2026-12-25)
+
+Everybody in a game needs 1.1.0; older versions cannot connect. Runs and seeds already going stay valid and unchanged.
+
+### New: mix trades & heart pieces
+- Both trading sequences are in the pool: in Ages from the Poe Clock to the Broken Sword, in Seasons from the Cuccodex to the Phonograph, and also the Noble Sword from Patch and in
+  the Lost Woods. Each station wants to see its thing and gives a mixed find, with the right picture.
+- Nothing you trade is lost. With several of them there is nothing to switch: each station spots its own.
+- 16 free pieces of heart on the overworld, in caves and in a chest are places, too. That makes 42 more, 359 at most.
+- The tracker has a page of its own, "Trades".
+
+### New: essence goal
+- How many essences open the finale can be set: standard (8 per world), 1 to 8 per world, 1 to 16 of both worlds together, or random. Then the seed draws 4 to 14 of both
+  worlds.
+- The Maku Tree tells the number and how many you have. It is in the tracker and in `spoiler.txt`, too.
+
+### New: race mode and "Versus race"
+- A clock `HH:MM:SS.d` in the picture and in the pause menu, from the first step to the last blow against Ganon. Below it is a seed code to compare.
+- Closed are `spoiler.txt`, save states, the F5 jump, the emergency warp, fast-forward, cheats and mods that change the game. "Give up the race" in the pause menu lifts it all.
+- New mode "Versus race": everybody plays the same seed on his own. At the end all see the ranking with place and time. In co-op everybody comes in together.
+
+### Mods
+- `MODDING.md` is in German now, too, with all hooks and functions, the switch in the hub, and clear rules for multiplayer and races.
+- A small example, `example-hello`, lies in the mods folder, switched off.
+
+### Other
+- In the randomizer every time portal of Labrynna's overworld has a way back, also without the harp.
+- Long explanations in the setup no longer cover the lines below them.
 
 ## 1.0.1 (2026-12-24)
 

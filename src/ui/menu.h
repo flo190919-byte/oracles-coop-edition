@@ -5,11 +5,13 @@
 
 typedef enum { MENU_NONE, MENU_PICK, MENU_BACK } MenuAction;
 
-typedef enum { PAUSE_RESUME, PAUSE_MULTIPLAYER, PAUSE_RANDOMIZER, PAUSE_CHECKLIST, PAUSE_SAVE, PAUSE_LOAD, PAUSE_SETTINGS, PAUSE_CHEATS, PAUSE_ACHIEVEMENTS, PAUSE_RESCUE, PAUSE_QUIT, PAUSE_ITEMS } PauseItem;
+typedef enum { PAUSE_RESUME, PAUSE_MULTIPLAYER, PAUSE_RANDOMIZER, PAUSE_CHECKLIST, PAUSE_RINGS, PAUSE_SAVE, PAUSE_LOAD, PAUSE_SETTINGS, PAUSE_CHEATS, PAUSE_FEATS, PAUSE_ACHIEVEMENTS, PAUSE_RESCUE, PAUSE_QUIT, PAUSE_ITEMS } PauseItem;
 typedef struct {
   PauseItem sel;
   bool can_save;                // false when no frame with parked threads was reached
   bool can_load;                // some slot holds a state
+  bool race;                    // a race is on: no states and no cheats, and the way home gives it up
+  const char *lines[5];         // about the race, under the title
 } PauseMenu;
 
 void pause_open(PauseMenu *m, bool can_save, bool can_load);

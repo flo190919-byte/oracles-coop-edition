@@ -140,10 +140,14 @@ static void pause_menu_skips_disabled_items(void) {
   pause_press(&m, UI_DOWN, &picked);
   ASSERT_EQ(m.sel, PAUSE_CHECKLIST);
   pause_press(&m, UI_DOWN, &picked);
+  ASSERT_EQ(m.sel, PAUSE_RINGS);
+  pause_press(&m, UI_DOWN, &picked);
   ASSERT_EQ(m.sel, PAUSE_SETTINGS);                     // save and load are unavailable
   pause_press(&m, UI_DOWN, &picked);
   ASSERT_EQ(pause_press(&m, UI_ACCEPT, &picked), MENU_PICK);
   ASSERT_EQ(picked, PAUSE_CHEATS);
+  pause_press(&m, UI_DOWN, &picked);
+  ASSERT_EQ(m.sel, PAUSE_FEATS);
   pause_press(&m, UI_DOWN, &picked);
   ASSERT_EQ(m.sel, PAUSE_ACHIEVEMENTS);
   pause_press(&m, UI_DOWN, &picked);
@@ -151,7 +155,7 @@ static void pause_menu_skips_disabled_items(void) {
   pause_press(&m, UI_DOWN, &picked);
   ASSERT_EQ(m.sel, PAUSE_QUIT);
   pause_open(&m, true, true);
-  for (int i = 0; i < 4; i++) pause_press(&m, UI_DOWN, &picked);
+  for (int i = 0; i < 5; i++) pause_press(&m, UI_DOWN, &picked);
   ASSERT_EQ(m.sel, PAUSE_SAVE);
   ASSERT_EQ(pause_press(&m, UI_BACK, &picked), MENU_BACK);
 }

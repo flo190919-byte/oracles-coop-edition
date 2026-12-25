@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.0.1
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.1
 =======================================================
 
 START UNTER LINUX (x86_64)
@@ -88,8 +88,8 @@ nichts aus Versehen weggeht. Was nicht in den Beutel passt oder schon da ist,
 kommt zurück. Der andere muss im Spiel sein.
 
 ITEMS & CHECKLISTE
-Pause > "Items & Checkliste" zeigt vier Seiten: die Haupt-Items beider Welten
-als Kacheln, die Dungeons von Ages und Seasons und die Hinweise. Hell und mit
+Pause > "Items & Checkliste" zeigt die Haupt-Items beider Welten als Kacheln,
+die Dungeons von Ages und Seasons, die Tauschdinge und die Hinweise. Hell und mit
 Stufe (Lv.1, Lv.2, Lv.3) ist gefunden, grau fehlt noch. "Wartet" heißt: schon
 gefunden, Link bekommt es, sobald er in diese Welt kommt.
 
@@ -117,6 +117,87 @@ Mit diesem Schalter findest du Saatbeutel, Bomben, Flossen, Greifenfeder,
 Kraftarmband, Schaufel und Bumerang einmal für beide Welten. Ein zweiter Fund
 ist die bessere Stufe. Schwert, Schlüssel und Lieder bleiben bei ihrer Welt.
 
+TAUSCHQUEST UND FREIE HERZTEILE (RANDOMIZER)
+Der Schalter mischt beide Tauschketten und 16 Herzteile, die frei herumliegen.
+Wer tauscht, will sein Ding sehen wie im Original (zum Beispiel die Poe-Uhr),
+gibt dir aber einen gemischten Fund. Du behältst alles, und jeder erkennt von
+selbst, ob du das Richtige hast. Was du schon hast, zeigt die Seite "Tausch"
+unter Pause > "Items & Checkliste". Maple will ihr Ding, wenn du sie triffst.
+
+ESSENZ-ZIEL (RANDOMIZER)
+So viele Essenzen will der Maku-Baum für den Maku-Samen, und damit beginnt das
+Finale (Veran, Onox, dann Twinrova und Ganon):
+  Standard:  alle 8 jeder Welt
+  Pro Welt:  1 bis 8 in jeder Welt
+  Gesamt:    1 bis 16, beide Welten zusammengezählt
+  Zufällig:  Der Seed lost eine Zahl von 4 bis 14 aus, beide Welten zusammen
+Die Zahl nennen der Maku-Baum, der Tracker und die spoiler.txt.
+
+RACE-MODUS UND GEGENEINANDER (RANDOMIZER)
+Der Schalter "Race-Modus" macht aus jedem Durchgang ein Rennen, allein, im Koop
+oder im Multiworld. Mit dem Modus "Gegeneinander" spielt jeder denselben Seed für
+sich, dort ist er immer an.
+  Uhr:       unten links im Bild und im Pausemenü. Sie läuft vom ersten Schritt
+             bis zum Sieg über Ganon, auch in Menüs. Ist das Programm beendet,
+             steht sie.
+  Seed-Code: unter der Uhr. Bei allen derselbe, sonst passt etwas nicht.
+  Gesperrt:  spoiler.txt, Save-States, F5-Sprung, Notfall-Warp, Vorspulen, Cheats
+             und Mods, die das Spiel ändern. Speichern im Spiel geht wie immer.
+  Ergebnis:  Im Ziel sehen alle die Rangliste mit Zeiten. Im Koop kommen alle
+             gemeinsam an.
+  Aufgeben:  Pause > "Race aufgeben", zweimal auswählen. Die Uhr stoppt, und alle
+             Sperren fallen weg, auch der Notfall-Warp geht dann wieder.
+
+DAILY SEED UND BOSS-RUSH
+"Daily Seed (Heute)" im Hub startet den Durchgang des Tages. Seed und Regeln
+kommen aus dem Datum deines Computers und sind an einem Tag für alle gleich. Er
+läuft allein und als Rennen, mit Uhr und ohne spoiler.txt.
+Der Modus "Boss-Rush" im Setup führt dich ohne Wege durch 19 Kämpfe in vier
+Akten, von Aquamentus bis Ganon.
+  Start:       5 Herzen, Schwert und Schild Lvl 1, Greifenfeder, Kraftarmband,
+               Bomben, Samenbeutel mit Glut- und Pegasus-Kernen.
+  Nach Siegen: 2 Herzen kommen zurück, und drei Podeste erscheinen. Geh vor eins,
+               um zu lesen, was es bringt, und nimm es mit A.
+                 Links:  Überleben (Herz, Heilung mit Trank, Blaue Tunika)
+                 Mitte:  Angriff (Schwert, Bomben, Schleuder, Rote Tunika)
+                 Rechts: Greifenmantel, Bumerang, Somaria-Stab, Ringe
+  Leihgaben:   Was ein Boss zwingend verlangt, hast du für den Kampf in der Hand.
+  Niederlage:  Derselbe Kampf beginnt neu, mit den Herzen vom Beginn, mindestens
+               der Hälfte. Die Uhr läuft weiter.
+  Zusammen:    Ihr teilt euch das Bossleben. Jeder wählt für sich, und es geht
+               weiter, wenn alle gewählt haben.
+Mantel, Bumerang und Somaria-Stab stehen in der anderen Welt rechts neben dem
+Item-Menü (Q / E oder L / R). Ringe wechselst du unter Pause > "Ringe".
+
+ZUSATZREGELN IM SETUP
+  Hero-Mode:       Gras, Krüge und Gegner geben keine Herzen, Herz-Ringe und
+                   gekaufte Herzen heilen nicht (es gibt 10 Rubine zurück). Nur
+                   Feen und Tränke helfen. Doppelter Schaden.
+  Koop-Seelenband: Eine Lebensleiste für alle, die verbunden sind.
+  Chaos-Truhen:    Etwa jede 10. bis 15. Truhe löst zusätzlich etwas aus.
+  Musik-Shuffle:   Mischt die Musik beider Spiele, je nach Seed.
+Der Host schaltet sie für alle. Sie gelten auch im normalen Spiel.
+
+SETUP-CODE
+"Code kopieren" legt Seed, Modus und alle Schalter als kurzen Text (ORC12-...) in
+die Zwischenablage, "Code einfügen" übernimmt einen.
+
+ERFOLGE UND TUNIKA-FARBEN
+Im Hub und unter Pause > "Erfolge" stehen 22 Erfolge. Sechs davon öffnen eine
+Tunika-Farbe, die du unter "Charakter" auswählst. Sie gelten für diesen Computer
+(feats.txt im Datenordner).
+
+RINGE
+Pause > "Ringe" zeigt die Ring-Box, neue und geschätzte Ringe. Schätzen kostet 20
+Rubine wie bei Vasu, für einen doppelten gibt es 30 zurück. Enter legt einen
+Ring in die Box oder heraus, in der Box legt Enter ihn an. Die Ring-Box selbst
+bekommst du wie immer im Spiel.
+
+STATISTIK AM ENDE
+Nach dem letzten Boss siehst du Zeit, Fundorte, Tode, Funde der Mitspieler und den
+Setup-Code. Dasselbe steht als summary.txt im Ordner des Durchgangs, beim
+normalen Spiel im Datenordner.
+
 CHARAKTERE
 Im Hub, in der Lobby und unter Pause > Mehrspieler wählst du mit "Charakter",
 als wer du unterwegs bist. Alle Mitspieler sehen es. Nur das Aussehen ändert
@@ -132,8 +213,10 @@ deshalb beide Spiele.
 MODS
 Im Hub zeigt "Mods (X aktiv)" deine Mods, schaltet sie ein und aus und öffnet den
 Mods-Ordner. Jeder Mod ist dort ein eigener Unterordner mit mod.ini und main.lua
-und zählt ab dem nächsten Spielstart. Im Mehrspieler sollten alle dieselben Mods
-benutzen. Wie man einen schreibt, steht in Source, Datei MODDING.md.
+und zählt ab dem nächsten Spielstart. Ein kleines Beispiel (example-hello) liegt
+schon darin, ausgeschaltet. Ein Mod läuft nur auf deinem Computer. Mods, die nur
+etwas anzeigen, darf jeder für sich benutzen; ändert einer das Spiel, sollten ihn
+alle haben oder keiner. Wie man einen schreibt, steht in Source, Datei MODDING.md.
 
 ZWISCHEN DEN WELTEN REISEN
 Alle Wege fragen erst nach, in der Sprache des Spiels, und enden in Vasus Laden
@@ -202,3 +285,44 @@ kirby-letsgo (github.com/kirby-letsgo/oracles-decomp), hier verändert. Lizenzen
 verwendeten Bibliotheken: LICENSE-THIRD-PARTY.txt
 
 Ein inoffizielles Fanprojekt, ohne Verbindung zu Nintendo oder Capcom.
+
+=======================================================
+ENGLISH, IN SHORT
+=======================================================
+START: Unpack the folder and start ./Oracles. No ROMs are included: everybody needs
+his own copies of Oracle of Ages and Oracle of Seasons, USA or Europe. Add them
+in the hub with "Add a ROM". The menus are in English when your game is.
+
+TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
+code on. The others choose "Join a lobby". Everybody needs the same version.
+
+NEW IN 1.2.1
+  Boss rush as a roguelike: 19 fights in four acts. You begin with 5 hearts and
+    simple gear. After each win 2 hearts come back and three podiums hold a reward
+    each; walk up to one to read it, A takes it. Everybody chooses for himself.
+    What a boss cannot be beaten without is lent for that fight.
+
+IN 1.2.0
+  Daily seed (today): the same seed and rules for everybody on one day, alone and
+    against the clock.
+  Boss rush: a mode with all bosses of both games in a row.
+  Hero mode, shared hearts, chaos chests, music shuffle: four switches in the setup.
+  Copy code / Paste code: seed and all switches as a short text (ORC12-...).
+  Achievements: 22, in the hub and the pause menu. Six open new tunic colours.
+  Rings: appraise them, fill the box and put one on in the pause menu.
+  Summary: time, places, deaths and more after the last boss, also as summary.txt.
+
+IN 1.1.0
+  Trades & heart pieces: mixes both trading sequences and 16 free pieces of heart.
+    Traders still want to see their thing but give a mixed find. You keep it all.
+  Essence goal: how many essences the Maku Tree wants before the finale. 8 per
+    world, 1 to 8 per world, 1 to 16 of both together, or 4 to 14 by the seed.
+  Race mode: a clock from the first step until Ganon falls, a seed code to compare
+    and a ranking. No spoiler.txt, save states, F5 jump, emergency warp,
+    fast-forward, cheats, or mods that change the game. Pause > "Give up the race"
+    (select it twice) stops the clock and lifts all of this.
+  Versus race: a mode in which everybody plays the same seed on his own.
+  Mods: a small example lies in the mods folder, switched off.
+
+SAVES AND log.txt: ~/.local/share/oracles-decomp/oracles
+More: README.md and CHANGELOG.md, both in English, too. License: GNU GPL 3.

@@ -109,7 +109,7 @@ static int one_row(MultiplayerMenu *m, int i, float height, bool marked) {
     else if (r->kind == ROW_CODE) {
       text(r->value, r->enabled ? 13.5f : 13, r->enabled ? FONT_BOLD : FONT_TEXT, r->enabled ? t->hi : t->muted);
       if (r->enabled) CLAY({.layout = {.padding = {gui_px(8), gui_px(8), gui_px(2), gui_px(2)}}, .backgroundColor = gui_rgba(t->accent, 50), .cornerRadius = corner(6)}) text(TR("Kopieren", "Copy"), 12, FONT_TEXT, t->accent);
-    } else if (r->value[0]) text(r->value, 13, FONT_TEXT, r->strong ? t->on_hi : t->muted);
+    } else if (r->value[0]) text(r->value, 13, r->done ? FONT_BOLD : FONT_TEXT, r->strong ? t->on_hi : r->done ? t->accent : t->muted);
   }
   return tapped;
 }
@@ -126,7 +126,7 @@ static int rows(MultiplayerMenu *m, bool side, float height) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(8)}}) {
         for (int k = 0; k < n; k++) {
           // halves of the same width, whatever is in them
-          CLAY({.layout = {.sizing = {n > 1 ? CLAY_SIZING_PERCENT(1.0f / n) : CLAY_SIZING_GROW(0)}}}) { int c = one_row(m, i + k, height, marked); if (c != GUI_NONE) tapped = c; }
+          CLAY({.layout = {.sizing = {n > 1 ? CLAY_SIZING_PERCENT(n < 4 ? 1.0f / n : k ? 0.21f : 0.37f) : CLAY_SIZING_GROW(0)}}}) { int c = one_row(m, i + k, height, marked); if (c != GUI_NONE) tapped = c; }
         }
       }
     }
@@ -142,11 +142,13 @@ static Clay_ElementDeclaration card(void) {
 
 static void info(const MultiplayerMenu *m) {
   if (!m->note[0] && !m->places[0]) return;
+  // a long text is set smaller and takes the place of the two facts, the lobby below needs its own
+  size_t long_ = m->dashboard ? strlen(m->note) : 0;
   CLAY(card()) {
     if (m->note_title) text(m->note_title, 15, FONT_BOLD, t->hi);
-    if (m->note[0]) words(m->note, 13, t->soft);
+    if (m->note[0]) words(m->note, long_ > 170 ? 12 : 13, t->soft);
     const char *const facts[2][2] = {{m->fact ? m->fact : TR("Gemischte Fundorte", "Mixed places"), m->places}, {TR("Geschätzte Dauer", "Estimated time"), m->length}};
-    for (int i = 0; i < 2; i++) if (facts[i][1][0]) CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
+    for (int i = 0; i < 2 && long_ <= 260; i++) if (facts[i][1][0]) CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
       text(facts[i][0], 13, FONT_TEXT, t->muted);
       spacer();
       text(facts[i][1], 14, FONT_BOLD, t->paper);
@@ -187,7 +189,7 @@ static void lobby(const MultiplayerMenu *m) {
       const HubPlayer *q = &m->player[p];
       if (!q->shown) continue;
       UiColor c = player_color[p];
-      CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(40))}, .padding = {gui_px(8), gui_px(10), 0, 0}, .childGap = gui_px(10), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
+      CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(m->dashboard ? 34 : 40))}, .padding = {gui_px(8), gui_px(10), 0, 0}, .childGap = gui_px(10), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
             .backgroundColor = gui_rgba(c, q->there ? 34 : 12), .cornerRadius = corner(9)}) {
         CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(26)), CLAY_SIZING_FIXED(gui_px(26))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
               .backgroundColor = gui_rgba(c, q->there ? 255 : 0), .cornerRadius = corner(13), .border = edge(c, 255, 1.5f)}) text(gui_str("%d", p + 1).chars, 14, FONT_BOLD, q->there ? WHITE : c);
@@ -231,9 +233,9 @@ int gui_multiplayer(MultiplayerMenu *m, const GuiFrame *f) {
   float room = m->entering ? 640 : m->dashboard ? 925 : 810, s = fminf(f->safe.w / room, f->safe.h / 640);
   gui_begin(s);
   int tapped = GUI_NONE;
-  float w = fminf(f->safe.w - 2 * gui_px(18), gui_px(m->entering ? 600 : m->dashboard ? 1000 : 880)), h = fminf(f->safe.h - 2 * gui_px(16), gui_px(m->entering ? 470 : m->dashboard ? 740 : 510));
-  // the fourteen lines of the setup take the height there is
-  float line = m->dashboard ? fminf(40, fmaxf(22.5f, (h / gui_px(1000) * 1000 - 256) / 14)) : 44;
+  float w = fminf(f->safe.w - 2 * gui_px(18), gui_px(m->entering ? 600 : m->dashboard ? 1000 : 880)), h = fminf(f->safe.h - 2 * gui_px(16), gui_px(m->entering ? 470 : m->dashboard ? 740 : 532));
+  // the nineteen lines of the setup take the height there is
+  float line = m->dashboard ? fminf(40, fmaxf(20, (h / gui_px(1000) * 1000 - 203) / 19 - 1)) : 44;
   if (!m->dashboard && m->rows && !m->row[0].section) line = fminf(44, fmaxf(30, (h / gui_px(1000) * 1000 - 118) / (float)(m->row[m->rows - 1].line + 1) - 7));
   CLAY({.id = CLAY_ID("Page"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}}) {
     CLAY({.id = CLAY_ID("Glass"), .layout = {.sizing = {CLAY_SIZING_FIXED(w), CLAY_SIZING_FIXED(h)}, .padding = {gui_px(18), gui_px(18), gui_px(10), gui_px(10)}, .childGap = gui_px(10), .layoutDirection = CLAY_TOP_TO_BOTTOM},

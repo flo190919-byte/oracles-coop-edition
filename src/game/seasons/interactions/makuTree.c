@@ -1,5 +1,6 @@
 #include "game/game.h"
 #include "game/gen.h"
+#include "game/rando.h"
 #include "game/seasons/gen.h"
 
 #undef CYC
@@ -123,9 +124,9 @@ static void makuTree_setStage(GB *gb) {
 }
 
 // This label in used directly from bank 0.
-void s_makuTree_setAppropriateStage_hook(GB *gb) {
+static void appropriate_stage(GB *gb) {
   BASE(makuTree_setAppropriateStage);
-  uint16_t sp0_ = gb->sp; (void)sp0_;
+  uint16_t sp0_ = cpu_sp(gb); (void)sp0_;
   CYC(b_+0, b_+2); A = 0x28;
   CALL_C(b_+2, s_checkGlobalFlag, SYM(checkGlobalFlag), b_+5);
   if (!(F & FZ)) { CYCT(b_+5, b_+8); goto setStageToLast; }
@@ -204,6 +205,11 @@ setStageToLast:
 setStage:
   CYC(b_+103, b_+106); mem_wr(gb, ws_cc39, A);
   RET(b_+106); return;
+}
+
+void s_makuTree_setAppropriateStage_hook(GB *gb) {
+  appropriate_stage(gb);
+  if (!hook_in_verify) mem_wr(gb, ws_cc39, rando_maku_stage(gb, mem_rd(gb, ws_cc39)));
 }
 
 void s_makuTree_setRoomFlag40OnGnarledKeyGet_hook(GB *gb) {

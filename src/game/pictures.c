@@ -55,7 +55,8 @@ void picture_sheet(const GB *gb, int sheet, uint8_t out[SHEET]) {
   unpack(gb, rd(gb, h) >> 6, at_bank(rd(gb, h), (rd(gb, h + 1) & 0x7f) << 8 | rd(gb, h + 2)), out);
 }
 
-static void read_object(GB *gb, int object, int first, int end) {
+// Entries first to end of an object's list become the pictures from `to` on.
+static void read_object(GB *gb, int object, int first, int end, int to) {
   uint8_t sheet[SHEET];
   int loaded = -1, g = game_seasons ? 1 : 0;
   size_t data = at_bank(SYMBANK(interactionData), SYM(interactionData));
@@ -63,9 +64,11 @@ static void read_object(GB *gb, int object, int first, int end) {
   if (!(rd(gb, data + object * 3 + 1) & 0x80)) return;
   size_t entry = at_bank(SYMBANK(interactionData), rd(gb, data + object * 3) | rd(gb, data + object * 3 + 2) << 8);
   int list = word(gb, at_bank(animations, interactionAnimationTable_bank16 + object * 2)), frames = word(gb, at_bank(animations, interactionAnimationFrameTable_bank16 + object * 2));
-  for (int s = first; s < end; s++, entry += 3) {
-    Picture *p = &pictures[g][s];
-    if (s > first && rd(gb, entry + 1) & 0x80) return;                  // the end of the list
+  bool last = false;
+  for (int s = 0; s < end && !last; s++, entry += 3) {
+    last = rd(gb, entry + 1) & 0x80;                            // the list ends with this one
+    if (s < first) continue;
+    Picture *p = &pictures[g][s - first + to];
     int gfx = rd(gb, entry), base = rd(gb, entry + 1) & 0x7f, look = rd(gb, entry + 2);
     size_t animation = at_bank(animations, word(gb, at_bank(animations, list + (look & 15) * 2)));
     int oam = word(gb, at_bank(animations, frames + rd(gb, animation + 1)));
@@ -133,8 +136,9 @@ static void read_hands(GB *gb) {
 void pictures_read(GB *gb) {
   read_hands(gb);
   memset(pictures[game_seasons ? 1 : 0], 0, sizeof pictures[0]);
-  read_object(gb, TREASURE, 0, SHOP_PICTURES);
-  read_object(gb, SHOP, SHOP_PICTURES, PICTURES);
+  read_object(gb, TREASURE, 0, SHOP_PICTURES, 0);
+  read_object(gb, SHOP, 0, TRADE_PICTURES - SHOP_PICTURES, SHOP_PICTURES);
+  read_object(gb, TREASURE, 0x70, 0x7c, TRADE_PICTURES);
   // Labrynna's bag shows the sign of the song for the harp. Here it is the harp itself, in the blue of the Tune of Ages.
   if (!game_seasons && pictures[0][HARP].there) for (int i = 0; i < 2; i++) { in_hand[0][0x11][i] = pictures[0][HARP]; in_hand[0][0x11][i].palette = 1; }
 }

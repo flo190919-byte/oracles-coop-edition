@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 struct GB;
-enum { SHOP_PICTURES = 0x70, PICTURES = SHOP_PICTURES + 0x16, PICTURE_BYTES = 64 };      // from SHOP_PICTURES on by the subid of a shop's object
+enum { SHOP_PICTURES = 0x70, TRADE_PICTURES = SHOP_PICTURES + 0x16, PICTURES = TRADE_PICTURES + 12, PICTURE_BYTES = 64 };      // from SHOP_PICTURES on by the subid of a shop's object, from TRADE_PICTURES on the things of the trading sequence
 typedef struct { bool there, paper; uint8_t palette, tiles[PICTURE_BYTES]; } Picture;  // two sprites of 8 by 16 beside each other; paper: its colour 3 is the ground it is drawn on
 // One sheet of an object's tiles as objectGfxHeaderTable lists them, unpacked.
 enum { PICTURE_SHEET = 0x200 };

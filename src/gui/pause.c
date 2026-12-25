@@ -22,13 +22,15 @@ int gui_error(int *sel, bool issue, bool has_log, const GuiTheme *t, const GuiFr
 }
 
 static const char *const pause_labels[2][PAUSE_ITEMS] = {
-  {"Weiterspielen", "Mehrspieler / Lobby", "Randomizer-Setup", "Items & Checkliste", "Speichern", "Laden", "Einstellungen", "Cheats", "Erfolge", "Notfall-Warp (Startstadt)", "Zum Hauptmenü"},
-  {"Resume", "Multiplayer / lobby", "Randomizer setup", "Items & checklist", "Save", "Load", "Settings", "Cheats", "Achievements", "Emergency warp (home town)", "Main menu"}};
+  {"Weiterspielen", "Mehrspieler / Lobby", "Randomizer-Setup", "Items & Checkliste", "Ringe", "Speichern", "Laden", "Einstellungen", "Cheats", "Erfolge", "RetroAchievements", "Notfall-Warp (Startstadt)", "Zum Hauptmenü"},
+  {"Resume", "Multiplayer / lobby", "Randomizer setup", "Items & checklist", "Rings", "Save", "Load", "Settings", "Cheats", "Achievements", "RetroAchievements", "Emergency warp (home town)", "Main menu"}};
 
 int gui_pause(PauseMenu *m, const GuiTheme *t, const GuiFrame *f) {
   // fits the title, menu rows, the hint and room for a message under them inside the picture;
   // a big picture grows it up to half again the display's scale
-  float need_h = 20 + 14 + PAUSE_ITEMS * ROW_H + (f->hints ? 36 : 0) + TOAST_ROOM + 24, need_w = 334;
+  int lines = 0;
+  while (lines < 5 && m->lines[lines]) lines++;
+  float need_h = 20 + 14 + (lines ? 34 + 21 * lines : 0) + PAUSE_ITEMS * ROW_H + (f->hints ? 36 : 0) + TOAST_ROOM + 24, need_w = 334;
   gui_begin(fminf(gui_display_scale() * 1.5f, fminf(f->game.h / need_h, f->game.w / need_w)));
   int tapped = GUI_NONE, sel = (int)m->sel;
   CLAY({.id = CLAY_ID("Dim"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}}, .backgroundColor = gui_rgba(t->ink, 200)}) {
@@ -37,10 +39,13 @@ int gui_pause(PauseMenu *m, const GuiTheme *t, const GuiFrame *f) {
                      .padding = {0, 0, 0, gui_px(TOAST_ROOM)},
                      .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}, .childGap = gui_px(14)}}) {
       CLAY_TEXT(CLAY_STRING("Pause"), text_spaced(SMALL, t->paper, 2));
+      if (m->lines[0]) CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(310))}, .padding = {gui_px(12), gui_px(12), gui_px(7), gui_px(7)}, .childGap = gui_px(3), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
+                             .backgroundColor = gui_rgba(t->accent, 40), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(8))})
+        for (int i = 0; i < 5 && m->lines[i]; i++) label(m->lines[i], i ? 15 : 22, i ? t->paper : t->accent);
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(310))}, .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
         for (int i = 0; i < PAUSE_ITEMS; i++) {
           Clay_ElementId id = CLAY_IDI("Pause", i);
-          if (list_row(t, (Row){.id = id, .label = gui_str("%s", pause_labels[menu_english][i]), .enabled = pause_enabled(m, (PauseItem)i)}, &sel, i)) tapped = i;
+          if (list_row(t, (Row){.id = id, .label = gui_str("%s", m->race && i == PAUSE_RESCUE ? TR("Race aufgeben", "Give up the race") : pause_labels[menu_english][i]), .enabled = pause_enabled(m, (PauseItem)i)}, &sel, i)) tapped = i;
         }
       }
       if (f->hints) label(hint_of(f, TR("wählen", "select"), TR("zurück", "back")), TAG, t->muted);
@@ -129,5 +134,40 @@ void gui_wait(const char *msg, uint64_t ticks, const GuiTheme *t, const GuiFrame
         for (int i = 0; i < 3; i++) mark(i == lit, i == lit ? t->accent : t->line_strong);
       }
     }
+  }
+}
+
+// The clock of a race in the corner of the picture, and under it the word that says all play the same.
+void gui_race_clock(const char *time, const char *hash, bool done, const GuiTheme *t, const GuiFrame *f) {
+  CLAY({.id = CLAY_ID("RaceClock"),
+        .floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 90, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
+                     .offset = {f->game.x + gui_px(8), f->game.y + f->game.h - gui_px(8)}, .attachPoints = {.element = CLAY_ATTACH_POINT_LEFT_BOTTOM, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
+        .layout = {.padding = {gui_px(9), gui_px(9), gui_px(4), gui_px(4)}, .childGap = gui_px(1), .layoutDirection = CLAY_TOP_TO_BOTTOM},
+        .backgroundColor = gui_rgba(t->ink, 165), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(7))}) {
+    label(time, 21, done ? t->accent : t->paper);
+    label(hash, 13, t->muted);
+  }
+}
+// Who came in when, once somebody is through.
+void gui_reward(const char *title, const char *name, const char *line, const char *hint, const GuiTheme *t, const GuiFrame *f) {
+  CLAY({.id = CLAY_ID("Reward"),
+        .floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 94, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
+                     .offset = {f->game.x + f->game.w / 2, f->game.y + f->game.h * 0.97f}, .attachPoints = {.element = CLAY_ATTACH_POINT_CENTER_BOTTOM, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
+        .layout = {.padding = {gui_px(18), gui_px(18), gui_px(8), gui_px(10)}, .childGap = gui_px(3), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
+        .backgroundColor = gui_rgba(t->ink, 235), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(10)), .border = {.color = gui_rgb(t->accent), .width = CLAY_BORDER_OUTSIDE(gui_px(2))}}) {
+    label(name[0] ? name : title, name[0] ? 24 : 19, t->accent);
+    if (line[0]) label(line, 18, t->paper);
+    if (hint[0]) label(hint, 18, t->accent);
+  }
+}
+
+void gui_race_results(const char *title, const char *const lines[], int n, const GuiTheme *t, const GuiFrame *f) {
+  CLAY({.id = CLAY_ID("RaceResults"),
+        .floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 95, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
+                     .offset = {f->game.x + f->game.w / 2, f->game.y + f->game.h * 0.12f}, .attachPoints = {.element = CLAY_ATTACH_POINT_CENTER_TOP, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
+        .layout = {.padding = {gui_px(22), gui_px(22), gui_px(12), gui_px(14)}, .childGap = gui_px(6), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
+        .backgroundColor = gui_rgba(t->ink, 235), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(10)), .border = {.color = gui_rgb(t->accent), .width = CLAY_BORDER_OUTSIDE(gui_px(2))}}) {
+    label(title, 22, t->accent);
+    for (int i = 0; i < n; i++) label(lines[i], 18, i ? t->paper : t->accent);
   }
 }

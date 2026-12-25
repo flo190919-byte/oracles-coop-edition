@@ -1,5 +1,6 @@
 #include "game/game.h"
 #include "game/gen.h"
+#include "game/music.h"
 
 #undef CYC
 #undef CYCT
@@ -935,8 +936,11 @@ skipWeirdCall:
   CYC(b_+196, b_+197); B = A;
   CYC(b_+197, b_+198); L = C;
   CYC(b_+198, b_+199); H = B;
+  uint8_t list_bank = H8(hSoundDataBaseBank), other_bank;       // the shuffled music may be in the other game's banks
+  uint16_t other_list;
+  if (music_instead(gb, W8(wSoundTmp), &list_bank, &other_list, &other_bank)) { W8(wLoadingSoundBank) = other_bank; SET_HL(other_list); }
 nextSoundChannel:
-  CYC(b_+199, b_+201); A = H8(hSoundDataBaseBank);
+  CYC(b_+199, b_+201); A = list_bank;
   CALL_C(b_+201, wMusicReadFunction_hook, wMusicReadFunction, b_+204);
   CYC(b_+204, b_+206); alu_cp(gb, 0xff);
   if (!(F & FZ)) { CYCT(b_+206, b_+208); goto haveChannelByte; } // jr nz
@@ -1069,13 +1073,13 @@ writeChannelPtrs:
   CYC(b_+421, b_+423); A = alu_sla(gb, A);
   CYC(b_+423, b_+424); B = A;
   CYC(b_+424, b_+425); push_effect(gb, BC);
-  CYC(b_+425, b_+427); A = H8(hSoundDataBaseBank);
+  CYC(b_+425, b_+427); A = list_bank;
   CALL_C(b_+427, wMusicReadFunction_hook, wMusicReadFunction, b_+430);
   CYC(b_+430, b_+431); SET_BC(pop_effect(gb));
   CYC(b_+431, b_+433); C = 0xe2;
   CALL_C(b_+433, writeIndexedHighRamAndIncrement_hook, SYM(writeIndexedHighRamAndIncrement), b_+436);
   CYC(b_+436, b_+437); push_effect(gb, BC);
-  CYC(b_+437, b_+439); A = H8(hSoundDataBaseBank);
+  CYC(b_+437, b_+439); A = list_bank;
   CALL_C(b_+439, wMusicReadFunction_hook, wMusicReadFunction, b_+442);
   CYC(b_+442, b_+443); SET_BC(pop_effect(gb));
   CYC(b_+443, b_+444); mem_wr(gb, 0xff00 | C, A);

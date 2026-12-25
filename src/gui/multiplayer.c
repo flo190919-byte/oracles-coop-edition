@@ -59,6 +59,7 @@ static void progress(const Checklist *c) {
       text(gui_str("%d %%", all ? found * 100 / all : 0).chars, 18, FONT_BOLD, GREEN);
     }
     bar(14, part_of(c->found[0], all), worlds[0].accent, part_of(c->found[1], all), worlds[1].accent);
+    if (c->goal[0]) text(c->goal, 14, FONT_BOLD, c->goal_met ? GREEN : AMBER);
   }
 }
 
@@ -91,7 +92,7 @@ static void items(const Checklist *c) {
         for (int k = 0; k < COLUMNS; k++) {
           int i = row * COLUMNS + k;
           const TrackedItem *q = &c->item[g][i];
-          CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / COLUMNS)}}}) tile(CLAY_IDI("Tracked", g * TRACKED + i), &worlds[g], q->name, q->badge, q->icon, q->have, q->waits, false, 134);
+          CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / COLUMNS)}}}) tile(CLAY_IDI("Tracked", g * TRACKED + i), &worlds[g], q->name, q->badge, q->icon, q->have, q->waits, false, 127);
         }
       }
     }
@@ -148,7 +149,7 @@ static void hints(const Checklist *c) {
 }
 
 int gui_checklist(const Checklist *c, const GuiFrame *f) {
-  static const char *const pages[2][CHECK_PAGES] = {{"Items", "Dungeons Ages", "Dungeons Seasons", "Hinweise"}, {"Items", "Dungeons Ages", "Dungeons Seasons", "Hints"}};
+  static const char *const pages[2][CHECK_PAGES] = {{"Items", "Dungeons Ages", "Dungeons Seasons", "Tausch", "Hinweise"}, {"Items", "Dungeons Ages", "Dungeons Seasons", "Trades", "Hints"}};
   gui_theme_hub(&theme);
   gui_set_hub(true);
   gui_begin(fminf(f->safe.w / 900, f->safe.h / 640));
@@ -160,6 +161,7 @@ int gui_checklist(const Checklist *c, const GuiFrame *f) {
       text(TR("Items & Checkliste", "Items & checklist"), 19, FONT_BOLD, WHITE);
       spacer();
       for (int i = 0; i < CHECK_PAGES; i++) {
+        if (i == CHECK_TRADES && !c->trades) continue;
         Clay_ElementId id = CLAY_IDI("Tab", i);
         bool on = i == c->page;
         UiColor lit = i == CHECK_AGES ? worlds[0].accent : i == CHECK_SEASONS ? worlds[1].accent : i == CHECK_HINTS ? AMBER : WHITE;
@@ -172,7 +174,7 @@ int gui_checklist(const Checklist *c, const GuiFrame *f) {
       }
     }
     progress(c);
-    if (c->page == CHECK_ITEMS) items(c);
+    if (c->page == CHECK_ITEMS || c->page == CHECK_TRADES) items(c);
     else if (c->page == CHECK_HINTS) hints(c);
     else dungeons(c);
     if (c->note[0]) words(c->note, 12.5f, FONT_TEXT, SOFT, false);

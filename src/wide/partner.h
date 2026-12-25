@@ -15,5 +15,8 @@ void partner_draw(const GBSample *s, bool seasons, const uint8_t *rom, size_t ro
                   const PlayerState *remote, int palette, int y, int x, uint8_t *pic, int pic_w);
 // The hero as the last enemy (game/rival.h), with what he fights with.
 void rival_draw(const GBSample *s, bool seasons, const uint8_t *rom, size_t rom_size, const RivalLook *look, uint8_t *pic, int pic_w);
+// Our own Link as the game has him, for what is drawn behind him: reads him, and says whether he is at this place of the room.
+void own_link_read(bool seasons, const uint8_t *rom, size_t rom_size, const PlayerState *local);
+bool own_link_at(const PlayerState *local, int y, int x);
 // A player's ping at room pixels y, x, ms after it came: rings that run outward in his colour, and an arrow over the place.
 void ping_draw(const GBSample *s, bool seasons, int palette, int y, int x, int ms, uint8_t *pic, int pic_w);

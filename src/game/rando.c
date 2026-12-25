@@ -10,6 +10,9 @@
 #include "game/flutes.h"
 #include "game/loadout.h"
 #include "game/pictures.h"
+#include "game/race.h"
+#include "game/rules.h"
+#include "game/rush.h"
 #include "game/texts.h"
 #include "net/net.h"
 #include <stdio.h>
@@ -26,25 +29,25 @@ typedef struct {
   uint8_t id, param;                    // what it gives
   uint8_t gfx[2];                       // its picture in Ages and in Seasons
   const char *en, *de;
-  uint16_t options;                     // mixed when this one of them is on
+  uint32_t options;                     // mixed when this one of them is on
   uint8_t dungeon;                      // where it is, and whose key it is; 0xff: none
   uint8_t flags;
   const char *where;
 } Check;
-enum { CHESTS = RANDO_CHESTS, DUNGEONS = RANDO_DUNGEONS, GIFTS = RANDO_GIFTS, BOSSES = RANDO_BOSSES, GASHA = RANDO_GASHA, STORES = RANDO_STORES, SWORDS = RANDO_SWORDS, TOOLS = RANDO_TOOLS };
+enum { CHESTS = RANDO_CHESTS, DUNGEONS = RANDO_DUNGEONS, GIFTS = RANDO_GIFTS, BOSSES = RANDO_BOSSES, GASHA = RANDO_GASHA, STORES = RANDO_STORES, SWORDS = RANDO_SWORDS, TOOLS = RANDO_TOOLS, TRADES = RANDO_TRADES };
 enum { NEEDS_KEYS = 1, NEEDS_BOSS_KEY = 2,              // of its dungeon: all small keys, the big one
        NO_KEY_ITEM = 4,                                 // costs money or skill: nothing anybody has to have
        REPEATS = 8,                                     // the game gives it again and again; the first time counts
        BEFORE_SWORD = 16 };
-enum { GASHA_NUT = 0x7f, SHOP_ITEM = 0x80, MARKET_ITEM = 0xc0 };        // treasure codes; the last two: | the shop object's subid
+enum { MAPLE = 0x7e, GASHA_NUT = 0x7f, SHOP_ITEM = 0x80, MARKET_ITEM = 0xc0 };        // treasure codes; the last two: | the shop object's subid
 #include "game/rando_data.h"
 #include "game/rando_swordless.h"
 
 enum { AGES_N = sizeof ages_checks / sizeof *ages_checks, SEASONS_N = sizeof seasons_checks / sizeof *seasons_checks,
        PLAYERS = 3, WORLDS = 2 * PLAYERS, PLACES = PLAYERS * (AGES_N + SEASONS_N) };
 enum { T_BOMBS = 0x03, T_SWORD = 0x05, T_ROD = 0x07, T_SATCHEL = 0x19, T_FLUTE = 0x0e, T_ECHOES = 0x25, T_HARP = 0x11, T_EMBERS = 0x20, T_HEARTS = 0x29, T_FLIPPERS = 0x2e, T_SMALL_KEY = 0x30, T_BOSS_KEY = 0x31,
-       T_ESSENCE = 0x40, T_MERMAID_SUIT = 0x4a };
-enum { MARK = 0xa7, OBJ_SHOP = 0x47, OBJ_TREASURE = 0x60, OBJ_ESSENCE = 0x7f, OBJ_MARKET = 0x81, OBJ_GASHA = 0xb6, OBJ_SWORD_CHEST = 0xc6, INTRO_DONE = 0x0a };
+       T_ESSENCE = 0x40, T_TRADE = 0x41, T_GNARLED_KEY = 0x42, T_MERMAID_SUIT = 0x4a };
+enum { MARK = 0xa7, OBJ_SHOP = 0x47, OBJ_TREASURE = 0x60, OBJ_ESSENCE = 0x7f, OBJ_MARKET = 0x81, OBJ_GASHA = 0xb6, OBJ_SWORD_CHEST = 0xc6, OBJ_EGG = 0x94, OBJ_MAKU_TREE = 0x87, OBJ_PORTAL = 0xe1, INTRO_DONE = 0x0a };
 enum { V_SUBID = 2, V_ID = 0x30, V_GRAB = 0x32, V_PARAM = 0x34, V_TEXT = 0x35, V_38 = 0x38, V_PLACE = 0x3d, V_MARK = 0x3f };   // in a treasure object
 enum { E_SETUP = 0x10, E_ITEM, E_FINALE = 0x13, E_HINT = 0x16, ITEMS_AN_EVENT = 7, HINTS_AN_EVENT = 4 };
 
@@ -79,14 +82,17 @@ static char message[128];
 
 // Places are numbered world by world; world = 2 * (player - 1), plus 1 for Seasons.
 // Without their option the stores' places are not there at all, so a run without them is what it always was.
+// Each table ends with the parts that come with a switch: the stores, in Seasons the chest of the first sword, and the trading sequence.
+enum { AGES_BASE = AGES_N - TRADE_ROWS - AGES_STORES, SEASONS_BASE = SEASONS_N - TRADE_ROWS - 1 - SEASONS_STORES };
 static int checks_n(int g) {
-  bool stores = R.run.options & STORES;
-  if (!g) return stores ? AGES_N : AGES_N - AGES_STORES;
-  return SEASONS_N - 1 - (stores ? 0 : SEASONS_STORES) + ((R.run.options & SWORDS) != 0);
+  int more = (R.run.options & STORES ? g ? SEASONS_STORES : AGES_STORES : 0) + (R.run.options & TRADES ? TRADE_ROWS : 0);
+  return more + (g ? SEASONS_BASE + ((R.run.options & SWORDS) != 0) : (int)AGES_BASE);
 }
 static const Check *check(int g, int k) {
-  if (!g) return &ages_checks[k];
-  return &seasons_checks[R.run.options & SWORDS && k == checks_n(1) - 1 ? (int)SEASONS_N - 1 : k];
+  int at = k, base = g ? SEASONS_BASE : AGES_BASE, stores = g ? SEASONS_STORES : AGES_STORES;
+  if (at >= base && !(R.run.options & STORES)) at += stores;
+  if (g && at >= base + stores && !(R.run.options & SWORDS)) at++;
+  return g ? &seasons_checks[at] : &ages_checks[at];
 }
 static int world_size(int w) { return checks_n(w & 1); }
 static int world_first(int w) { return w / 2 * (checks_n(0) + checks_n(1)) + (w & 1 ? checks_n(0) : 0); }
@@ -145,7 +151,7 @@ static uint32_t rnd(uint32_t n) {       // splitmix64
 // Two of the same kind are the same thing (the second one is the better version), so what counts is
 // how many. The four seasons are four kinds, and so are each dungeon's keys and the essences. DONE + a
 // dungeon is no thing: it says that Link got to that dungeon's end.
-enum { DONE = 0xc0, FLUTE_KINDS = 0xc9, ANY_FLUTE = 0xcc, KINDS = 0xd0, NEEDS = 80 };     // one flute is as good as another, and good in both worlds
+enum { DONE = 0xc0, FLUTE_KINDS = 0xc9, ANY_FLUTE = 0xcc, TRADE_KINDS = 0xd0, KINDS = 0xe0, NEEDS = 96 };     // one flute is as good as another, and good in both worlds
 static int kind_of(const Check *c) {
   switch (c->id) {
   case T_ROD: return 0x80 + c->param;
@@ -153,6 +159,7 @@ static int kind_of(const Check *c) {
   case T_BOSS_KEY: return 0xa0 + c->dungeon;
   case T_ESSENCE: return 0xb0 + c->param;
   case T_FLUTE: return FLUTE_KINDS + c->param - 0x0b;
+  case T_TRADE: return TRADE_KINDS + c->param;
   }
   return c->id;
 }
@@ -285,7 +292,7 @@ static void want_rank(Want *w, int g, int rank) {
   if ((R.run.options & (SWORDS | TOOLS)) == SWORDS) w->kinds[g][T_SWORD] = 1;           // with TOOLS see swordless
   for (int k = 0; k < checks_n(g); k++) {
     const Check *it = check(g, k);
-    if (!it->key || it->id == T_SWORD) continue;
+    if (!it->key || it->id == T_SWORD || it->options == TRADES) continue;            // the trading sequence opens nothing but itself
     if (it->options != DUNGEONS && it->options != BOSSES) w->item[g][k] |= it->rank < rank;
     else if (it->id == T_SMALL_KEY && !dungeon_of(it) && mixed(it)) w->item[g][k] |= g ? !(R.run.options & (RANDO_SWORD | SWORDS)) : done[0][0] < rank;
   }
@@ -327,12 +334,15 @@ static bool is_key(const Check *c) { return c->key || (bombs_count && c->id == T
 static void takes_blade(Needs *n, int world, int list) {
   if (n->blades < BLADES) { n->blade[n->blades].world = (uint8_t)world; n->blade[n->blades++].list = (uint8_t)list; }
 }
+// The thing somebody of the trading sequence asks for, by its number; -1: nothing. Both swords at the end belong to the last one.
+static int trade_asked(const Check *c) { return c->options != TRADES ? -1 : c->id == T_TRADE ? c->param - 1 : c->id == T_SWORD ? 11 : -1; }
 static int check_index(int g, const Check *c) { return (int)(c - (g ? seasons_checks : ages_checks)); }
 static void swordless(int pair, int g, const Check *c, Needs *out) {
-  _Static_assert(sizeof ages_swordless == AGES_N && sizeof ages_early == AGES_N && sizeof seasons_swordless == SEASONS_N && sizeof seasons_early == SEASONS_N, "run tools/swordless.py again");
+  _Static_assert(sizeof ages_swordless == AGES_N - TRADE_ROWS && sizeof ages_early == AGES_N - TRADE_ROWS && sizeof seasons_swordless == SEASONS_N - TRADE_ROWS && sizeof seasons_early == SEASONS_N - TRADE_ROWS, "run tools/swordless.py again");
   out->blades = 0;
   out->early = 0;
   if (!(R.run.options & TOOLS) || c->flags & BEFORE_SWORD) return;
+  if (c->options == TRADES) { takes_blade(out, g, 0); return; }         // nothing is known about these: a sword
   int home = dungeon_of(c), i = check_index(g, c), list = g ? seasons_swordless[i] : ages_swordless[i];
   out->early = g ? seasons_early[i] : ages_early[i];
   if (home && home <= 8) {
@@ -393,6 +403,7 @@ static void work_out_needs(int pair) {
       if (it->id == T_SMALL_KEY && flags_of(g, c) & NEEDS_KEYS) w.item[g][k] = true;
       if (it->id == T_BOSS_KEY && flags_of(g, c) & NEEDS_BOSS_KEY) w.item[g][k] = true;
     }
+    if (trade_asked(c) >= 0) w.kinds[g][TRADE_KINDS + trade_asked(c)] = 1;
     for (int k = 0; k < checks_n(0); k++) if (w.item[0][k]) w.kinds[0][kind_of(check(0, k))]++;
     for (int k = 0; k < checks_n(1); k++) if (w.item[1][k]) w.kinds[1][kind_of(check(1, k))]++;
     const Boss *boss = home && c->options == BOSSES ? boss_of(g, R.boss[pair][g][home]) : NULL;
@@ -402,7 +413,8 @@ static void work_out_needs(int pair) {
       if (w.kinds[g][boss->needs[a]] < count) w.kinds[g][boss->needs[a]] = (uint8_t)count;
     }
     for (int world = 0; world < 2; world++) for (int kind = 0; kind < KINDS; kind++) {
-      if (!w.kinds[world][kind] || out->n == NEEDS) continue;
+      if (!w.kinds[world][kind]) continue;
+      if (out->n == NEEDS) { fprintf(stderr, "randomizer: too many needs\n"); continue; }
       out->need[out->n].world = (uint8_t)world;
       out->need[out->n].kind = (uint8_t)kind;
       out->need[out->n++].count = w.kinds[world][kind];
@@ -541,7 +553,7 @@ const char *rando_boss(int world, int d) {
   const Boss *b = boss_of(world & 1, R.boss[world / 2][world & 1][d]);
   return b ? b->name : fixed_bosses[world & 1][d];
 }
-int rando_count(int options) {
+int rando_count(uint32_t options) {
   int n = 0;
   for (int i = 0; i < AGES_N; i++) n += (ages_checks[i].options & options) != 0 || (options & RANDO_FLUTES && flute_slot(&ages_checks[i]) >= 0) || (options & SWORDS && sword_slot(&ages_checks[i]));
   for (int i = 0; i < SEASONS_N; i++) n += (seasons_checks[i].options & options) != 0 || (options & RANDO_FLUTES && flute_slot(&seasons_checks[i]) >= 0);
@@ -597,16 +609,18 @@ bool rando_clean_seed(const char *text, char out[RANDO_SEED_MAX + 1]) {
 }
 
 static bool sensible(const RandoRun *r) {
-  if (r->mode < RANDO_SOLO || r->mode > RANDO_MULTI || r->options & ~RANDO_OPTIONS) return false;
-  return r->players >= (r->mode == RANDO_SOLO ? 1 : 2) && r->players <= (r->mode == RANDO_SOLO ? 1 : PLAYERS) && r->player >= 1 && r->player <= r->players;
+  if (r->mode < RANDO_SOLO || r->mode > RANDO_RUSH || r->options & ~(uint32_t)RANDO_OPTIONS || rando_goal_of(r->options) > GOAL_RANDOM) return false;
+  if (r->mode == RANDO_RIVALS && !(r->options & RANDO_RACE)) return false;
+  if (r->mode == RANDO_RUSH && (r->options & (RANDO_ALL & ~(RANDO_SWORD | RANDO_PRICES)) || r->options & RANDO_TRADES || !(r->options & RANDO_RACE))) return false;
+  return r->players >= (r->mode == RANDO_SOLO || r->mode == RANDO_RUSH ? 1 : 2) && r->players <= (r->mode == RANDO_SOLO ? 1 : PLAYERS) && r->player >= 1 && r->player <= r->players;
 }
 
 bool rando_start(const RandoRun *run, const char *dir) {
   rando_stop();
   if (!sensible(run)) return false;
   R.run = *run;
-  if (run->options & RANDO_SWORD) R.run.options &= (uint16_t)~SWORDS;
-  if (!(R.run.options & SWORDS)) R.run.options &= (uint16_t)~TOOLS;
+  if (run->options & RANDO_SWORD) R.run.options &= ~(uint32_t)SWORDS;
+  if (!(R.run.options & SWORDS)) R.run.options &= ~(uint32_t)TOOLS;
   if (!rando_clean_seed(run->seed, R.run.seed)) { rando_stop(); return false; }
   int pairs = run->mode == RANDO_MULTI ? run->players : 1;
   R.worlds = 2 * pairs;
@@ -640,10 +654,18 @@ bool rando_start(const RandoRun *run, const char *dir) {
   return true;
 }
 
-uint16_t rando_new_options(uint16_t options) { return (uint16_t)((options & ~(RANDO_SWORDS | RANDO_TOOLS)) | RANDO_RULES | (options & RANDO_SWORD ? 0 : RANDO_SWORDS | RANDO_TOOLS)); }
+uint32_t rando_new_options(uint32_t options) { return (options & ~(uint32_t)(RANDO_SWORDS | RANDO_TOOLS)) | RANDO_RULES | (options & RANDO_SWORD ? 0u : (uint32_t)(RANDO_SWORDS | RANDO_TOOLS)); }
 void rando_stop(void) { memset(&R, 0, sizeof R); message[0] = 0; flutes_stop(); }
 bool rando_on(void) { return R.on; }
 const RandoRun *rando_run(void) { return &R.run; }
+const char *rando_hash(void) {
+  static char out[10];
+  static const char letters[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";              // none that looks like another
+  uint64_t z = (uint64_t)R.id * 0x9e3779b97f4a7c15u;
+  z ^= z >> 29;
+  for (int i = 0, k = 0; k < 9; k++) out[k] = k == 4 ? '-' : letters[z >> 5 * i++ & 31];
+  return out;
+}
 uint32_t rando_id(void) { return R.id; }
 bool rando_same(const RandoRun *a, const RandoRun *b) {
   if (a->mode != b->mode) return false;
@@ -706,7 +728,7 @@ static void give_now(GB *gb, const Gift *g) {
     W8(wObtainedSeasons) |= (uint8_t)(1u << (g->param & 3));
     return;
   }
-  if (g->id == T_ESSENCE || g->id == T_FLUTE) return;           // see essences, and flutes_frame
+  if (g->id == T_ESSENCE || g->id == T_FLUTE || g->id == T_TRADE) return;           // see essences, flutes_frame and trades
   if (g->id == T_SWORD && !owned(gb, T_SWORD)) in_hand(gb);
   coop_world_give(gb, g->id, g->param, g->dungeon);
   if (g->id == T_BOSS_KEY && !game_seasons && g->dungeon == 6) coop_world_give(gb, g->id, g->param, 0x0c);     // it is for both times
@@ -730,7 +752,13 @@ static void taken_by_others(GB *gb) {
   for (int i = first; i < first + world_size(g); i++) {
     const Check *c = check_of(i);
     if (!R.finder[i] || R.finder[i] == R.run.player || (c->group == W8(wActiveGroup) && c->room == W8(wActiveRoom))) continue;
-    if (c->options == GASHA || c->flags & REPEATS) continue;
+    if (c->options == GASHA || c->flags & REPEATS || c->treasure == MAPLE) continue;
+    if (c->options == TRADES && c->treasure != 0x2b) {          // who has traded knows it by his room: in Ages that something was taken there, in Seasons by a flag of its own
+      if (c->id == T_SWORD && !game_seasons) continue;
+      static const uint16_t page[2][8] = {{0x700, 0x800, 0x700, 0x800, 0x900, 0xa00, 0x900, 0xa00}, {0x700, 0x800, 0x800, 0x800, 0x900, 0xa00, 0x900, 0xa00}};
+      gb->wram[0][page[g][c->group] + c->room] |= game_seasons ? 0x40 : 0x20;
+      continue;
+    }
     if (c->treasure >= MARKET_ITEM) {
       static const uint8_t bought[] = {1, 4, 8, 0, 2, 0x10, 0x20, 0x40, 0x80};         // by what the market's object is
       if ((c->treasure & 0x3f) < sizeof bought) W8(wBoughtSubrosianShopItems) |= bought[c->treasure & 0x3f];
@@ -827,6 +855,12 @@ static int next_nut(void) {
   return -1;
 }
 
+static int maple_place(void) {
+  int first = world_first(my_world());
+  for (int i = first; i < first + world_size(my_world()); i++) if (check_of(i)->treasure == MAPLE) return i;
+  return -1;
+}
+
 enum { CANVAS = 0x54 };
 static bool found_before(GB *gb, uint8_t id);
 static const Picture *picture_at(int place);
@@ -857,6 +891,11 @@ bool rando_treasure_loaded(GB *gb, uint16_t obj) {
     return true;
   }
   int i = place_here(gb, o[V_ID]);
+  if (i < 0 && o[V_ID] == T_TRADE && R.run.options & TRADES) {
+    i = maple_place();
+    if (i < 0 || o[V_PARAM] != check_of(i)->param) return false;
+    o[0x33] = 0;                        // she gives it anywhere: that room's own thing is not taken with it
+  }
   if (i < 0) return false;
   o[V_ID] = T_HEARTS;                   // no hearts at all: rando_treasure_given does the giving
   o[V_PARAM] = 0;
@@ -866,6 +905,10 @@ bool rando_treasure_loaded(GB *gb, uint16_t obj) {
   R.canvas[obj >> 8 & 15] = (uint16_t)(o[V_SUBID] == CANVAS ? i + 1 : 0);
   if ((o[V_GRAB] & 7) == 3) o[V_GRAB] = (uint8_t)((o[V_GRAB] & ~7) | 1);       // no sword to swing
   o[V_38] = 0;
+  if (check_of(i)->options == TRADES && check_of(i)->id == T_SWORD && R.finder[i]) {       // that sword comes twice, once with words and once to be held up
+    o[V_TEXT] = 0xff;
+    return true;
+  }
   o[V_PLACE] = (uint8_t)i;
   o[V_PLACE + 1] = (uint8_t)(i >> 8);
   o[V_MARK] = MARK;
@@ -895,6 +938,9 @@ void rando_treasure_given(GB *gb, uint16_t obj, uint8_t *id, uint8_t *param) {
   } else if (o[1] == OBJ_SHOP || o[1] == OBJ_MARKET) {
     place = place_here(gb, (uint8_t)((o[1] == OBJ_SHOP ? SHOP_ITEM : MARKET_ITEM) | (o[2] & 0x3f)));
     text = shop_text(gb, o[1], o[2] & 0x3f);
+  } else if (o[1] == OBJ_EGG && game_seasons && *id == T_TRADE && R.run.options & TRADES) {
+    place = maple_place();
+    text = 0x005c;
   } else if (o[1] == OBJ_SWORD_CHEST && game_seasons && *id == T_SWORD) {
     place = place_here(gb, T_SWORD);
     text = 0x001c;
@@ -1305,7 +1351,7 @@ static void moth_flags(GB *gb) {
 
 // --- the entrances ----------------------------------------------------------------------------------
 
-static struct { bool pending, going; int world; uint8_t to[4]; bool started, mermaid_suit; } trip;     // to: the first four warp variables
+static struct { bool pending, going; int world; uint8_t to[4]; bool started, mermaid_suit; uint8_t essences[2]; } trip;     // to: the first four warp variables
 
 static void warp_out(uint8_t w[4], int g, int e) {
   const Door *d = &doors[g][e];
@@ -1315,7 +1361,7 @@ static void warp_in(uint8_t w[4], int g, int d) {
   w[0] = 0x80 | doors[g][d].in_group; w[1] = doors[g][d].in_room; w[2] = 0x93; w[3] = 0xff;          // walks in from below
 }
 
-void rando_other_world(bool started, bool mermaid_suit) { trip.started = started; trip.mermaid_suit = mermaid_suit; }
+void rando_other_world(bool started, bool mermaid_suit, uint8_t essences) { trip.started = started; trip.mermaid_suit = mermaid_suit; trip.essences[!game_seasons] = essences; }
 
 void rando_warp(GB *gb) {
   if (!R.on || gb != R.gb || !(R.run.options & RANDO_ENTRANCES)) return;
@@ -1475,21 +1521,177 @@ static void holders(GB *gb) {
 // The way to the Maku Path of the past is open for good. Its portal beside Lynna City is there however the save came to be (with the intro kept, Veran leaves it
 // behind); below the Maku Tree the portal back shows up only with the tree saved, and soft earth lies before the path.
 static void maku_path(GB *gb) {
-  enum { CITY = 0x039, BELOW = 0x148, TREE_SAVED = 0x12, EARTH = 0xcd, DUG = 0x3a, PAVING = 0x0c, SPOT = 0xd7 };
+  enum { CITY = 0x039, BELOW = 0x148, SAVED = 0x12, EARTH = 0xcd, DUG = 0x3a, PAVING = 0x0c, SPOT = 0xd7 };
   int room = W8(wActiveGroup) << 8 | W8(wActiveRoom);
   uint8_t *tiles = &gb->wram[0][wRoomLayout & 0xfff];
-  if (room == CITY && (!R.run.keep_intro || flag_set(gb, TREE_SAVED))) tiles[0x22] = SPOT;
+  if (room == CITY && (!R.run.keep_intro || flag_set(gb, SAVED))) tiles[0x22] = SPOT;
   if (room != BELOW) return;
   if (tiles[0x31] == EARTH) tiles[0x31] = DUG;
   if (tiles[0x41] == EARTH) tiles[0x41] = DUG;
   if (tiles[0x45] == PAVING) tiles[0x45] = SPOT;
 }
 
+// --- the finale: how many essences ------------------------------------------------------------------
+
+enum { MAKU_ROOM = 0x38, SEED_AGES = 0x35, SEED_SEASONS = 0x19, TREE_SAVED = 0x12 };
+int rando_goal(bool *together) {
+  int goal = rando_goal_of(R.run.options);
+  *together = goal > GOAL_TOTAL;
+  if (goal == GOAL_ALL) return 8;
+  if (goal <= GOAL_TOTAL) return goal - GOAL_EACH;
+  if (goal < GOAL_RANDOM) return goal - GOAL_TOTAL;
+  uint64_t z = R.id * 0xbf58476d1ce4e5b9u;
+  return 4 + (int)((z >> 40) % 11);
+}
+// Those in the save, and with a goal of its own also those found that wait for their dungeon.
+static uint8_t essence_bits(bool seasons) {
+  uint8_t bits = trip.essences[seasons];
+  if (rando_goal_of(R.run.options) != GOAL_ALL) for (int i = 0; i < R.in_n[seasons]; i++) { const Check *c = thing_at(R.incoming[seasons][i]); if (c->id == T_ESSENCE) bits |= (uint8_t)(1u << (c->param & 7)); }
+  return bits;
+}
+int rando_essences(bool seasons) { int n = 0; for (uint8_t b = essence_bits(seasons); b; b &= (uint8_t)(b - 1)) n++; return n; }
+bool rando_goal_met(GB *gb) {
+  bool together;
+  int need = rando_goal(&together);
+  trip.essences[game_seasons] = W8(wEssencesObtained);
+  return rando_essences(game_seasons) + (together ? rando_essences(!game_seasons) : 0) >= need;
+}
+
+// Her scenes ask whether Link has any at all; those that wait for their dungeon are not in his bag yet.
+static void have_essences(GB *gb) { gb->wram[0][(wObtainedTreasureFlags & 0xfff) + T_ESSENCE / 8] |= 1u << T_ESSENCE % 8; }
+
+// In Ages the tree counts what it has said so far, and its seed comes at the fifteenth time. Here it comes with the essences, whatever was heard before, as soon as
+// the tree is well again and has given what lay with her. The black tower asks for two more scenes at the dungeons: with the seed they are over.
+static void maku_tree(GB *gb) {
+  uint8_t *rooms = &gb->wram[0][0x700], *past = &gb->wram[0][0x800];
+  if (flag_set(gb, SEED_AGES)) {
+    rooms[0x90] |= 0x40;
+    rooms[0xba] |= 0x40;
+    past[0x76] |= 1;
+    return;
+  }
+  if (W8(wActiveGroup) || W8(wActiveRoom) != MAKU_ROOM || !flag_set(gb, TREE_SAVED)) return;
+  bool gave = false;
+  for (int i = world_first(my_world()); i < world_first(my_world()) + world_size(my_world()); i++) if (check_of(i)->id == T_SATCHEL && check_of(i)->room == MAKU_ROOM && !check_of(i)->group) gave = R.finder[i] != 0;
+  if (rando_goal_met(gb)) { if (gave) { W8(wMakuTreeState) = 0x0e; have_essences(gb); } }
+  else if (W8(wMakuTreeState) == 0x0e) W8(wMakuTreeState) = 0x0d;
+}
+
+uint8_t rando_maku_stage(GB *gb, uint8_t stage) {
+  if (!R.on || stage > 0x0b) return stage;
+  if (flag_set(gb, SEED_SEASONS)) return W8(wc6e5) == 9 ? 0x0d : 0x0c;           // with fewer than all the game would not know
+  if (!owned(gb, T_GNARLED_KEY)) return 0;              // she has the key of the first dungeon, whichever was done before
+  if (rando_goal_met(gb)) { have_essences(gb); return 8; }
+  return stage == 8 ? 7 : stage;
+}
+
+// What she says while it is not enough: how many there have to be.
+static struct { GB *gb; uint16_t text; int have; } maku;
+static void maku_says(GB *gb) {
+  bool here = false, together;
+  for (int i = 2; i < 16; i++) { const uint8_t *o = &gb->wram[1][i << 8 | 0x40]; here |= o[0] && o[1] == OBJ_MAKU_TREE; }
+  static const uint8_t ages[] = {0, 0, 0x4f, 0x00, 0x03, 0x05, 0x07, 0x09, 0x0b, 0x0d, 0x10, 0x12, 0x14, 0x16}, seasons[] = {0x03, 0x05, 0x08, 0x0a, 0x0c, 0x11, 0x13, 0x15, 0, 0x06, 0x0e, 0x11};
+  uint8_t at = game_seasons ? W8(ws_cc39) : W8(wMakuTreeState);
+  here = here && (game_seasons ? at < sizeof seasons && at != 8 : at > 1 && at < sizeof ages) && !flag_set(gb, game_seasons ? SEED_SEASONS : SEED_AGES);
+  uint16_t text = 0;
+  int need = rando_goal(&together), have = 0;
+  if (here && !game_seasons && at == 2 && !(gb->wram[0][0x700 + MAKU_ROOM] & 0x80)) here = false;         // first her own story
+  if (here) {
+    have = rando_goal_met(gb) ? need : rando_essences(game_seasons) + (together ? rando_essences(!game_seasons) : 0);
+    text = (uint16_t)(game_seasons ? 0x1700 | (seasons[at] + (W8(wIsLinkedGame) ? 0x1b : 0)) : 0x0500 | ages[at]);
+  }
+  if (maku.gb && (maku.gb != gb || !here || maku.text != text)) { texts_drop(maku.gb, maku.text); maku.gb = NULL; }
+  if (!here || (maku.gb && maku.have == have) || W8(wTextIsActive)) return;
+  bool de = german(gb);
+  char line[200], lines[240];
+  const char *of = together ? de ? " aus beiden Welten" : " of both worlds" : de ? " dieser Welt" : " of this world";
+  if (have < need) snprintf(line, sizeof line, de ? "Link! Für den Maku-Samen und das Finale brauche ich %d %s%s. Du hast %d!" : "Link! For the Maku Seed and the finale I need %d %s%s. You have %d!", need, need == 1 ? de ? "Essenz" : "Essence" : de ? "Essenzen" : "Essences", of, have);
+  else snprintf(line, sizeof line, de ? "Link! Du hast alle Essenzen, die ich brauche. Komm gleich noch einmal zu mir!" : "Link! You have all the Essences I need. Come to me once more!");
+  wrap(line, lines, sizeof lines);
+  texts_put(gb, text, lines);
+  maku.gb = gb;
+  maku.text = text;
+  maku.have = have;
+}
+
+// --- the portals of Ages lead back, too -------------------------------------------------------------
+
+// Where one comes out of a portal the game puts none, as Link is to have the harp for the way back. In a run he may not: so there is always one.
+static void portals(GB *gb) {
+  static const struct { uint8_t group, room, pos; } out[] = {{1, 0x0b, 0x47}, {1, 0x13, 0x42}, {1, 0x13, 0x47}, {1, 0x1b, 0x24}, {1, 0x1d, 0x24}, {1, 0x20, 0x24}, {0, 0x20, 0x21}, {1, 0x39, 0x22}, {1, 0x3a, 0x21}, {1, 0x3c, 0x61},
+    {1, 0x51, 0x44}, {1, 0x68, 0x13}, {1, 0xa9, 0x57}, {1, 0xcd, 0x26}, {0, 0x48, 0x45}, {0, 0xcd, 0x45}, {0, 0xd9, 0x18}};
+  if (game_seasons || W8(wActiveGroup) > 1) return;
+  for (size_t i = 0; i < sizeof out / sizeof *out; i++) {
+    if (out[i].group != W8(wActiveGroup) || out[i].room != W8(wActiveRoom)) continue;
+    if (out[i].group == 1 && out[i].room == 0x39 && R.run.keep_intro && !flag_set(gb, TREE_SAVED) && !flag_set(gb, 0x41)) continue;      // the first steps in the past
+    uint8_t pos = out[i].pos, y = (uint8_t)((pos & 0xf0) | 8), x = (uint8_t)(pos << 4 | 8), *tile = &gb->wram[0][(wRoomLayout & 0xfff) + pos];
+    bool there = false;
+    uint8_t *room = NULL;
+    for (int k = 15; k > 1; k--) {
+      uint8_t *o = &gb->wram[1][k << 8 | 0x40];
+      if (!o[0]) room = o;
+      else there |= o[1] == OBJ_PORTAL && o[0x0b] == y && o[0x0d] == x;
+    }
+    if (there || !room || (*tile != 0xd7 && gb->wram[0][(wRoomCollisions & 0xfff) + pos])) continue;             // under a bush or the like it waits
+    if (*tile != 0xd7) coop_world_set_tile(gb, pos, 0xd7);
+    memset(room, 0, 0x40);
+    room[0] = 1;
+    room[1] = OBJ_PORTAL;
+    room[0x0b] = y;
+    room[0x0d] = x;
+  }
+}
+
+// --- the trading sequence ---------------------------------------------------------------------------
+
+const char *const rando_trade_names[2][12][2] = {
+  {{"Poe Clock", "Poe-Uhr"}, {"Stationery", "Briefpapier"}, {"Stink Bag", "Stinkbeutel"}, {"Tasty Meat", "Leckerfleisch"}, {"Doggie Mask", "Hundemaske"}, {"Dumbbell", "Hantel"},
+   {"Cheesy Mustache", "Schnurrbart"}, {"Funny Joke", "Witzebuch"}, {"Touching Book", "Zauberbuch"}, {"Magic Oar", "Zauberruder"}, {"Sea Ukulele", "Ukulele"}, {"Broken Sword", "Zerbr. Schwert"}},
+  {{"Cuccodex", "Cuccodex"}, {"Lon Lon Egg", "Lon-Lon-Ei"}, {"Ghastly Doll", "Gruselpuppe"}, {"Iron Pot", "Eisentopf"}, {"Lava Soup", "Lavasuppe"}, {"Goron Vase", "Goronenvase"},
+   {"Fish", "Fisch"}, {"Megaphone", "Megafon"}, {"Mushroom", "Pilz"}, {"Wooden Bird", "Holzvogel"}, {"Engine Grease", "Maschinenöl"}, {"Phonograph", "Grammofon"}}};
+int rando_trades(bool seasons) {
+  int bits = 0;
+  if (!R.on || !(R.run.options & TRADES)) return 0;
+  for (int i = 0; i < R.in_n[seasons]; i++) { const Check *c = thing_at(R.incoming[seasons][i]); if (c->id == T_TRADE) bits |= 1 << c->param; }
+  return bits;
+}
+
+// The game knows one thing at a time, and everybody asks for his by looking at that one. So it is always the one that somebody here wants, when Link has
+// it, and else the last he got. Nothing is given away, and who has had his thing asks no more.
+static void trades(GB *gb) {
+  enum { FOR_PATCH = 0x0c, BROKEN_SWORD = 0x0b, MAPLE_FLIES = 0x0e };
+  if (!(R.run.options & TRADES)) return;
+  int g = game_seasons ? 1 : 0, bits = 0, last = -1, want = -1, first = world_first(my_world()), here = W8(wActiveGroup) << 8 | W8(wActiveRoom);
+  const uint8_t *n = received(gb);
+  int had = n[0] | n[1] << 8;
+  uint8_t *flags = &gb->wram[0][(wObtainedTreasureFlags & 0xfff) + T_TRADE / 8], bit = 1 << T_TRADE % 8;
+  if (*flags & bit && W8(wTradeItem) == FOR_PATCH && !g) return;            // he is mending it this very moment
+  bool maple = mem_rd(gb, w1Companion_enabled) && mem_rd(gb, w1Companion_id) == MAPLE_FLIES, over = false;
+  for (int i = first; i < first + world_size(my_world()); i++) {
+    const Check *c = check_of(i);
+    int asked = trade_asked(c);
+    if (asked < 0 || !(c->treasure == MAPLE ? maple : (c->group << 8 | c->room) == here || (!g && c->id == T_SWORD && here == 0x3be) || (g && c->id == T_SWORD && here == 0x4f8))) continue;
+    if (R.finder[i] && c->id != T_TRADE && !g) over = true;                // Patch has nothing more to mend
+    else if (!R.finder[i] || c->treasure != MAPLE) want = asked;
+  }
+  for (int i = 0; i < had && i < R.in_n[g]; i++) {
+    const Check *c = thing_at(R.incoming[g][i]);
+    if (c->id != T_TRADE || (over && c->param == BROKEN_SWORD)) continue;
+    bits |= 1 << c->param;
+    last = c->param;
+  }
+  if (want >= 0 && bits >> want & 1) last = want;
+  if (maple && want < 0 && last == (g ? 1 : 8)) last = -1;                 // she has had it: nothing to swap
+  if (last < 0) { *flags &= (uint8_t)~bit; return; }
+  *flags |= bit;
+  W8(wTradeItem) = (uint8_t)last;
+}
+
 // Impa's scene ends in the Forest of Time, and one bush shuts it off from Lynna City: without a sword to give, it is left out.
 void rando_room_loaded(GB *gb) {
   enum { ROOM = 0x69, AT = 0x42, BUSH = 0xc5, GRASS = 0x3a };
   if (!R.on) return;
-  if (!game_seasons) holders(gb), maku_path(gb);
+  if (!game_seasons) holders(gb), maku_path(gb), maku_tree(gb);
   if (game_seasons || !(R.run.options & SWORDS) || W8(wActiveGroup) || W8(wActiveRoom) != ROOM || owned(gb, T_SWORD)) return;
   uint8_t *tile = &gb->wram[0][(wRoomLayout & 0xfff) + AT];
   if (*tile == BUSH) *tile = GRASS;
@@ -1524,9 +1726,11 @@ void rando_frame(GB *gb) {
   shops(gb);
   looks(gb);
   moth_flags(gb);
+  if (threads_parked(gb) && loadout_file_running(gb)) { trip.essences[game_seasons] = W8(wEssencesObtained); trades(gb); if (R.frames % 8 == 0) maku_says(gb); }
   if (R.run.options & RANDO_FLUTES && threads_parked(gb) && loadout_file_running(gb)) flutes_frame(gb, rando_flutes(gb));
   if (!threads_parked(gb) || !loadout_file_running(gb) || !loadout_can_give(gb)) return;
   impa_called(gb);
+  portals(gb);
   supplies(gb);
   owls_asked(gb);
   // in Ages it is Impa's, in the opening scenes that rando_new_game leaves out; runs from before SWORDS count on having it
@@ -1571,7 +1775,8 @@ const char *rando_message(void) {
 // An event: E_ITEM, the run's id (4 bytes), how many, then two bytes each: the place, and the finder in the
 // top two bits. E_SETUP: mode | damage - 1 at bit 2 | fast enemies at 4 |
 // the ninth and tenth option at 5 | the world to begin in at 7, players | the twelfth and thirteenth option at 2 | bosses shared at 4 | the eleventh option at 5 |
-// the opening scenes kept at 7, options, seed; the fourteenth to sixteenth option at 7 of its first three letters. E_HINT: the run's id, how many, then three bytes each: the place, who read it, and the statue.
+// the opening scenes kept at 7, options, seed; the fourteenth and all later options at 7 of its first ten letters, and at 7 of the next the third bit of the mode, of the four after it the rules. E_HINT: the run's id, how many, then three bytes each: the place, who read it, and the statue.
+enum { FIRST_MORE = 13, MORE_OPTIONS = 10 };
 static void send_found(void) {
   while (R.sent < R.founds) {
     uint8_t e[NET_EVENT_BYTES] = {E_ITEM};
@@ -1593,7 +1798,7 @@ void rando_net(uint32_t with) {
   if (R.on) {
     if (with & ~R.with) R.sent = owls.sent = 0;     // someone new: all of it again, each drops what he has
     R.with = with;
-    if (with) { send_found(); send_hints(); }
+    if (with && R.run.mode != RANDO_RIVALS) { send_found(); send_hints(); }
   }
   // with the worlds shared, or without a run, coop_world takes the others
   bool all = R.on && (R.run.mode != RANDO_SHARED || !with);
@@ -1604,20 +1809,23 @@ void rando_net(uint32_t with) {
     if (e[0] == E_HOOK) coop_hook_event(e, from);
     if (e[0] == E_PING || e[0] == E_GIFT) coop_share_event(e, from);
     if (e[0] == E_BOSS) coop_boss_event(e, from);
+    if (e[0] == E_RACE) race_event(e, from);
+    if (e[0] == E_HEARTS) rules_hearts_event(e, from);
+    if (e[0] == E_RUSH) rush_event(e, from);
     if (e[0] == E_FINALE && (!R.on || R.run.mode == RANDO_SHARED)) for (int g = 0; g < 2; g++) if (e[1] >> g & 1) finale_won_now(g);
     if (e[0] == E_SETUP) {
-      RandoRun r = {.mode = (RandoMode)(e[1] & 3), .players = e[2] & 3, .keep_intro = e[2] >> 7, .shared_bosses = e[2] >> 4 & 1, .no_boss_bar = e[2] >> 6 & 1, .player = 1, .options = (uint16_t)(e[3] | (e[1] >> 5 & 3) << 8 | (e[2] >> 5 & 1) << 10 | (e[2] >> 2 & 1) << 11 | (e[2] >> 3 & 1) << 12 | (e[4] >> 7) << 13 | (e[5] >> 7) << 14 | (e[6] >> 7) << 15), .start = e[1] >> 7,
+      RandoRun r = {.mode = (RandoMode)((e[1] & 3) | e[14] >> 7 << 2), .players = e[2] & 3, .keep_intro = e[2] >> 7, .shared_bosses = e[2] >> 4 & 1, .no_boss_bar = e[2] >> 6 & 1, .player = 1, .options = e[3] | (uint32_t)(e[1] >> 5 & 3) << 8 | (uint32_t)(e[2] >> 5 & 1) << 10 | (uint32_t)(e[2] >> 2 & 1) << 11 | (uint32_t)(e[2] >> 3 & 1) << 12, .start = e[1] >> 7,
                     .damage = (uint8_t)((e[1] >> 2 & 3) + 1), .fast = e[1] >> 4 & 1};
+      for (int i = 0; i < 4; i++) r.rules |= (uint8_t)(e[5 + MORE_OPTIONS + i] >> 7 << i);
       char text[RANDO_SEED_MAX + 1] = {0};
       memcpy(text, e + 4, RANDO_SEED_MAX);
-      text[0] &= 0x7f;
-      text[1] &= 0x7f;
-      text[2] &= 0x7f;
+      for (int i = 0; i < MORE_OPTIONS; i++) r.options |= (uint32_t)(e[4 + i] >> 7) << (FIRST_MORE + i);
+      for (int i = 0; i < RANDO_SEED_MAX; i++) text[i] &= 0x7f;
       if (r.mode != RANDO_OFF && (r.mode == RANDO_SOLO || !sensible(&r) || !rando_clean_seed(text, r.seed))) continue;
       invited.pending = true;
       invited.run = r;
     }
-    if ((e[0] != E_ITEM && e[0] != E_HINT) || !R.on) continue;
+    if ((e[0] != E_ITEM && e[0] != E_HINT) || !R.on || R.run.mode == RANDO_RIVALS) continue;
     uint32_t id = e[1] | (uint32_t)e[2] << 8 | (uint32_t)e[3] << 16 | (uint32_t)e[4] << 24;
     if (id != R.id) continue;
     if (e[0] == E_ITEM) for (int i = 0; i < e[5] && i < ITEMS_AN_EVENT; i++) {
@@ -1639,13 +1847,13 @@ bool rando_tell_finale(void) {
 }
 
 bool rando_invite(const RandoRun *run) {
-  uint8_t e[NET_EVENT_BYTES] = {E_SETUP, (uint8_t)(run->mode | ((run->damage ? run->damage : 1) - 1) << 2 | run->fast << 4 | (run->options >> 8 & 3) << 5 | run->start << 7),
+  uint8_t e[NET_EVENT_BYTES] = {E_SETUP, (uint8_t)((run->mode & 3) | ((run->damage ? run->damage : 1) - 1) << 2 | run->fast << 4 | (run->options >> 8 & 3) << 5 | run->start << 7),
                                (uint8_t)(run->players | (run->options >> 11 & 3) << 2 | run->shared_bosses << 4 | run->no_boss_bar << 6 | (run->options >> 10 & 1) << 5 | run->keep_intro << 7), (uint8_t)run->options};
   _Static_assert(4 + RANDO_SEED_MAX == NET_EVENT_BYTES, "a setup is one event");
   memcpy(e + 4, run->seed, RANDO_SEED_MAX);
-  e[4] |= (uint8_t)((run->options >> 13 & 1) << 7);
-  e[5] |= (uint8_t)((run->options >> 14 & 1) << 7);
-  e[6] |= (uint8_t)((run->options >> 15 & 1) << 7);
+  for (int i = 0; i < MORE_OPTIONS; i++) e[4 + i] |= (uint8_t)((run->options >> (FIRST_MORE + i) & 1) << 7);
+  e[4 + MORE_OPTIONS] |= (uint8_t)(run->mode >> 2 << 7);
+  for (int i = 0; i < 4; i++) e[5 + MORE_OPTIONS + i] |= (uint8_t)((run->rules >> i & 1) << 7);
   return net_send_event(e);
 }
 
@@ -1661,6 +1869,12 @@ void rando_checks(bool seasons, int *found, int *all) {
   *found = *all = 0;
   if (!R.on) return;
   for (int i = world_first(w); i < world_first(w) + world_size(w); i++) if (mixed(check_of(i))) { ++*all; *found += R.finder[i] != 0; }
+}
+
+int rando_shared_finds(void) {
+  int n = 0;
+  if (R.on && (R.run.mode == RANDO_SHARED || R.run.mode == RANDO_MULTI)) for (int i = 0; i < R.places; i++) n += mixed(check_of(i)) && R.finder[i] && R.finder[i] != R.run.player && ours(world_of(R.item[i]));
+  return n;
 }
 
 int rando_flutes(GB *gb) {

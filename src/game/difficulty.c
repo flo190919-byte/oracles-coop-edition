@@ -1,19 +1,23 @@
 #include "game/difficulty.h"
 #include "game/game.h"
+#include "game/rules.h"
+#include "game/rush.h"
 
-Difficulty gDifficulty = {1, false, true, true};
+Difficulty gDifficulty = {1, false, true, true, 0};
 
-void difficulty_set(int damage, bool fast, bool shared_bosses, bool boss_bar) {
+void difficulty_set(int damage, bool fast, bool shared_bosses, bool boss_bar, int rules) {
   gDifficulty.damage = (uint8_t)(damage < 1 ? 1 : damage > DAMAGE_MAX ? DAMAGE_MAX : damage);
   gDifficulty.fast = fast;
   gDifficulty.shared_bosses = shared_bosses;
   gDifficulty.boss_bar = boss_bar;
+  gDifficulty.rules = (uint8_t)(rules & RULES_ALL);
 }
 
 uint8_t difficulty_damage(uint8_t add) {
   int hit = -(int8_t)add;               // in eighths of a heart
-  if (gDifficulty.damage < 2 || hit <= 0) return add;
-  hit *= gDifficulty.damage;
+  int times = gDifficulty.damage * (gDifficulty.rules & RULE_HERO ? 2 : 1);
+  if (hit <= 0) return add;
+  hit = rush_taken_damage(hit) * times;
   return (uint8_t)-(hit > 126 ? 126 : hit);
 }
 

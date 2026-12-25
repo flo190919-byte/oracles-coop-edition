@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include "game/rush.h"
 #include "game/coop.h"
 #include "game/game.h"
 #include "game/loadout.h"
@@ -149,7 +150,7 @@ int coop_palette(int player) { return player == 2 ? 2 : player == 3 ? 1 : 0; }
 
 void coop_dress(GB *gb) {
   uint8_t *o = &gb->wram[1][w1Link_enabled & 0xfff], *normal = o + 0x1b, *now = o + 0x1c;
-  int want = coop_palette(gPlayer), has = *normal & 7;
+  int want = !coop_anyone() && rush_tunic() ? rush_tunic() : coop_palette(gPlayer), has = *normal & 7;
   if (!loadout_file_running(gb) || !o[0] || (o[1] && o[1] != 9) || has == want || has > 2) return;     // as himself, not as an Octorok
   *normal = (uint8_t)((*normal & ~7) | want);
   if ((*now & 7) == has) *now = (uint8_t)((*now & ~7) | want);  // not while he flashes

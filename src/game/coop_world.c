@@ -3,6 +3,7 @@
 #include "game/features.h"
 #include "game/game.h"
 #include "game/loadout.h"
+#include "game/stats.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -363,6 +364,7 @@ static void apply_found(GB *gb, const uint8_t *e) {
   if (plain_item(id) && !memcmp(before, file, sizeof before)) return;     // had it already
   bool de = W8(wActiveLanguage) == 2;
   if (id == T_HEARTS && !e[6]) return;  // a place of the randomizer, which tells what it was itself
+  stats_shared();
   snprintf(message, sizeof message, de ? "%s fand: %s" : "%s found: %s", coop_name(e[NET_EVENT_BYTES], de), name_of(id, de));
 }
 

@@ -1,6 +1,7 @@
 #include "ui/menu.h"
 
 bool pause_enabled(const PauseMenu *m, PauseItem i) {
+  if (m->race && (i == PAUSE_SAVE || i == PAUSE_LOAD || i == PAUSE_CHEATS)) return false;
   return (i != PAUSE_SAVE || m->can_save) && (i != PAUSE_LOAD || m->can_load);
 }
 

@@ -1,5 +1,7 @@
 # Mods
 
+**English** below, [**Deutsch**](#deutsch) after the quick start. / [Direkt zum deutschen Teil](#deutsch)
+
 A mod is a small Lua script that runs alongside the game and draws on top of it. It can read the
 game's memory, put text, boxes and item icons on the screen, react to room changes, and remember
 things between sessions. Unless its `mod.ini` says otherwise it cannot change the game: the game runs
@@ -9,31 +11,63 @@ also swap the items treasures give and write the game's memory; see
 
 This page is for writing one. For playing, see the [README](README.md).
 
+**In short**
+
+1. Open **Mods** in the start hub and choose **Open the mods folder**. Each mod is a folder in there with a `mod.ini` and a `main.lua`; a single
+   `.lua` file is not enough.
+2. `example-hello` is already in it, switched off. Switch it on in the hub, start a game, and it greets you. Copy it (new folder name, same name
+   after `id=`) to begin your own. In the source it is [`mods/example-hello`](mods/example-hello/main.lua).
+3. A mod has two hooks, `oracles.on_frame` (every picture) and `oracles.on_room_change` (every new room), and
+   [nineteen functions](#api-reference) to read, draw, remember and, if it says so, change the game.
+4. A mod runs [on your computer only](#mods-in-multiplayer). Those that only watch and draw are fine everywhere, in a [race](#mods-in-a-race), too.
+
 Mods are new. The API below is small on purpose, and it is versioned (`api=2` today, and an `api=1`
 mod keeps working unchanged), so a mod written today keeps working as it grows. See [Stable and unstable](#stable-and-unstable) for what is safe to
 build on.
 
-## Official mods
+## Switching mods on and off
 
-In the start hub, **Mods (N active)** lists the Essence Tracker and the mods in your folder, switches them on and off and opens
-the folder. The longer Mods page described next is currently hidden.
+In the start hub, **Mods (N active)** opens the list:
 
-Open **Settings → Mods** from the launcher or pause menu. Official mods are bundled with the
-app and work offline, including on Android. Both are disabled by default:
+- **Open the mods folder** shows the folder in your file manager. It is created the first time the hub opens, with a short `LIESMICH-README.txt` and
+  the example mod.
+- **Essence Tracker** is built in and off by default. It shows your eight essences in either game.
+- Below are the mods of your folder with the games they are for, and "changes the game" where a mod says so. **Enter / A or a click switches
+  one on or off.**
 
-- **Essence Tracker** shows your eight collected essences in either game.
-- **Randomizer (D1 preview)** uses the fixed seed `first` in Seasons, shuffling only the D1 map,
-  compass and Gasha chests. Progression stays vanilla. Use a fresh unlinked save and keep the
-  setting enabled throughout that run. This preview has no seed picker or full-game shuffle;
-  full-dungeon completion and EU playtesting are still outstanding.
+A switch counts from the next start of a game: leave to the hub first when you are playing. What is off is remembered as an empty file named `off` in
+the mod's folder. While that file is there, no game loads the mod, so you can also create or delete it by hand. New mods are on as soon as their
+folder is there. The example comes with an `off` file, so it does nothing until you want it to.
 
-Your selections are saved in settings.ini. No download or folder installation is needed.
-Changes take effect the next time you start a game; when playing, leave to the launcher first.
-Official scripts run in the same sandbox as folder mods.
+A mod called `essence-tracker` in your folder collides with the built-in one. Remove the copy before you switch the built-in one on; the loader
+reports the conflict instead of running two.
 
-If you previously installed the `essence-tracker` folder manually, remove that copy before
-enabling the bundled one. The loader reports the conflict instead of running two copies.
-Folder mods are independent of the official-mod switches and continue loading as before.
+## Mods in multiplayer
+
+**A mod runs on the computer it is installed on, and nowhere else.** It is not sent to the others, nobody is told that you use one, and there is no
+check whether everybody has the same. What follows from that:
+
+| The mod | Alone | Co-op (shared world) | Multiworld | Versus race |
+|---|---|---|---|---|
+| only watches and draws (no `changes_game`) | yes | yes, everybody as he likes | yes, everybody as he likes | yes |
+| `changes_game=yes` | yes | only if **all** agree and have the same version | only if **all** agree | does not run |
+
+- **Drawing is private.** Only you see what your mod draws. The others see your Link, not your overlay.
+- **Reading shows your own game.** `oracles.rd` and the others describe the world you are in. There is no function that reads another player's game,
+  sends something over the network or knows who is connected.
+- **Writing changes your own game only, but its effects travel.** What Link has, opens or defeats is shared by the co-op as usual. A mod that hands out
+  an item or kills a boss therefore gives the result to everybody, and a mod that makes one player's room different (tiles, enemies) makes the pictures of
+  the players disagree. So: the same mod, in the same version, for everybody, or none.
+- **Randomizer.** The seed is made to be solvable without mods. `oracles.swap_treasure` acts on top of it and can take away an item somebody needs, his or
+  another player's. Do not use it in a randomizer run. A mod that only shows things is no problem.
+- **Changing worlds** (portal, Nayru and Din, F5) loads your mods again for the other game: `main.lua` runs anew, and `oracles.game()` answers with the
+  other name. Keep with `oracles.store` what has to survive that.
+
+### Mods in a race
+
+With **Race mode** on, mods with `changes_game=yes` stay in the list but are not run, and the log says so. They come back with the next start of a game after you are
+through or have given up. Mods that only watch and draw keep running. Whether an overlay that shows more than the game does is fair is for the
+players to agree on.
 
 ## Installing a folder mod
 
@@ -47,15 +81,11 @@ saves live in:
 | Linux | `~/.local/share/oracles-decomp/oracles/mods/` |
 | Android | the app's own storage |
 
-Create `mods` yourself if it isn't there. Mods are picked up when a game starts, so restart the game
+The hub creates it for you. Mods are picked up when a game starts, so restart the game
 (leaving to the launcher and choosing a file again is enough) after adding or editing one. They load
 in alphabetical order by folder name, and at most 32 load at once.
 
-The Mods screen shows bundled official mods and an Installed mods section for folder mods,
-including their descriptions and, while playing, load status. The installed list includes both games
-and refreshes when you open the screen. For folder mods there is no in-app
-installer: install by copying the folder and remove by deleting it. The hub's switch puts an empty file `off` into the mod's
-folder, and no game loads it while that is there.
+There is no in-app installer: install a mod by copying its folder, and remove it by deleting the folder.
 
 **Only install mods you trust.** A mod is a program, and the app keeps it boxed in deliberately: it
 cannot open your files (only its own small save file, through `oracles.store`), start other
@@ -299,7 +329,7 @@ oracles.log("essences: " .. count)
 ```
 
 This is your `print` — `print` itself is not available (see
-[What a mod can and cannot see](#what-a-mod-can-and-cannot-see)). The log is the app's standard
+[What a mod can and cannot see](#what-a-mod-can-and-cannot-see)). The log is `log.txt` beside your saves, or the app's standard
 error: run the app from a terminal to watch it, or `adb logcat -s oracles` on Android. Bytes that
 aren't printable text are shown as `\xNN` escapes rather than being sent to your terminal raw. Lines
 over about 500 characters are cut, and logging on every single frame will flood the log — log when
@@ -441,7 +471,7 @@ will miss the player changing it. Registering the same name twice from the same 
 the same row. Two different mods can use the same name without colliding. There are 32 rows in total
 across all mods; asking for more raises an error.
 
-Two honest caveats: **there is no settings menu for these yet** (it comes with the mod manager), so
+Two honest caveats: **there is no settings menu for these yet**, so
 today the function always returns your declared default; and a row's value is **not saved** — every
 session starts at the default. Use `oracles.store` for anything that must survive a restart.
 
@@ -681,10 +711,33 @@ as `\x00` and logs the whole string; `oracles.draw_text` stops at it, drawing on
 
 **Settings do not persist, and have no menu yet.** See `oracles.setting`.
 
-**Folder mods have no manager yet.** The official catalogue has saved On/Off switches, but folder
-mods have no enable/disable or zip install UI. The sign a player gets that
-something went wrong is a **Mod disabled** message at the bottom of the screen the moment a mod is
-switched off; the reason goes to the log.
+**When a mod is switched off by the app** you see a **Mod disabled** message at the bottom of the screen; the reason goes to the log.
+
+## The example that comes with it
+
+[`mods/example-hello`](mods/example-hello/main.lua) is the smallest useful mod: it says hello for four seconds, counts how often you
+started it, and shows group and number of each room you enter. It is `api=1` without `changes_game`, so it cannot change anything. It shows the
+four things nearly every mod needs:
+
+```lua
+local label, shown = "", 0
+
+oracles.on_room_change(function(room)              -- hook 1: another room
+  local r = oracles.room()
+  if not r then return end
+  label = string.format("ROOM %d %02X", r.group, room)
+  shown = 90                                       -- pictures to show it for: one and a half seconds
+end)
+
+oracles.on_frame(function()                        -- hook 2: every picture, sixty times a second
+  local camera = oracles.camera()
+  if not camera or not camera.room_x then return end   -- not in menus and scenes
+  if shown > 0 then
+    shown = shown - 1
+    oracles.draw_text(8, 122, label, 0x7fff)
+  end
+end)
+```
 
 ## A worked example: an essence tracker
 
@@ -781,10 +834,111 @@ every call, which is not something to do sixty times a second.
 
 - **Mod disabled** at the bottom of the screen means a mod was switched off this session. The reason
   goes to the log.
-- **Nothing happens at all.** The usual causes, in order: the folder name and `id=` don't match;
+- **Nothing happens at all.** The usual causes, in order: the mod is switched off in the hub; the folder name and `id=` don't match;
   `games=` doesn't name the game you're playing; the folder is not in the `mods` folder next to your
   saves; you didn't restart the game after adding it.
 - **Reading the log.** Run the app from a terminal and watch its standard error; on Android,
   `adb logcat -s oracles`. Every refusal says which mod and why.
 - **A value is always 0.** Check the address is inside `$c000`-`$cfff` or `$ff80`-`$fffe`, and that
   you used the right game's address.
+
+---
+
+## Deutsch
+
+Ein Mod ist ein kleines Lua-Skript, das neben dem Spiel läuft. Er kann den Speicher des Spiels lesen, Text, Kästen und Item-Bilder ins Bild
+zeichnen, auf Raumwechsel reagieren und sich Dinge merken. Das Spiel verändern kann er nur, wenn er es in seiner `mod.ini` ausdrücklich ankündigt.
+
+### Schnellstart
+
+1. Öffne im Start-Hub **Mods** und dort **Mods-Ordner öffnen**. Jeder Mod ist darin ein eigener Ordner mit `mod.ini` und `main.lua`. Eine einzelne
+   `.lua`-Datei reicht nicht.
+2. `example-hello` liegt schon darin und ist ausgeschaltet. Schalte ihn im Hub ein und starte ein Spiel: Er begrüßt dich.
+3. Für einen eigenen Mod kopierst du den Ordner, gibst ihm einen neuen Namen (nur `a`-`z`, `0`-`9` und `-`) und schreibst denselben Namen in der `mod.ini`
+   hinter `id=`. Im Quellcode liegt das Beispiel unter [`mods/example-hello`](mods/example-hello/main.lua).
+
+| System | Mods-Ordner |
+|---|---|
+| Windows | `%APPDATA%\oracles-decomp\oracles\mods\` |
+| Linux, Steam Deck | `~/.local/share/oracles-decomp/oracles/mods/` |
+
+### Ein- und ausschalten
+
+**Mods (N aktiv)** im Start-Hub zeigt den mitgelieferten Essenz-Tracker und alle Mods aus deinem Ordner, dazu für welches Spiel sie sind und ob sie
+"das Spiel ändern". **Enter / A oder ein Klick schaltet einen Mod um.** Das gilt ab dem nächsten Start eines Spiels. Ein ausgeschalteter
+Mod hat eine Datei namens `off` in seinem Ordner. Du kannst sie auch von Hand anlegen oder löschen. Neue Mods sind an, sobald ihr Ordner da ist.
+
+### Mods im Mehrspieler
+
+**Ein Mod läuft nur auf dem Computer, auf dem er liegt.** Er wird nicht an die anderen übertragen, niemand erfährt davon, und das Spiel prüft
+nicht, ob alle dieselben Mods haben.
+
+| Der Mod | Allein | Koop (gemeinsame Welt) | Multiworld | Gegeneinander |
+|---|---|---|---|---|
+| schaut nur zu und zeichnet (ohne `changes_game`) | ja | ja, jeder wie er mag | ja, jeder wie er mag | ja |
+| `changes_game=yes` | ja | nur wenn **alle** einverstanden sind und dieselbe Version haben | nur wenn **alle** einverstanden sind | läuft nicht |
+
+- **Was ein Mod zeichnet, siehst nur du.** Die anderen sehen deinen Link, aber nicht deine Einblendungen.
+- **Was er liest, ist dein eigenes Spiel.** Keine Funktion liest das Spiel eines Mitspielers, schickt etwas übers Netz oder weiß, wer verbunden ist.
+- **Was er schreibt, ändert nur dein Spiel, aber die Folgen wandern mit.** Was Link bekommt, öffnet oder besiegt, teilt der Koop wie immer. Ein Mod, der
+  ein Item verschenkt, gibt es damit allen, und einer, der bei einem Spieler den Raum umbaut, lässt die Bilder auseinanderlaufen. Also: für alle
+  derselbe Mod in derselben Version, oder keiner.
+- **Randomizer:** Lösbar ist ein Seed ohne Mods. `oracles.swap_treasure` greift danach noch ein und kann jemandem ein nötiges Item wegnehmen. Nimm es
+  in einem Randomizer-Durchgang nicht.
+- **Weltenwechsel** (Portal, Nayru und Din, F5) lädt deine Mods für das andere Spiel neu. `main.lua` läuft dann noch einmal. Was bleiben soll,
+  merkst du dir mit `oracles.store`.
+
+**Im Race-Modus** stehen Mods mit `changes_game=yes` zwar in der Liste, laufen aber nicht. Nach dem Ziel oder dem Aufgeben sind sie mit dem nächsten Spielstart
+wieder da. Mods, die nur zuschauen und zeichnen, laufen weiter. Ob eine Einblendung fair ist, macht ihr unter euch aus.
+
+### mod.ini
+
+| Zeile | Nötig | Bedeutung |
+|---|---|---|
+| `id=mein-mod` | ja | Genau der Name des Ordners. |
+| `api=1` | ja | Version der Schnittstelle: 1 oder 2. |
+| `games=ages,seasons` | ja | Für welche Spiele der Mod ist. |
+| `name=`, `description=`, `author=`, `version=` | nein | Anzeige im Hub. Eine Zeile darf 255 Zeichen haben. |
+| `changes_game=yes` | nein | Erlaubt zusammen mit `api=2`, das Spiel zu verändern. |
+
+### Die beiden Hooks
+
+| Hook | Wann er läuft |
+|---|---|
+| `oracles.on_frame(f)` | Bei jedem gezeichneten Bild, etwa 60-mal je Sekunde, solange du spielst. Nicht im Hub und nicht im Pausemenü. Die Zeichenfläche ist jedes Mal leer, also zeichne alles neu. |
+| `oracles.on_room_change(f)` | Wenn Link einen anderen Raum betritt, und einmal beim ersten Bild. `f` bekommt die Raumnummer. |
+
+`main.lua` selbst läuft von oben nach unten durch, wenn der Hub sich öffnet und noch einmal beim Start eines Spiels. Melde dort die Hooks an.
+Mehr Hooks gibt es nicht. Wer denselben zweimal anmeldet, ersetzt den ersten.
+
+### Alle Funktionen
+
+Die genauen Regeln stehen in der [englischen Referenz](#api-reference).
+
+| Funktion | Was sie tut |
+|---|---|
+| `oracles.game()` | `"ages"` oder `"seasons"`. Fast alle Adressen unterscheiden sich. |
+| `oracles.screen()` | Breite des Bildes: 160, 230 oder 256. Die Höhe ist immer 144. |
+| `oracles.room()` | `{group, room, width, height}` des Raums, die Maße in Kacheln zu 16 Pixeln. |
+| `oracles.camera()` | Welcher Ausschnitt zu sehen ist. `room_x` fehlt in Menüs und Szenen: gut, um dort nichts zu zeichnen. |
+| `oracles.sprites()` | Die Sprites im Bild als Liste `{x, y, tile, attr}`. |
+| `oracles.metatile(x, y)` | Nummer der Kachel an dieser Stelle des Raums. |
+| `oracles.collision(x, y)` | Wie fest diese Kachel gerade ist. |
+| `oracles.solidity(id)` | Wie fest diese Art Kachel im Tileset ist. |
+| `oracles.tile_palette(i)` | Vier Farben der Hintergrundpalette `i` (0 bis 7). |
+| `oracles.draw_rect(x, y, w, h, farbe)` | Gefülltes Rechteck. Farben sind `r + g * 32 + b * 1024`, je 0 bis 31. |
+| `oracles.draw_text(x, y, text, farbe)` | Text in der Schrift des Spiels, 8 Pixel je Zeichen. Sicher sind Großbuchstaben, Ziffern und einfache Satzzeichen. |
+| `oracles.draw_icon(item, x, y)` | Das Bild eines Items aus deinem ROM, in Grau. |
+| `oracles.rd(adresse)` | Liest ein Byte: `$c000`-`$cfff`, `$ff80`-`$fffe`, mit `api=2` auch `$d000`-`$dfff`. Sonst kommt 0. |
+| `oracles.store(name, wert)`, `oracles.load(name)` | Merkt sich Text, Zahl oder Ja/Nein in der `store.ini` des Mods und liest es wieder. |
+| `oracles.setting(name, vorgabe)` | Meldet eine Einstellung an und gibt eine Funktion zurück, die sie liest. Ein Menü dafür gibt es noch nicht. |
+| `oracles.log(text)` | Schreibt eine Zeile ins Protokoll (`log.txt`). |
+| `oracles.wr(adresse, wert)` | Schreibt ein Byte. Nur mit `api=2` und `changes_game=yes`, und nur in den Hooks. |
+| `oracles.swap_treasure(gruppe, raum, id, subid, neue_id, neue_subid)` | Tauscht, was ein Schatz in diesem Raum gibt. Nur mit `api=2` und `changes_game=yes`. |
+
+### Grenzen
+
+- Ein Hook hat 4 Millisekunden und eine Million Schritte, ein Mod 8 MiB Speicher. Wer mehr braucht oder einen Fehler wirft, wird bis zum nächsten
+  Spielstart abgeschaltet ("Mod ausgeschaltet"), und das Spiel läuft weiter. Der Grund steht in `log.txt`.
+- Dateien, Netz, Uhrzeit, `print`, `require` und `load` gibt es nicht. Da sind Lua selbst, `string`, `table` und `math`.
+- Ein Mod, der das Spiel verändert, kann einen Spielstand unbrauchbar machen. Sichere ihn vorher, und nimm nur Mods, denen du vertraust.

@@ -6,9 +6,9 @@
 
 struct GB;
 enum { DAMAGE_MAX = 4 };
-typedef struct { uint8_t damage; bool fast, shared_bosses, boss_bar; } Difficulty;       // what hits Link counts 1 to 4 times; enemies move and act faster; the last two: coop_boss.h
+typedef struct { uint8_t damage; bool fast, shared_bosses, boss_bar; uint8_t rules; } Difficulty;       // what hits Link counts 1 to 4 times; enemies move and act faster; the last ones: coop_boss.h, rules.h
 extern Difficulty gDifficulty;
-void difficulty_set(int damage, bool fast, bool shared_bosses, bool boss_bar);
+void difficulty_set(int damage, bool fast, bool shared_bosses, bool boss_bar, int rules);
 
 // linkApplyDamage: what is added to his health (negative).
 uint8_t difficulty_damage(uint8_t add);

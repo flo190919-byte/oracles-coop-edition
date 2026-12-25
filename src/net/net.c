@@ -36,7 +36,7 @@ typedef socklen_t SockLen;
 //   PUNCH    nonce                       host, to a joiner's address: opens the host's router for him
 // Numbers are big-endian. Only the addresses of known players are listened to, and the token keeps
 // a packet from an earlier session out.
-enum { VERSION = 18, HEADER = 5, STATE_HEAD = HEADER + 21, RELAY_HEAD = HEADER + 9, PACKET_MAX = 1200, EVENTS_HEAD = HEADER + 9,
+enum { VERSION = 21, HEADER = 5, STATE_HEAD = HEADER + 21, RELAY_HEAD = HEADER + 9, PACKET_MAX = 1200, EVENTS_HEAD = HEADER + 9,
        EVENT_SIZE = NET_EVENT_BYTES + 1, EVENTS_A_PACKET = 20, EVENT_ROOM = 256, LINKS = NET_PLAYERS - 1 };
 _Static_assert(STATE_HEAD + NET_STATE_MAX <= PACKET_MAX && EVENTS_HEAD + EVENTS_A_PACKET * EVENT_SIZE <= PACKET_MAX, "packets stay under any path's MTU");
 enum { P_HELLO = 1, P_WELCOME, P_REFUSED, P_STATE, P_BYE, P_EVENTS, P_ACK, P_RELAY, P_AGAIN, P_PUNCH };
