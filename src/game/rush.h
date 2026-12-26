@@ -19,6 +19,14 @@ void rush_net(uint32_t with);           // as race_net
 void rush_event(const uint8_t e[NET_EVENT_BYTES], int from);
 const char *rush_message(bool german);
 
+// Link died, and with him the run: alone at once, with others when the last of them has fallen too, or when their one bar of life is empty.
+bool rush_lost(struct GB *gb);          // it is over, and what is to be seen of it was shown
+bool rush_lost_in(const char *dir);     // that run ended so; dir as in rush_load
+bool rush_safe(void);                    // the boss of now lies there, or it is time to choose: nobody dies any more
+bool rush_through(void);                // true once: the others won the last fight without him
+bool rush_lasts(void);
+void rush_give_up(struct GB *gb);
+void rush_pause(void);                  // the game is left: with the health he has
 bool rush_chooses(void);                // it is one with podiums
 bool rush_has(bool seasons, uint8_t item);      // a thing of that game was chosen, which the other one does not know (cross_items.h)
 int rush_tunic(void);                   // the one he wears: 0 none, 1 blue, 2 red, as the object palettes

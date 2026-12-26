@@ -158,6 +158,21 @@ void fibers_reset(GB *gb) {
   F->current = -1;
 }
 
+void fibers_free(GB *gb) {
+  struct Fibers *F = gb->fib;
+  if (!F) return;
+  for (int i = 0; i < NFIBERS; i++) {
+#ifdef _WIN32
+    if (F->f[i].sp) DeleteFiber(F->f[i].sp);
+#else
+    if (F->f[i].stack) munmap(F->f[i].stack, STACK_SIZE);
+#endif
+    free(F->f[i].ctx.jmp);
+  }
+  free(F);
+  gb->fib = NULL;
+}
+
 int fiber_run(GB *gb, int n, void (*start)(GB *), uint16_t fallback_pc) {
   if (hook_mode == HOOK_MODE_VERIFY) { hook_handoff(gb, fallback_pc); return FIBER_YIELD; }
   struct Fibers *F = fibers(gb);

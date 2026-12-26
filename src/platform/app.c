@@ -170,10 +170,10 @@ static const char *game_of(const uint8_t *rom, size_t n) {
 static void rom_wrong(const uint8_t *rom, size_t n, char *err, size_t size) {
   enum { TITLE = 0x134, SOLD_IN = 0x14a, SIZE = 2 * 1024 * 1024 };
   const char *is = n < 0x150 ? NULL : !memcmp(rom + TITLE, "ZELDA NAYRU", 11) ? "Oracle of Ages" : !memcmp(rom + TITLE, "ZELDA DIN", 9) ? "Oracle of Seasons" : NULL;
-  if (!is) snprintf(err, size, "Das ist kein ROM von Oracle of Ages oder Oracle of Seasons.");
-  else if (n < SIZE) snprintf(err, size, "Diese Datei von %s ist unvollständig. Nimm eine vollständige Kopie deines Moduls.", is);
-  else if (!rom[SOLD_IN]) snprintf(err, size, "Das ist die japanische Fassung von %s. Es gehen nur USA und Europa.", is);
-  else snprintf(err, size, "Das ist %s, aber verändert oder beschädigt. Es geht nur das unveränderte ROM aus USA oder Europa.", is);
+  if (!is) snprintf(err, size, TR("Das ist kein ROM von Oracle of Ages oder Oracle of Seasons.", "This is no ROM of Oracle of Ages or Oracle of Seasons."));
+  else if (n < SIZE) snprintf(err, size, TR("Diese Datei von %s ist unvollständig. Nimm eine vollständige Kopie deines Moduls.", "This file of %s is not complete. Take a complete copy of your cartridge."), is);
+  else if (!rom[SOLD_IN]) snprintf(err, size, TR("Das ist die japanische Fassung von %s. Es gehen nur USA und Europa.", "This is the Japanese version of %s. Only those of the USA and Europe work."), is);
+  else snprintf(err, size, TR("Das ist %s, aber verändert oder beschädigt. Es geht nur das unveränderte ROM aus USA oder Europa.", "This is %s, but changed or damaged. Only the unchanged ROM of the USA or Europe works."), is);
 }
 
 static bool cached(const char *cache, const char *game);
@@ -225,7 +225,7 @@ static bool extract(const char *rom_path, const char *cache, char *game_out, cha
   // SDL_IOFromFile can open -- the app asks for no storage permission and has no path to open.
   uint8_t *raw = SDL_LoadFile(rom_path, &raw_n);
   if (!raw) {
-    snprintf(err, err_size, "Die Datei lässt sich nicht lesen.");
+    snprintf(err, err_size, TR("Die Datei lässt sich nicht lesen.", "The file cannot be read."));
     fprintf(stderr, "cannot read %s: %s\n", rom_path, SDL_GetError());
     return false;
   }
@@ -233,7 +233,7 @@ static bool extract(const char *rom_path, const char *cache, char *game_out, cha
   SDL_free(raw);
   if (!rom) {
     fprintf(stderr, "cannot read %s: %s\n", rom_path, *err ? err : "unreadable");
-    snprintf(err, err_size, "In dieser Datei ist kein lesbares ROM. Entpacke das Archiv und wähle die .gbc-Datei aus.");
+    snprintf(err, err_size, TR("In dieser Datei ist kein lesbares ROM. Entpacke das Archiv und wähle die .gbc-Datei aus.", "There is no readable ROM in this file. Unpack the archive and choose the .gbc file."));
     return false;
   }
   const char *game = game_of(rom, n);
@@ -256,7 +256,7 @@ static bool extract(const char *rom_path, const char *cache, char *game_out, cha
   snprintf(path, sizeof path, "%s/manifest.txt", dir);
   ok = ok && write_file(path, manifest, strlen(manifest));
   if (ok) fprintf(stderr, "extracted %s: %zu code bytes zeroed, cache %s\n", game, zeroed, dir);
-  else { fprintf(stderr, "cannot write the cache in %s\n", dir); snprintf(err, err_size, "Das ROM lässt sich nicht speichern. Ist die Festplatte voll oder der Datenordner schreibgeschützt?"); }
+  else { fprintf(stderr, "cannot write the cache in %s\n", dir); snprintf(err, err_size, TR("Das ROM lässt sich nicht speichern. Ist die Festplatte voll oder der Datenordner schreibgeschützt?", "The ROM cannot be stored. Is the disk full, or the data folder read-only?")); }
   strcpy(game_out, game);
   free(rom); free(tab);
   if (ok) active_set(cache, game);
@@ -628,7 +628,7 @@ static bool pick_rom(char *game_out, const char *cache) {
   if (!pick_file(NULL, &filter, NULL)) return false;
   rom_error[0] = 0;
   if (extract(picked, cache, game_out, rom_error, sizeof rom_error)) return true;
-  if (!rom_error[0]) snprintf(rom_error, sizeof rom_error, "Das ROM lässt sich nicht hinzufügen.");
+  if (!rom_error[0]) snprintf(rom_error, sizeof rom_error, TR("Das ROM lässt sich nicht hinzufügen.", "The ROM cannot be added."));
   show_status(TR("Dieses ROM geht nicht", "This ROM does not work"));
   return false;
 }
@@ -1296,7 +1296,7 @@ static bool strip_shown, strip_seasons, strip_tapped;           // over the game
 static bool race_shown(void);
 static void race_draw(const GuiFrame *f);
 static bool summary_shown(void);
-static void board_draw(const GuiFrame *f);
+static bool board_draw(const GuiFrame *f);
 static void summary_draw(const GuiFrame *f);
 static void present_frame(SDL_Renderer *ren, const uint8_t *rgb, int pic_w, SDL_Rect safe, const ItemPanels *panels) {
   static PicTextures pic, strip[2], bar;
@@ -1344,11 +1344,11 @@ static void present_frame(SDL_Renderer *ren, const uint8_t *rgb, int pic_w, SDL_
     else if (menu_strip) { if (gui_world_strip(strip_seasons, input_device() == DEVICE_PAD ? "L/R" : "Q/E", world_ui.panel, &f)) { strip_tapped = true; SDL_PushEvent(&(SDL_Event){.type = SDL_EVENT_USER}); } }
     else gui_begin(gui_display_scale());
     if (clock) race_draw(&f);
-    board_draw(&f);
+    bool board = board_draw(&f);
     if (summary_shown()) summary_draw(&f);
     if (waiting) gui_wait(waiting, SDL_GetTicks(), &gui_t, &f);
     GuiFrame above = f;
-    if (toast_high && !ui_layer) above.game.h *= 0.3f;
+    if ((toast_high || board) && !ui_layer) above.game.h *= 0.3f;
     if (!waiting && toast_on && gui_toast(toast, toast_action, toast_badge ? ra_badge_texture(ren, toast_badge, true) : NULL, &gui_t, &above)) {
       if (toast_action && !strcmp(toast_action, "Restart")) { restart_tapped = true; SDL_PushEvent(&(SDL_Event){.type = SDL_EVENT_QUIT}); }
       else undo_tapped = true;
@@ -2292,7 +2292,7 @@ static int race_lines(const char *lines[NET_PLAYERS], bool all) {
 // --- what there is to tell of a run at its end -------------------------------------------------------
 
 static struct { uint64_t until; int end, checks, all, shared; uint64_t ms; char path[1300]; } summary;
-enum { SUMMARY_LINES = 12 };
+enum { SUMMARY_LINES = 13, SUMMARY_LOST = -1 };         // SUMMARY_LOST: the boss rush ended before its end
 static bool summary_shown(void) { return playing && !ui_layer && SDL_GetTicks() < summary.until; }
 static const char *run_kind(void) {
   static const char *const kinds[2][6] = {{"Normales Spiel", "Solo-Randomizer", "Koop-Randomizer", "Multiworld", "Rennen gegeneinander", "Boss-Rush"}, {"Normal game", "Solo randomizer", "Co-op randomizer", "Multiworld", "Versus race", "Boss rush"}};
@@ -2310,10 +2310,11 @@ static const char *run_code(void) {
   setup_code_write(&q, code);
   return code;
 }
-static void board_draw(const GuiFrame *f) {
+static bool board_draw(const GuiFrame *f) {            // whether there was something to say: a message goes elsewhere then
   RushBoard b;
-  if (!paused_game.gb || ui_layer || summary_shown() || !rush_board(!menu_english, &b)) return;
+  if (!paused_game.gb || ui_layer || summary_shown() || !rush_board(!menu_english, &b)) return false;
   gui_reward(b.title, b.name, b.line, b.hint, &gui_t, f);
+  return true;
 }
 static int summary_lines(const char *lines[SUMMARY_LINES], bool ranks) {
   static char text[SUMMARY_LINES][120];
@@ -2327,13 +2328,14 @@ static int summary_lines(const char *lines[SUMMARY_LINES], bool ranks) {
   }
 #define LINE(...) (snprintf(text[n], sizeof text[n], __VA_ARGS__), lines[n] = text[n], n++)
   race_text(summary.ms, t);
+  if (summary.end == SUMMARY_LOST && rush_at() < RUSH_FIGHTS) LINE(TR("Besiegt in Kampf %d von %d: %s", "Fell in fight %d of %d: %s"), rush_at() + 1, RUSH_FIGHTS, rush_name(rush_at()));
   LINE(TR("Spielzeit   %s", "Time   %s"), t);
   if (rush_on()) LINE(TR("Bosse   %d von %d", "Bosses   %d of %d"), rush_at() + (summary.end == STATS_TRUE && rush_at() < RUSH_FIGHTS), RUSH_FIGHTS);
   else if (summary.all) LINE(TR("Fundorte   %d von %d", "Places   %d of %d"), summary.checks, summary.all);
   if (rush_chooses()) { char build[110]; rush_build(!menu_english, build, sizeof build); LINE("%s", build); }
-  if (rush_on()) LINE(TR("Tode   %d", "Deaths   %d"), s->deaths);
+  if (rush_on()) { if (!rush_chooses() || s->players > 1) LINE(TR("Tode   %d", "Deaths   %d"), s->deaths); }
   else LINE(TR("Tode   %d      Truhen   %d", "Deaths   %d      Chests   %d"), s->deaths, s->chests);
-  if (s->players > 1) LINE(TR("Von Mitspielern gefunden   %d", "Found by the others   %d"), summary.shared);
+  if (s->players > 1 && !rush_on()) LINE(TR("Von Mitspielern gefunden   %d", "Found by the others   %d"), summary.shared);
   if (s->chaos) LINE(TR("Chaos-Truhen   %d", "Chaos chests   %d"), s->chaos);
   if (rando_on()) LINE("%s   %s   %s", run_kind(), rando_run()->seed, rando_hash());
   if (rando_on()) LINE("%s", run_code());
@@ -2358,13 +2360,13 @@ static void summary_now(GB *gb, int end) {
   summary.checks = summary.all = 0;
   if (rando_on() && !rush_on()) for (int g = 0; g < 2; g++) { int found, all; rando_checks(g, &found, &all); summary.checks += found; summary.all += all; }
   const char *lines[SUMMARY_LINES];
-  int n = summary_lines(lines, true);
+  int n = summary_lines(lines, end != SUMMARY_LOST);
   FILE *f = summary.path[0] ? fopen(summary.path, "w") : NULL;
   if (!f) { fprintf(stderr, "could not write %s\n", summary.path); return; }
   char when[40];
   time_t now = time(NULL);
   strftime(when, sizeof when, "%Y-%m-%d %H:%M", localtime(&now));
-  fprintf(f, TR("ORACLE OF AGES + SEASONS: ABSCHLUSS\n\n%s, beendet am %s, Version %s\n\n", "ORACLE OF AGES + SEASONS: SUMMARY\n\n%s, finished on %s, version %s\n\n"), run_kind(), when, COOP_VERSION);
+  fprintf(f, TR("ORACLE OF AGES + SEASONS: ABSCHLUSS\n\n%s%s, beendet am %s, Version %s\n\n", "ORACLE OF AGES + SEASONS: SUMMARY\n\n%s%s, finished on %s, version %s\n\n"), end == SUMMARY_LOST ? "Game Over, " : "", run_kind(), when, COOP_VERSION);
   for (int i = 0; i < n; i++) fprintf(f, "%s\n", lines[i]);
   fprintf(f, TR("Schaden   %dx%s\n", "Damage   %dx%s\n"), gDifficulty.damage, rules_text(gDifficulty.rules));
   fclose(f);
@@ -2396,6 +2398,7 @@ static void race_pause_fill(PauseMenu *m) {
   char t[16];
   memset(m->lines, 0, sizeof m->lines);
   m->race = race_locked();
+  m->rush = rush_lasts();
   if (!race_on()) return;
   race_text(race_ms(), t);
   snprintf(head, sizeof head, "%s", t);
@@ -2427,6 +2430,7 @@ static void extras_frame(GB *gb) {
   rush_frame(gb);
   if (rush_wants_trip()) portal.stepped = portal.trip = true;
   int end = stats_frame(gb);
+  if (rush_through() && !end) end = STATS_TRUE;         // he lay there when the others won
   if (end) summary_now(gb, end);
   feats_frame(gb, end);
   const char *line = rush_message(!menu_english);
@@ -2450,11 +2454,12 @@ static void coop_frame(GB *gb) {
   race_frame(gb);
   race_told();
   extras_frame(gb);
-  const char *said = finale_message();
+  const char *said = finale_message(!menu_english);
   if (said) show_status(said);
   heroes_watch(gb);
   for (int g = 0; g < 2; g++) if (finale_won(g)) heroes_won(g);
-  if (SDL_GetTicks() >= unlocked.until && (unlocked.hero = hero_news()) >= 0) {
+  PodiumLook rewards[3];                // a new character is told of once the reward is chosen: the box would lie over the pictures
+  if (SDL_GetTicks() >= unlocked.until && !rush_podiums(gb, rewards) && (unlocked.hero = hero_news()) >= 0) {
     enum { SND_GETITEM = 0x4c };
     coop_sound(gb, SND_GETITEM);
     unlocked.since = SDL_GetTicks();
@@ -4684,7 +4689,7 @@ static void multi_refresh(int action[MULTI_ROWS]) {
     hero_row(m, action, false);
     if (n->status == NET_OFF || n->status == NET_FAILED) ADD(MULTI_JOIN);
     else {
-      if (playing && coop_anyone() && !rivals()) ADD(MULTI_GIFT);
+      if (playing && coop_anyone() && !rivals() && !rush_on()) ADD(MULTI_GIFT);           // in a rush everybody has what he chose
       if (m->net_code[0]) {
         r = ADD(MULTI_COPY_NET);
         r->kind = ROW_CODE;
@@ -5103,6 +5108,59 @@ static bool run_multiplayer(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex
   return !quit;
 }
 
+static void last_run_store(const char *cache, bool active);
+static struct { bool on; uint8_t eram[16]; } straight_on;               // the next run begins without the title and the file menu, with this language
+// The boss rush is lost: how far it went, and another one or the hub. -1 when the window is closed.
+static struct { int sel, tap, n; bool again; const char *why_not, *lines[SUMMARY_LINES]; } lost_ui;
+static void lost_layer(const GuiFrame *f) { lost_ui.tap = gui_lost(&lost_ui.sel, lost_ui.again, lost_ui.why_not, lost_ui.lines, lost_ui.n, &gui_t, f); }
+static int run_lost(GB *gb, SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, const uint8_t *game_rgb) {
+  enum { SETTLES_MS = 700 };            // what was pressed in the fight is no answer
+  int next = GUI_NONE;
+  bool quit = false;
+  uint64_t since = SDL_GetTicks();
+  memcpy(straight_on.eram, gb->eram, sizeof straight_on.eram);
+  summary_now(gb, SUMMARY_LOST);
+  summary.until = 0;
+  toast_until = 0;
+  lost_ui.again = rando_run()->player == 1;
+  lost_ui.why_not = lost_ui.again ? NULL : TR("Einen neuen Lauf startet der Host. Du bist dann sofort dabei.", "The host begins a new run. You are in it at once.");
+  lost_ui.sel = lost_ui.again ? LOST_AGAIN : LOST_HUB;
+  UiScope was = ui_enter(lost_layer, true);
+  while (next == GUI_NONE && !quit && !run_request.pending) {
+    test_keys();
+    SDL_Event ev;
+    while (next == GUI_NONE && poll_event(&ev)) {
+      if (ev.type == SDL_EVENT_QUIT) { quit = true; break; }
+      if (ev.type == SDL_EVENT_KEY_DOWN && window_key(win, &ev.key)) continue;
+      UiButton b;
+      if (!menu_button(&ev, &b) || (ev.type == SDL_EVENT_KEY_DOWN && ev.key.repeat) || SDL_GetTicks() - since < SETTLES_MS) continue;
+      if ((b == UI_UP || b == UI_DOWN) && lost_ui.again) lost_ui.sel = !lost_ui.sel;
+      else if (b == UI_BACK) lost_ui.sel = LOST_HUB;
+      else if (b == UI_ACCEPT) next = lost_ui.sel;
+    }
+    lost_ui.n = summary_lines(lost_ui.lines, false);
+    lost_ui.tap = GUI_NONE;
+    present(ren, tex, game_rgb);
+    if (lost_ui.tap >= 0 && next == GUI_NONE) { lost_ui.sel = lost_ui.tap; push_button(UI_ACCEPT); }
+    oracles_frame_wait();
+  }
+  ui_leave(was);
+  if (quit) return -1;
+  if (next == LOST_AGAIN) {
+    RandoRun q = *rando_run();
+    q.damage = gDifficulty.damage;
+    q.fast = gDifficulty.fast;
+    q.shared_bosses = gDifficulty.shared_bosses;
+    q.no_boss_bar = !gDifficulty.boss_bar;
+    q.rules = gDifficulty.rules;
+    seed_dice(q.seed);
+    run_ask(&q);
+  }
+  if (next == LOST_HUB && !run_request.pending) last_run_store(app_cache, false);
+  straight_on.on = run_request.pending && run_request.run.mode == RANDO_RUSH;
+  return next == LOST_HUB && !run_request.pending ? LOST_HUB : LOST_AGAIN;
+}
+
 static void start_latest(struct GameStart *gs, char *game, size_t size);
 static bool run_start(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, const char *cache);
 
@@ -5129,7 +5187,7 @@ typedef struct {
 } GameSlot;
 
 static void game_slot_free(GameSlot *s) {
-  if (s->gb) { free((void *)s->gb->code_bits); free(s->gb->samples); }
+  if (s->gb) { fibers_free(s->gb); free((void *)s->gb->code_bits); free(s->gb->samples); }
   free(s->gb); free(s->rom); free(s->tab);
   memset(s, 0, sizeof *s);
 }
@@ -5157,11 +5215,11 @@ static void world_before(GameSlot *s) {
 // Gives the player's name to a world that has no file yet: a new file is made at its first start, in the
 // language of the other one. True when it will be.
 #define LANGUAGE_MARK "L_O_C_A_L_I_Z_E"        // before the save files; the European games keep the language behind it
-static bool world_create(GameSlot *s, const GameSlot *from) {
+static bool world_create(GameSlot *s, const uint8_t *eram) {             // eram: where the language is known from
   if (s->visited || s->start.start_file != LAUNCH_TITLE || !own.letters[0]) return false;
   for (int i = 0; i < UI_FILES; i++) if (ui_file_data(s->gb->eram, s->gb->eram_size, s->ages, i)) return false;
   size_t n = sizeof LANGUAGE_MARK - 1;
-  if (!memcmp(from->gb->eram, LANGUAGE_MARK, n)) memcpy(s->gb->eram, from->gb->eram, n + 1);
+  if (!memcmp(eram, LANGUAGE_MARK, n)) memcpy(s->gb->eram, eram, n + 1);
   s->boot = (BootDriver){.phase = BOOT_TO_FILE_SELECT, .open_file = true, .create = true};
   return true;
 }
@@ -5695,6 +5753,9 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
   coop_boss_clear();
   cross_load();
   world_ui.open = world_ui.panel = gCrossPanel = false;
+  _Static_assert(sizeof LANGUAGE_MARK <= sizeof straight_on.eram, "the mark and the language");
+  if (straight_on.on && world_create(&worlds[0], straight_on.eram)) fprintf(stderr, "world: a new file for %s\n", worlds[0].game);
+  straight_on.on = false;
   ENTER_WORLD(&worlds[0]);
   if (rando_on()) { worlds_mixed = true; ra_cheated(); }
   if (gDifficulty.rules) ra_cheated();
@@ -5783,7 +5844,11 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
           if (audio) SDL_SetAudioStreamGain(audio, volume_gain(muted));
         } else if (a == MENU_PICK && item == PAUSE_RESCUE && race_locked()) {
           static uint64_t asked;
-          if (SDL_GetTicks() - asked < 5000 && asked) { race_give_up(); race_told(); asked = 0; }
+          if (SDL_GetTicks() - asked < 5000 && asked) {
+            asked = 0;
+            if (rush_lasts()) { rush_give_up(gb); mode = MODE_PLAY; if (audio) SDL_ResumeAudioStreamDevice(audio); }
+            else { race_give_up(); race_told(); }
+          } else if (rush_lasts()) { asked = SDL_GetTicks(); show_status(TR("Zum Aufgeben noch einmal auswählen. Der Boss-Rush endet dann", "Select it again to give up. The boss rush ends then")); }
           else { asked = SDL_GetTicks(); show_status(TR("Zum Aufgeben noch einmal auswählen. Die Uhr stoppt, die Sperren fallen", "Select it again to give up. The clock stops, everything opens")); }
         } else if (a == MENU_PICK && item == PAUSE_RESCUE) {
           if (!rescue_allowed(gb)) show_status(TR("Erst nach dem Vorspann möglich", "Only after the opening scenes"));
@@ -5863,7 +5928,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
       case SDL_EVENT_GAMEPAD_AXIS_MOTION:
         press |= action_bit(bindings_pad_action(&settings.bindings, axis_down));
         release |= axis_releases;
-        if (stick_pressed && !portal.arriving && boot->phase != BOOT_OFF && boot->phase != BOOT_LANGUAGE) { boot->phase = BOOT_OFF; live_joy = 0; }
+        if (stick_pressed && !portal.arriving && !boot->create && boot->phase != BOOT_OFF && boot->phase != BOOT_LANGUAGE) { boot->phase = BOOT_OFF; live_joy = 0; }
         break;
       case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         {
@@ -5888,7 +5953,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
         break;
       }
       if (press >> ACT_PAUSE & 1) { release_item_buttons(gb); mode = MODE_PAUSING; switch_from = NO_SAVE; park_from = frames; live_joy = 0; boot->phase = BOOT_OFF; continue; }
-      if (press && !portal.arriving && boot->phase != BOOT_OFF && boot->phase != BOOT_LANGUAGE) { boot->phase = BOOT_OFF; live_joy = 0; }
+      if (press && !portal.arriving && !boot->create && boot->phase != BOOT_OFF && boot->phase != BOOT_LANGUAGE) { boot->phase = BOOT_OFF; live_joy = 0; }
       for (int a = 0; a < ACTIONS; a++) {
         int slot = a == ACT_ITEM_X ? 0 : a == ACT_ITEM_Y ? 1 : a == ACT_ITEM_L ? 2 : a == ACT_ITEM_R ? 3 : -1;
         if (press >> a & 1) {
@@ -5965,6 +6030,16 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
       mode = MODE_QUITTING;
       park_from = frames;
       live_joy = 0;
+    }
+
+    if (mode == MODE_PLAY && boot->phase == BOOT_OFF && rush_lost(gb)) {
+      framebuffer_to_rgb(display_frame.framebuffer, paused_rgb);
+      if (audio) { SDL_PauseAudioStreamDevice(audio); SDL_ClearAudioStream(audio); }
+      int next = run_lost(gb, win, ren, tex, paused_rgb);
+      release_item_buttons(gb);
+      end = next < 0 ? GAME_QUIT : next == LOST_HUB ? GAME_TO_LAUNCHER : GAME_CHANGE_RUN;
+      running = false;
+      break;
     }
 
     if (undo_tapped) {
@@ -6166,7 +6241,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
         portal.blank = 0;
         portal.leaving = -1;
         to->rename = own.letters[0] != 0;
-        if (world_create(to, cur)) fprintf(stderr, "world: a new file for %s\n", to->game);
+        if (world_create(to, cur->gb->eram)) fprintf(stderr, "world: a new file for %s\n", to->game);
         ENTER_WORLD(to);
         if (end == GAME_FAILED) {               // its save state does not load: start at its title
           end = GAME_QUIT;
@@ -6209,6 +6284,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
   }
   ra_end();
   race_pause();
+  rush_pause();
   stats_pause();
   coop_leave_game();
   companion_clear();
@@ -6241,6 +6317,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
   wide_npcs_stop();
   bool both_used = worlds[0].visited && worlds[1].visited;
   for (int i = 0; i < 2; i++) game_slot_free(&worlds[i]);
+  rando_forget();
   both_worlds = both_used;                // main syncs what was played
   return end;
 #undef ENTER_WORLD
@@ -6405,7 +6482,8 @@ static bool run_begin(const char *cache, char *run, size_t size) {
     RandoRun was;
     char old[80] = "";
     if (last_run_load(cache, &was)) run_folder(&was, old, sizeof old);
-    backup_previous(cache, old);
+    snprintf(path, sizeof path, "%s%s", cache, old);
+    if (!old[0] || !rush_lost_in(path)) backup_previous(cache, old);            // a lost rush is nothing to go back to, and would push out what is
   }
   for (int g = 0; g < 2; g++) {
     snprintf(path, sizeof path, "%s%s%s", cache, run, rom_id(cache, g == 0));
@@ -6520,6 +6598,12 @@ static void resume_fill(const char *cache, RandoRun *last) {
   snprintf(resume.normal_text, sizeof resume.normal_text, "%s", is_ages(game) ? "Ages" : "Seasons");
   for (int g = 0; g < 2; g++) resume.rom[g] = cached(cache, rom_id(cache, !g));
   resume.randomizer = last->mode != RANDO_OFF && both_cached(cache);
+  if (last->mode == RANDO_RUSH) {       // a lost one is not gone on with
+    char path[1300], run[80];
+    run_folder(last, run, sizeof run);
+    snprintf(path, sizeof path, "%s%s", cache, run);
+    if (rush_lost_in(path)) resume.randomizer = false;
+  }
   static const char *const kinds[] = {"", "Solo", "Koop", "Multiworld", "Rennen", "Boss-Rush"};
   snprintf(resume.rando_text, sizeof resume.rando_text, "%s, %s", kinds[last->mode], last->seed);
   resume.rando_first = resume.randomizer && (active || !resume.normal);

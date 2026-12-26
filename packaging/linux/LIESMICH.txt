@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.2
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.4
 =======================================================
 
 START UNTER LINUX (x86_64)
@@ -164,8 +164,10 @@ Akten, von Aquamentus bis Ganon.
                Etwa eine Sekunde danach geht es von selbst in die nächste Arena.
                Die Türen bleiben die ganze Zeit zu.
   Leihgaben:   Was ein Boss zwingend verlangt, hast du für den Kampf in der Hand.
-  Niederlage:  Derselbe Kampf beginnt neu, mit den Herzen vom Beginn, mindestens
-               der Hälfte. Die Uhr läuft weiter.
+  Niederlage:  Game Over. Der Lauf endet, und es geht wieder bei Kampf 1 los.
+               Im Koop wartest du, bis die anderen den Kampf gewinnen, und bist
+               dann wieder dabei. Sind alle besiegt, ist der Lauf verloren. Mit
+               Koop-Seelenband endet er, wenn die gemeinsame Leiste leer ist.
   Zusammen:    Ihr teilt euch das Bossleben. Jeder wählt für sich, und es geht
                weiter, wenn alle gewählt haben.
 Mantel, Bumerang und Somaria-Stab stehen in der anderen Welt rechts neben dem
@@ -298,7 +300,15 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.2.2
+NEW IN 1.2.4 (BUG FIXES)
+  Fixes for crashes, memory, shared hearts and co-op. Everybody needs 1.2.4.
+
+IN 1.2.3
+  Boss rush: a defeat ends the run, and a new one begins at fight 1. In co-op the
+    fallen come back when the others win; it is over when all have fallen.
+  Fixes for shared hearts, characters to unlock and English texts.
+
+IN 1.2.2
   Boss rush: rewards in their own colours, more direct controls, doors stay shut,
     and after the choice the next arena follows by itself.
 

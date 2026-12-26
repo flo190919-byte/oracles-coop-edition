@@ -18,6 +18,7 @@ enum { O_ON, O_ID, O_SUBID, O_STATE = 4, O_Y = 0x0b, O_X = 0x0d, O_TEXT = 0x32 }
 enum { INTRO_DONE = 0x0a, SND_WARP_START = 0x95, SOLID = 0x0f, TEXT = 0x7f00, ITEM_TEXT = 0x7f01 };
 
 static bool asked;                      // our text box is up
+static const uint8_t *drawn_from;       // the ROM her pictures are read from
 
 // Where she stands in this room, 0: nowhere.
 static uint8_t her_place(GB *gb) {
@@ -25,7 +26,7 @@ static uint8_t her_place(GB *gb) {
   return 0;
 }
 
-void portal_reset(void) { asked = false; }
+void portal_reset(void) { asked = false; drawn_from = NULL; }
 
 static uint8_t *traveller(GB *gb, uint8_t place, bool make) {
   uint8_t id = game_seasons ? WISE_MAN : MUSTACHE_MAN, *room = NULL;
@@ -54,7 +55,6 @@ bool portal_looks(GB *gb, const uint8_t *o, uint8_t *id, uint8_t *subid) {
 // Her own animation, from the game's tables (interactionSetAnimation and _interactionNextAnimationFrame): the object's
 // number is that of the man, whose pictures the game would go on with.
 static void breathe(GB *gb, uint8_t *o) {
-  static const uint8_t *rom;
   static uint32_t at;
   static int left;
   uint8_t id = game_seasons ? DIN : NAYRU;
@@ -64,7 +64,7 @@ static void breathe(GB *gb, uint8_t *o) {
   o[0x20] = 0x7f;                       // the game's own counter stands still
   if (!(o[0x1a] & 0x80)) return;        // not set up yet
   uint32_t list = IN_BANK(WORD(IN_BANK(interactionAnimationTable_bank16 + id * 2)) + FACING_DOWN * 2);
-  if (rom != gb->rom) { rom = gb->rom; at = 0; }
+  if (drawn_from != gb->rom) { drawn_from = gb->rom; at = 0; }
   if (at && --left > 0) return;
   if (!at) at = IN_BANK(WORD(list));
   if (gb->rom[at] == 0xff) at = at + 1 - 0x100 + gb->rom[at + 1];       // back to where it repeats

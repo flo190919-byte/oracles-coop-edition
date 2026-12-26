@@ -45,7 +45,7 @@ int gui_pause(PauseMenu *m, const GuiTheme *t, const GuiFrame *f) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(310))}, .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
         for (int i = 0; i < PAUSE_ITEMS; i++) {
           Clay_ElementId id = CLAY_IDI("Pause", i);
-          if (list_row(t, (Row){.id = id, .label = gui_str("%s", m->race && i == PAUSE_RESCUE ? TR("Race aufgeben", "Give up the race") : pause_labels[menu_english][i]), .enabled = pause_enabled(m, (PauseItem)i)}, &sel, i)) tapped = i;
+          if (list_row(t, (Row){.id = id, .label = gui_str("%s", m->race && i == PAUSE_RESCUE ? m->rush ? TR("Boss-Rush aufgeben", "Give up the boss rush") : TR("Race aufgeben", "Give up the race") : pause_labels[menu_english][i]), .enabled = pause_enabled(m, (PauseItem)i)}, &sel, i)) tapped = i;
         }
       }
       if (f->hints) label(hint_of(f, TR("wählen", "select"), TR("zurück", "back")), TAG, t->muted);
@@ -159,6 +159,28 @@ void gui_reward(const char *title, const char *name, const char *line, const cha
     if (line[0]) label(line, 18, t->paper);
     if (hint[0]) label(hint, 18, t->accent);
   }
+}
+
+int gui_lost(int *sel, bool again, const char *why_not, const char *const lines[], int n, const GuiTheme *t, const GuiFrame *f) {
+  const char *const labels[LOST_ACTIONS] = {TR("Neuer Boss-Rush ab Kampf 1", "New boss rush from fight 1"), TR("Zum Hauptmenü", "Main menu")};
+  float need_h = 40 + 40 + 26.0f * (float)n + 24 + LOST_ACTIONS * ROW_H + (why_not ? 28 : 0) + (f->hints ? 30 : 0) + 70, need_w = 470;
+  gui_begin(fminf(gui_display_scale() * 1.5f, fminf(f->game.h / need_h, f->w / need_w)));
+  int tapped = GUI_NONE;
+  CLAY({.id = CLAY_ID("Dim"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}, .backgroundColor = gui_rgba(t->ink, 215)}) {
+    CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(440))}, .padding = {gui_px(18), gui_px(18), gui_px(16), gui_px(14)}, .childGap = gui_px(12), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
+          .backgroundColor = gui_rgba(t->ink, 240), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(10)), .border = {.color = gui_rgb(t->accent), .width = CLAY_BORDER_OUTSIDE(gui_px(2))}}) {
+      label("GAME OVER", 34, t->accent);
+      CLAY({.layout = {.layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(5), .childAlignment = {.x = CLAY_ALIGN_X_CENTER}}}) {
+        for (int i = 0; i < n; i++) label(lines[i], i ? 16 : 20, i ? t->muted : t->paper);
+      }
+      CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
+        for (int i = 0; i < LOST_ACTIONS; i++) if (list_row(t, (Row){.id = CLAY_IDI("Lost", i), .label = gui_str("%s", labels[i]), .enabled = i != LOST_AGAIN || again}, sel, i)) tapped = i;
+      }
+      if (why_not) label(why_not, 15, t->paper);
+      if (f->hints) label(gui_str("%s %s", hint_ok(f), TR("wählen", "select")).chars, TAG, t->muted);
+    }
+  }
+  return tapped;
 }
 
 void gui_race_results(const char *title, const char *const lines[], int n, const GuiTheme *t, const GuiFrame *f) {

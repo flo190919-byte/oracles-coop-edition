@@ -5,6 +5,42 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+## v1.2.4 – Bug Fixes (2026-12-26)
+
+Alle Mitspieler brauchen 1.2.4. Spielstände, Seeds und angefangene Durchgänge laufen unverändert weiter. Neue Funktionen gibt es keine.
+
+### Abstürze und Speicher
+- **Checkliste im normalen Spiel**: Beim Zählen der Fundorte las das Spiel über das Ende seiner Tabelle hinaus. Das konnte abstürzen, und die Zahlen stimmten nicht ganz.
+- **Neues Spiel nach dem Hauptmenü**: Wer den Durchgang mit offenem Fund-Text oder beim Maku-Baum verließ und einen neuen begann, ließ das Spiel in schon freigegebenen Speicher schreiben.
+- **Speicher wird zurückgegeben**: Jeder Gang ins Hauptmenü und jeder Neustart nach einem Game Over behielt den Arbeitsspeicher des alten Spiels.
+
+### Koop und Multiworld
+- **Boss-Rush mit Koop-Seelenband**: Traf ein letzter Schlag erst ein, als der Boss schon besiegt war oder die Podeste dastanden, blieben alle mit 0 Herzen für immer liegen. Jetzt stirbt dort niemand mehr.
+- **Koop-Seelenband zu dritt**: War jemand kurz im Hauptmenü oder ohne Verbindung, glich sich seine Leiste danach nicht mehr mit der des Hosts ab.
+- **Türen und Schlüssel aus einem anderen Durchgang**: Was Mitspieler im alten Koop-Lauf öffneten, während du im Hauptmenü warst, konnte in deinem nächsten Spiel landen.
+
+### Kleineres
+- **Boss-Rush**: Die Meldung über einen neuen Charakter lag über den Belohnungen. Sie kommt jetzt nach der Wahl.
+- **Nayru und Din als Reise-NPC**: Nach einem Neustart über das Hauptmenü konnte ihre Animation aus dem falschen Spiel gelesen werden.
+
+## v1.2.3 – Bug Fixes (2026-12-26)
+
+Alle Mitspieler brauchen 1.2.3. Laufende Durchgänge und Seeds bleiben gültig. Ein angefangener Boss-Rush aus 1.2.1 oder 1.2.2 geht weiter, aber mit der neuen Regel bei einer Niederlage.
+
+### Boss-Rush
+- **Game Over ist endgültig**: Wer ohne Trank besiegt wird, macht nicht mehr beim selben Boss weiter. Der Lauf endet, und eine Seite zeigt Kampf, Zeit, geschaffte Bosse und Ausrüstung. Von dort startet ein neuer Boss-Rush ab Kampf 1, ohne Titelbild und Dateiauswahl, oder es geht ins Hauptmenü.
+- **Koop**: Wer besiegt ist, wartet in einer ruhigen Arena. Gewinnen die anderen den Kampf, ist er mit halben Herzen und den zwei Herzen für den Sieg wieder dabei. Sind alle besiegt, endet der Lauf für alle. Mit Koop-Seelenband endet er, sobald die gemeinsame Leiste leer ist. Einen neuen Lauf startet der Host, die anderen sind sofort dabei.
+- **Verbindung weg**: Kämpft niemand mehr, weil die anderen die Verbindung verloren haben, wartet das Spiel 30 Sekunden auf sie.
+- **Speichern und beenden** stellt keine Herzen mehr her: Es geht mit denen weiter, die Link beim Beenden hatte.
+- Das Pausemenü sagt „Boss-Rush aufgeben“ statt „Race aufgeben“, und das beendet den Lauf.
+- Meldungen verdecken den Text bei den Podesten nicht mehr. Rubine und Ringe lassen sich im Boss-Rush nicht mehr verschenken, weil jeder nur haben soll, was er gewählt hat.
+
+### Alle Modi
+- **Koop-Seelenband**: Schaden konnte verloren gehen, wenn das Spiel gerade in diesem Bild ruckelte.
+- **Freischaltbare Charaktere**: Ein besiegter Boss wurde aus demselben Grund manchmal nicht gezählt.
+- **log.txt**: Im Hauptmenü kam ständig dieselbe überflüssige Zeile über den Mods-Ordner dazu.
+- **Englische Texte**: Die Hinweise zum wahren Finale und die Meldungen beim Hinzufügen eines ROMs erschienen immer auf Deutsch.
+
 ## 1.2.2 (2026-12-25)
 
 Verbesserungen am Boss-Rush. Laufende Durchgänge und Seeds bleiben gültig, auch ein angefangener Boss-Rush aus 1.2.1. Mit 1.2.1 lässt sich eine Verbindung aufbauen, am besten nehmen aber alle 1.2.2.
@@ -245,6 +281,42 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+## v1.2.4 – Bug Fixes (2026-12-26)
+
+Everybody who plays together needs 1.2.4. Saves, seeds and runs already begun go on unchanged. There are no new features.
+
+### Crashes and memory
+- **Checklist in the normal game**: while counting the places the game read past the end of its table. That could crash, and the numbers were not quite right.
+- **A new game after the main menu**: whoever left a run with the text of a find still open, or at the Maku Tree, and began another made the game write into memory it had already given back.
+- **Memory is given back**: every trip to the main menu and every new start after a game over kept the memory of the old game.
+
+### Co-op and multiworld
+- **Boss rush with shared hearts**: when a last blow arrived only after the boss had fallen or the podiums stood there, everybody lay there with 0 hearts for good. Nobody dies there any more.
+- **Shared hearts with three players**: after somebody had been in the main menu or without a connection for a moment, his bar no longer followed the host's.
+- **Doors and keys from another run**: what the others opened in the old co-op run while you were in the main menu could end up in your next game.
+
+### Smaller things
+- **Boss rush**: the message about a new character lay over the rewards. It comes after the choice now.
+- **Nayru and Din as travellers**: after a new start by way of the main menu their animation could be read from the wrong game.
+
+## v1.2.3 – Bug Fixes (2026-12-26)
+
+Everybody who plays together needs 1.2.3. Runs and seeds already going stay valid. A boss rush begun with 1.2.1 or 1.2.2 goes on, but with the new rule for a defeat.
+
+### Boss rush
+- **Game over is final**: whoever falls without a potion no longer goes on with the same boss. The run ends, and a page shows the fight, the time, the bosses beaten and the gear. From there a new boss rush begins at fight 1, without the title and the file menu, or you go to the main menu.
+- **Co-op**: whoever has fallen waits in a quiet arena. When the others win the fight he is back with half his hearts and the two hearts for the win. When all have fallen the run is over for everybody. With shared hearts it ends as soon as the common bar is empty. The host begins a new run, and the others are in it at once.
+- **Connection lost**: when nobody fights any more because the others lost the connection, the game waits 30 seconds for them.
+- **Save and quit** no longer gives hearts back: you go on with those Link had when you left.
+- The pause menu says "Give up the boss rush" instead of "Give up the race", and that ends the run.
+- Messages no longer cover the text at the podiums. Rupees and rings cannot be given away in the boss rush any more, as everybody is to have only what he chose.
+
+### All modes
+- **Shared hearts**: damage could get lost when the game stuttered in that very frame.
+- **Characters to unlock**: for the same reason a beaten boss was sometimes not counted.
+- **log.txt**: the main menu kept adding the same needless line about the mods folder.
+- **English texts**: the hints about the true finale and the messages when adding a ROM were always in German.
 
 ## 1.2.2 (2026-12-25)
 

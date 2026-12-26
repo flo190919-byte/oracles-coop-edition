@@ -1,4 +1,5 @@
 #include "game/title.h"
+#include "rt/fibers.h"
 #include "game/game.h"
 #include "hooks/hooks.h"
 #include "hw/render.h"
@@ -35,6 +36,7 @@ bool title_picture(const uint8_t *rom, const uint8_t *cycles, size_t size, uint8
     free(gb->samples);
   }
   free(shown);
+  if (gb) fibers_free(gb);
   free(gb);
   return done;
 }

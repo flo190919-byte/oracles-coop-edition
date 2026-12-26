@@ -19,3 +19,5 @@ bool fiber_in_thread(const GB *gb);
 bool fiber_live(const GB *gb, int n);
 // Drop every thread fiber (reset paths); the kernel is current afterwards.
 void fibers_reset(GB *gb);
+// Gives the stacks back, when the machine itself is about to go. Kernel side only.
+void fibers_free(GB *gb);

@@ -4,6 +4,7 @@
 #include "game/game.h"
 #include "game/loadout.h"
 #include "game/rando.h"
+#include "game/rush.h"
 #include "game/stats.h"
 #include <stdio.h>
 #include <string.h>
@@ -42,13 +43,13 @@ static void add_rupees(GB *gb, int by) {
 // The host's health is the one that counts. Whoever is hurt or healed tells it to all at once, and they do the same; what that leaves apart, by
 // different rounding or because someone sat in a menu, the host puts right: it says how things stand together with how many
 // of each player's changes that has in it, and who has told nothing since takes it over. All get the hearts of whoever has most.
-// E_HEARTS: 1, how much (signed), the hearts with their pieces, 1 for a last blow | 2, health, the hearts, then two bytes for each player.
+// E_HEARTS: 1, how much (signed), the hearts with their pieces, 1 for a last blow, the number of the change (2 bytes) | 2, health, the hearts, then two bytes for each player.
 enum { CHANGE = 1, STANDS = 2, EVERY = 90, LAST_BLOW = 1, FIND_FRAMES = 180 };
 static struct {
   bool known, dead;
   int health, world, owed, kill, most;  // owed: the others' changes that are not applied yet; most: the hearts of whoever has most
-  uint16_t told, heard[NET_PLAYERS + 1], waiting[NET_PLAYERS + 1];              // heard: changes of theirs that are in our health
-  bool stands;
+  uint16_t told, heard[NET_PLAYERS + 1], waiting[NET_PLAYERS + 1];              // the numbers of the last changes: ours, theirs that are in our health, theirs that came
+  bool stands, greet;                   // greet: the host is to hear which number we are at
   int stands_health, since, said, less;         // less: for how long we have had fewer hearts
   uint32_t with;
 } bar;
@@ -60,7 +61,7 @@ void rules_hearts_event(const uint8_t e[NET_EVENT_BYTES], int from) {
   int most = e[3] > MOST_HEALTH + 3 ? 0 : e[3];
   if (e[1] == CHANGE) {
     bar.owed += (int8_t)e[2];
-    bar.waiting[from]++;
+    bar.waiting[from] = (uint16_t)(e[5] | e[6] << 8);
     if (e[4] & LAST_BLOW) bar.kill = 1;
   } else if (e[1] == STANDS && from == 1 && gPlayer > 1) {
     uint16_t in_it = (uint16_t)(e[4 + gPlayer * 2] | e[5 + gPlayer * 2] << 8);
@@ -71,8 +72,8 @@ void rules_hearts_event(const uint8_t e[NET_EVENT_BYTES], int from) {
 }
 
 static void tell_change(GB *gb, int by, bool last) {
-  uint8_t e[NET_EVENT_BYTES] = {E_HEARTS, CHANGE, (uint8_t)(int8_t)(by > 127 ? 127 : by < -127 ? -127 : by), (uint8_t)hearts(gb), last ? LAST_BLOW : 0};
-  if (net_send_event(e)) { bar.told++; bar.stands = false; }
+  uint8_t e[NET_EVENT_BYTES] = {E_HEARTS, CHANGE, (uint8_t)(int8_t)(by > 127 ? 127 : by < -127 ? -127 : by), (uint8_t)hearts(gb), last ? LAST_BLOW : 0, (uint8_t)(bar.told + 1), (uint8_t)((bar.told + 1) >> 8)};
+  if (net_send_event(e)) { bar.told++; bar.stands = bar.greet = false; }
 }
 static void tell_stands(GB *gb) {
   uint8_t e[NET_EVENT_BYTES] = {E_HEARTS, STANDS, W8(wLinkHealth), (uint8_t)hearts(gb)};
@@ -86,6 +87,7 @@ static void one_bar(GB *gb, uint32_t with) {
   int now = W8(wLinkHealth) > MOST_HEALTH ? MOST_HEALTH : W8(wLinkHealth), world = game_seasons != 0;
   bool alive = now && !W8(wLinkDeathTrigger);
   if (with & ~bar.with) bar.since = EVERY;
+  if (gPlayer > 1 && with & ~bar.with & 1u << 1) bar.greet = true;              // he may have begun anew, or we have
   bar.with = with;
   if (!bar.known || bar.world != world || !with) {              // what he brought from the other world is no change
     bar.known = true;
@@ -123,9 +125,11 @@ static void one_bar(GB *gb, uint32_t with) {
     if (bar.kill) want = 0;
     bar.owed = bar.kill = 0;
   }
-  for (int p = 1; p <= NET_PLAYERS; p++) { bar.heard[p] = (uint16_t)(bar.heard[p] + bar.waiting[p]); bar.waiting[p] = 0; }
+  memcpy(bar.heard, bar.waiting, sizeof bar.heard);
+  if (bar.greet) tell_change(gb, 0, false);
   if (gPlayer > 1 && bar.stands) { want = bar.stands_health; bar.stands = false; }
   if (want > max) want = max;
+  if (want < 4 && now >= want && rush_safe()) want = now < 4 ? now : 4;         // a blow from the fight before that comes late
   if (want < 0) want = 0;
   if (want != now) {
     W8(wLinkHealth) = (uint8_t)want;    // the game sees to the rest: the potion, or his end
@@ -244,7 +248,8 @@ const char *rules_message(bool german) {
 
 void rules_frame(GB *gb, uint32_t together, bool can_travel) {
   if (chaos.mirror) chaos.mirror--;
-  if (!threads_parked(gb) || !loadout_file_running(gb)) { bar.known = false; return; }
+  if (!threads_parked(gb)) return;                      // the game is behind with this frame: what happened in it is seen in the next one
+  if (!loadout_file_running(gb)) { bar.known = false; return; }
   if (rule_on(RULE_HERO)) {
     no_loose_hearts(gb);
     if (hero.refund && loadout_can_give(gb)) {

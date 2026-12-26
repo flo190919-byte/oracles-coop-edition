@@ -86,6 +86,14 @@ void race_give_up(void) {
   race.told = false;
 }
 
+// A boss rush is over: nobody who plays it comes through.
+void race_lost(void) {
+  if (!race_locked()) return;
+  for (int p = 1; p <= rando_run()->players; p++) over(p, RACE_GAVE_UP, race.ms);
+  race.news = 0;
+  race.told = false;
+}
+
 // Ganon lies there: his health is gone and the last state of his begins. The credits, should that have been missed.
 bool race_frame(GB *gb) {
   enum { GANON = 0x04, FALLEN = 0x0e, CREDITS = 0x0a, ENEMY = 0x80 };
@@ -159,6 +167,7 @@ const char *race_message(bool de) {
   race.news &= ~(1 << p);
   char t[16];
   race_text(race.by[p].ms, t);
+  if (race.by[p].end == RACE_GAVE_UP && rando_run()->mode == RANDO_RUSH) return NULL;            // it has a page for that
   if (race.by[p].end == RACE_GAVE_UP) { snprintf(line, sizeof line, de ? "%s gibt das Rennen auf" : "%s gives up the race", coop_name(p, de)); return line; }
   if ((rando_run()->mode == RANDO_SHARED || rando_run()->mode == RANDO_RUSH) && rando_run()->players > 1) { race.news = 0; snprintf(line, sizeof line, de ? "Gemeinsam im Ziel: %s" : "Through together: %s", t); return line; }
   RaceResult r[NET_PLAYERS];

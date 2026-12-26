@@ -14,4 +14,4 @@ void finale_won_now(bool seasons);      // the other players' news
 // all over the world, and what the randomizer put there.
 bool finale_frame(struct GB *gb);
 // A line for the player, or NULL.
-const char *finale_message(void);
+const char *finale_message(bool german);

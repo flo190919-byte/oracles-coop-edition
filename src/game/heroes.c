@@ -277,7 +277,8 @@ void heroes_won(bool seasons) { unlock(HERO_SHADOW); unlock(seasons ? HERO_ONOX 
 void heroes_watch(GB *gb) {
   static uint8_t before[16];            // a boss' health in each enemy's place
   static uint16_t room;
-  if (!threads_parked(gb) || !loadout_file_running(gb) || mem_rd(gb, wThreadStateBuffer + 14) != 2) { memset(before, 0, sizeof before); return; }
+  if (!threads_parked(gb)) return;      // the game is behind with this frame
+  if (!loadout_file_running(gb) || mem_rd(gb, wThreadStateBuffer + 14) != 2) { memset(before, 0, sizeof before); return; }
   uint16_t here = (uint16_t)(W8(wActiveGroup) << 8 | W8(wActiveRoom));
   if (here != room) memset(before, 0, sizeof before);
   room = here;

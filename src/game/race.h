@@ -24,6 +24,7 @@ void race_pause(void);                  // the game was left: the time until the
 // After each frame of the active game. True once, when the last boss falls.
 bool race_frame(struct GB *gb);
 void race_give_up(void);
+void race_lost(void);                   // of the boss rush: for all
 uint64_t race_ms(void);
 RaceEnd race_state(void);
 void race_text(uint64_t ms, char out[16]);              // "01:23:45.6"

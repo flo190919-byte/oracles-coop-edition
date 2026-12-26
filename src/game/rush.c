@@ -1,4 +1,5 @@
 #include "game/rush.h"
+#include "game/race.h"
 #include "game/coop_world.h"
 #include "game/cross_items.h"
 #include "game/finale.h"
@@ -36,6 +37,7 @@ static const Fight plain[RUSH_FIGHTS] = {
 #define fights (rush.old ? plain : acts)
 #define VERAN (rush.old ? 8 : 16)
 enum { ONOX = 17, LAST = 18, WON_FRAMES = 200, LOST_FRAMES = 150, HEARTS = 14, BEATEN = 0x80, ENEMY = 0x80, PATIENCE = 420, START_HEARTS = 5, MOST_HEARTS = 16, REST = 8 };
+enum { STANDS, FALLEN, OVER, DEATH_FRAMES = 240, GONE_FRAMES = 1800, DOWN_AT = 6 };               // GONE_FRAMES: how long the fallen wait for those who lost the connection
 
 typedef struct {
   uint8_t hearts, health, sword, bombs, worn, box[RING_BOX];
@@ -52,14 +54,16 @@ static struct {
   bool news;
   Gear gear;
   uint8_t mine;                 // containers among the rewards taken by us
-  struct { bool known; uint8_t at, taken, hearts; } peer[NET_PLAYERS + 1];
+  struct { bool known; uint8_t at, taken, hearts, down; } peer[NET_PLAYERS + 1];
   int taken;                    // rewards: as many as bosses, or it is time to choose
-  int begun;                    // the fight he has stood in, plus one
-  int begun_with;               // health at the beginning of this fight
   bool fitted, world, lent;     // fitted: this world's Link has what the run says; lent: something of it only for now
   int empty;                    // for how long he has had no bombs or seeds
   int nowhere;                  // for how long no place was found there
   bool unsaved;
+  int down, down_for;           // STANDS, FALLEN: out until the others have won this fight, OVER: the run is lost; and for how many frames
+  int gone;                     // for how long nobody was there who could still win it
+  bool through;                 // the others beat the last one while he lay there; told once
+  bool met;                     // others have been here since the program began
   bool calm;                    // he was taken to where the podiums are to be
   bool fell_here;               // the last boss fell in our game, in the room Link is in
   struct { bool known, up; uint8_t group, room, at[3]; uint8_t offer[3], under[3]; int wait, round; bool others; char got[2][48]; } spot;     // the podiums: the place, and what lies on them; others: we wait for the other players; got: what he took
@@ -83,9 +87,10 @@ static void write_down(void) {
   const Gear *g = &rush.gear;
   fprintf(f, "%d\n", rush.at);
   if (!rush.old) {
-    fprintf(f, "%d %d %d\n%d %d %d %d %d %d %d %d %d %d %d %d %llu\n%d %d %d %d %d\n", rush.taken, rush.begun_with, rush.mine, g->hearts, g->health, g->sword, g->bombs, g->launcher, g->cape, g->boomerang, g->cane, g->blue, g->red, g->potion, g->worn, (unsigned long long)g->rings,
+    fprintf(f, "%d %d %d\n%d %d %d %d %d %d %d %d %d %d %d %d %llu\n%d %d %d %d %d\n", rush.taken, 0, rush.mine, g->hearts, g->health, g->sword, g->bombs, g->launcher, g->cape, g->boomerang, g->cane, g->blue, g->red, g->potion, g->worn, (unsigned long long)g->rings,
             g->box[0], g->box[1], g->box[2], g->box[3], g->box[4]);
     for (int p = 1; p <= NET_PLAYERS; p++) fprintf(f, "%d\n", rush.peer[p].hearts);
+    fprintf(f, "%d\n", rush.down);
   }
   fclose(f);
 }
@@ -97,24 +102,24 @@ void rush_load(const char *dir) {
   rush.on = true;
   rush.old = !(rando_run()->options & RANDO_CROSS);
   rush.gear = (Gear){.hearts = START_HEARTS, .health = START_HEARTS * 4, .sword = 1, .worn = RING_NONE, .box = {RING_NONE, RING_NONE, RING_NONE, RING_NONE, RING_NONE}};
-  rush.begun_with = rush.gear.health;
   snprintf(rush.path, sizeof rush.path, "%srush.txt", dir);
   FILE *f = fopen(rush.path, "r");
   if (!f) return;
   if (fscanf(f, "%d", &rush.at) != 1 || rush.at < 0 || rush.at > RUSH_FIGHTS) rush.at = 0;
   int v[12], t, b, m, box[RING_BOX];
   unsigned long long rings;
-  bool ok = !rush.old && fscanf(f, "%d %d %d", &t, &b, &m) == 3;
+  bool ok = !rush.old && fscanf(f, "%d %d %d", &t, &b, &m) == 3;            // b: what a try had begun with, up to 1.2.2
   for (int i = 0; i < 12 && ok; i++) ok = fscanf(f, "%d", &v[i]) == 1 && v[i] >= 0 && v[i] < 256;
   ok = ok && fscanf(f, "%llu", &rings) == 1;
   for (int i = 0; i < RING_BOX && ok; i++) ok = fscanf(f, "%d", &box[i]) == 1;
   if (ok && v[0] >= START_HEARTS && v[0] <= MOST_HEARTS && v[2] >= 1 && v[2] <= 3 && v[3] <= 2) {
     rush.gear = (Gear){.hearts = (uint8_t)v[0], .health = (uint8_t)v[1], .sword = (uint8_t)v[2], .bombs = (uint8_t)v[3], .launcher = v[4], .cape = v[5], .boomerang = v[6], .cane = v[7], .blue = v[8], .red = v[9], .potion = v[10], .worn = (uint8_t)v[11], .rings = rings};
     for (int i = 0; i < RING_BOX; i++) rush.gear.box[i] = (uint8_t)box[i];
-    rush.begun_with = b;
     rush.mine = (uint8_t)m;
     rush.taken = t < 0 ? 0 : t > rush.at ? rush.at : t;
-    for (int p = 1; p <= NET_PLAYERS && fscanf(f, "%d", &t) == 1; p++) rush.peer[p].hearts = (uint8_t)t;
+    int p = 1;
+    while (p <= NET_PLAYERS && fscanf(f, "%d", &t) == 1) rush.peer[p++].hearts = (uint8_t)t;
+    if (p > NET_PLAYERS && fscanf(f, "%d", &t) == 1 && t >= STANDS && t <= OVER) rush.down = t;           // since 1.2.3
   } else if (!rush.old) rush.at = 0;    // not whole: from the first
   fclose(f);
 }
@@ -556,12 +561,15 @@ static void beaten(GB *gb, int to, bool here) {
   store();
 }
 
+static bool still_stands(int p) { return rush.with >> p & 1 && gRemote[p].now.in_game && !(rush.peer[p].known && (rush.peer[p].down == OVER || (rush.peer[p].down && rush.peer[p].at == rush.at))); }
 static bool chooses(int p) { return rush.with >> p & 1 && gRemote[p].now.in_game && rush.peer[p].known && rush.peer[p].taken < rush.at; }         // also when his boss is still falling
 static bool others_choose(void) {
   for (int p = 1; p <= NET_PLAYERS; p++) if (chooses(p)) return true;
   return false;
 }
-static bool at_podiums(void) { return rush.on && !rush.old && rush.at < RUSH_FIGHTS && (rush.taken < rush.at || (rush.spot.known && (rush.spot.wait > 0 || rush.spot.others || others_choose()))); }
+static bool at_podiums(void) { return rush.on && !rush.old && !rush.down && rush.at < RUSH_FIGHTS && (rush.taken < rush.at || (rush.spot.known && (rush.spot.wait > 0 || rush.spot.others || others_choose()))); }
+
+bool rush_safe(void) { return rush_on() && !rush.down && (rush.won || at_podiums()); }
 
 static bool in_scene(GB *gb) { return !loadout_can_give(gb); }
 static void warp_to(GB *gb, uint8_t group, uint8_t room, uint8_t place) {
@@ -737,6 +745,16 @@ bool rush_podiums(GB *gb, PodiumLook out[3]) {
 }
 bool rush_board(bool de, RushBoard *b) {
   memset(b, 0, sizeof *b);
+  if (rush_on() && rush.down == FALLEN && rush.calm) {
+    snprintf(b->title, sizeof b->title, "%s", de ? "Besiegt" : "Fallen");
+    snprintf(b->name, sizeof b->name, de ? "Besiegt in Kampf %d von %d" : "Fallen in fight %d of %d", rush.at + 1, RUSH_FIGHTS);
+    for (int p = 1, n = 0; p <= NET_PLAYERS; p++) if (still_stands(p)) {
+      size_t at = strlen(b->line);
+      snprintf(b->line + at, sizeof b->line - at, "%s%s", n++ ? ", " : de ? "Du kommst zurück, wenn der Boss fällt. Es kämpft noch: " : "You come back when the boss falls. Still fighting: ", coop_name(p, de));
+    }
+    if (!b->line[0]) snprintf(b->line, sizeof b->line, "%s", de ? "Niemand kämpft mehr. Warte auf die Verbindung zu den anderen." : "Nobody fights any more. Waiting for the others to connect.");
+    return true;
+  }
   if (!rush_on() || !at_podiums() || !rush.spot.known || !rush.spot.up) return false;
   const char *name, *about;
   if (rush.taken < rush.at && rush.spot.wait <= 0) {
@@ -770,12 +788,91 @@ void rush_build(bool de, char *out, size_t size) {
   if (r && n < size) snprintf(out + n, size - n, r == 1 ? ", %d Ring" : de ? ", %d Ringe" : ", %d rings", r);
 }
 
+// --- the end of a run --------------------------------------------------------------------------------
+
+static void lost(void) {
+  rush.down = OVER;
+  store();
+  race_lost();
+  fprintf(stderr, "rush: game over in fight %d of %d\n", rush.at + 1, RUSH_FIGHTS);
+}
+// Link has died, and no potion got him up: alone, or with one bar of life for all, that is the end of the run.
+static void falls(GB *gb) {
+  if (rush_safe()) {                    // the boss fell first
+    W8(wGameOverScreenTrigger) = W8(wLinkDeathTrigger) = 0;
+    let_go(gb);                         // or he would lie there for good
+    W8(wLinkHealth) = rush.gear.health = 4;
+    rules_health_set(gb);
+    W8(wStatusBarNeedsRefresh) = 0xff;
+    return;
+  }
+  rush.down_for = 0;
+  rush.there = false;
+  rush.near = -1;
+  if (!rush.met || shared_bar()) { lost(); return; }
+  rush.down = FALLEN;
+  rush.gear.health = (uint8_t)(hearts() * 2);           // with that he comes back, should the others win
+  store();
+  fprintf(stderr, "rush: fallen in fight %d\n", rush.at + 1);
+}
+static void lies(GB *gb) {
+  bool dead = W8(wLinkDeathTrigger);
+  rush.down_for++;
+  if (rush.down == FALLEN) {
+    if (rush.ahead > rush.at && !(dead && rush.down_for < DEATH_FRAMES && !W8(wGameOverScreenTrigger))) {              // they did it: he is one of them again
+      W8(wGameOverScreenTrigger) = W8(wLinkDeathTrigger) = 0;
+      if (dead) { W8(wLinkHealth) = 4; let_go(gb); }
+      rush.down = STANDS;
+      rush.waited = PATIENCE;
+      if (rush.ahead == RUSH_FIGHTS) { rush.through = true; go_on(RUSH_FIGHTS); } else beaten(gb, rush.ahead, false);
+      if (rush.fitted) set_health(gb, rush.gear.health);
+      return;
+    }
+    bool one = false, all = rush.with != 0;
+    for (int p = 1; p <= NET_PLAYERS; p++) { one |= still_stands(p); all &= !(rush.with >> p & 1) || (rush.peer[p].known && rush.peer[p].down && !still_stands(p)); }
+    rush.gone = one ? 0 : rush.gone + 1;
+    if (all || rush.gone > GONE_FRAMES) { lost(); return; }
+  }
+  bool scene = dead && rush.down_for < DEATH_FRAMES && !W8(wGameOverScreenTrigger);
+  if (rush.down == OVER || scene || (!dead && (rush.calm || in_scene(gb)))) return;            // when it is over a page comes (rush_lost)
+  // the others are still at it: he waits in a quiet place
+  uint8_t room = game_seasons ? CALM_SEASONS : CALM_AGES;
+  W8(wGameOverScreenTrigger) = W8(wLinkDeathTrigger) = 0;
+  *flags_of(gb, &(Fight){.group = 4, .room = room}) |= BEATEN;
+  W8(wLinkHealth) = 4;
+  rules_health_set(gb);
+  W8(wStatusBarNeedsRefresh) = 0xff;
+  warp_to(gb, 4, room, CALM_PLACE);
+  rush.calm = true;
+}
+bool rush_lost(GB *gb) { return rush_on() && rush.down == OVER && threads_parked(gb) && (!W8(wLinkDeathTrigger) || W8(wGameOverScreenTrigger) || rush.down_for >= DEATH_FRAMES); }
+bool rush_through(void) { bool t = rush.through; rush.through = false; return t; }
+bool rush_lasts(void) { return rush_chooses() && !rush.down && rush.at < RUSH_FIGHTS; }
+void rush_give_up(GB *gb) {
+  if (!rush_lasts()) return;
+  rush.won = 0;
+  falls(gb);
+}
+bool rush_lost_in(const char *dir) {
+  char path[1300], line[80], last[80] = "";
+  snprintf(path, sizeof path, "%srush.txt", dir);
+  FILE *f = fopen(path, "r");
+  int n = 0;
+  if (!f) return false;
+  while (fgets(line, sizeof line, f)) { n++; memcpy(last, line, sizeof last); }
+  fclose(f);
+  return n == 5 + NET_PLAYERS && atoi(last) == OVER;
+}
+void rush_pause(void) { if (rush_on() && !rush.old) { store(); write_down(); } }
+
 static void step(GB *gb) {
   if (!rush_on() || rush.at >= RUSH_FIGHTS || !threads_parked(gb) || !loadout_file_running(gb)) return;
   const Fight *f = &fights[rush.at];
   if (!rush.old) {
     no_containers(gb);
     if (rush.at < VERAN || at_podiums()) no_way_down(gb);
+    if (W8(wLinkDeathTrigger) && !rush.down) falls(gb);
+    if (rush.down) { lies(gb); return; }
     look_after(gb);
     if (rush.ahead > rush.at) { if (rush.ahead == RUSH_FIGHTS) go_on(rush.ahead); else beaten(gb, rush.ahead, false); if (rush.at >= RUSH_FIGHTS) return; }
     if (at_podiums()) { podiums(gb); return; }
@@ -816,11 +913,8 @@ static void step(GB *gb) {
   if (rush.at == LAST) { W8(wIsLinkedGame) = 1; W8(wFileIsLinkedGame) |= 1; }
   if (rush.old) outfit(gb);
   else {
-    bool again = rush.begun == rush.at + 1;     // he fell: with as much as he began with, but at least half
-    int half = hearts() * 2;
-    if (!again) { rush.begun = rush.at + 1; rush.begun_with = rush.gear.health; }
     fit_out(gb, f->needs);
-    set_health(gb, again ? rush.begun_with > half ? rush.begun_with : half : rush.gear.health);
+    set_health(gb, rush.gear.health);
     store();
   }
   to_the_fight(gb, f);
@@ -836,13 +930,14 @@ void rush_net(uint32_t with) {
   if (!rush_on()) return;
   if (with & ~rush.with) rush.told = -1;
   rush.with = with;
-  int now = rush.at | rush.taken << 8 | rush.mine << 16;
+  rush.met |= with != 0;
+  int now = rush.at | rush.taken << 8 | rush.mine << 16 | rush.down << 24;
   if (!with || rush.told == now) return;
   uint8_t e[NET_EVENT_BYTES] = {E_RUSH};
   for (int i = 0; i < 4; i++) e[1 + i] = (uint8_t)(rando_id() >> i * 8);
   e[5] = (uint8_t)rush.at;
   e[6] = (uint8_t)rush.taken;
-  e[7] = rush.mine;
+  e[7] = (uint8_t)(rush.mine | rush.down << DOWN_AT);
   if (net_send_event(e)) rush.told = now;
 }
 void rush_event(const uint8_t e[NET_EVENT_BYTES], int from) {
@@ -852,7 +947,10 @@ void rush_event(const uint8_t e[NET_EVENT_BYTES], int from) {
   rush.peer[from].known = true;
   rush.peer[from].at = e[5];
   rush.peer[from].taken = e[6];
-  if (e[7] <= MOST_HEARTS && e[7] != rush.peer[from].hearts) { rush.peer[from].hearts = e[7]; store(); }
+  int has = e[7] & ((1 << DOWN_AT) - 1);
+  rush.peer[from].down = e[7] >> DOWN_AT;
+  if (has <= MOST_HEARTS && has != rush.peer[from].hearts) { rush.peer[from].hearts = (uint8_t)has; store(); }
+  if (rush.peer[from].down == OVER && e[5] == rush.at && !rush.down && rule_on(RULE_HEARTS)) { rush.down_for = 0; lost(); }            // the bar of all
   if (e[5] > rush.at) rush.ahead = e[5];        // rush_frame, which has the game, goes after them
 }
 

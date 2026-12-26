@@ -6,11 +6,11 @@
 
 enum { CUTSCENE_BLACK_TOWER_ESCAPE = 9, CUTSCENE_DIN_CRYSTAL_DESCENDING = 9 };          // what follows the last blow
 enum { BLACK_TOWER = 0x0f, BLACK_TOWER_TOP = 0xe7, VERANS_FIRST = 0xd0, VERANS_ROOM = 0xd4, ONOX_CASTLE = 9 };
-static struct { char path[1300]; uint8_t won; const char *news; } fin;
+static struct { char path[1300]; uint8_t won; const char *news[2]; } fin;          // news: in English and in German
 
 void finale_load(const char *path) {
   fin.won = 0;
-  fin.news = NULL;
+  fin.news[0] = fin.news[1] = NULL;
   snprintf(fin.path, sizeof fin.path, "%s", path);
   FILE *f = fopen(path, "r");
   char word[16];
@@ -32,7 +32,10 @@ static bool note(bool seasons) {
 }
 void finale_won_now(bool seasons) {
   if (!note(seasons)) return;
-  if (!finale_won(!seasons)) fin.news = seasons ? "Onox ist besiegt: In Ages wartet nach Veran jetzt das wahre Finale" : "Veran ist besiegt: In Seasons wartet nach Onox jetzt das wahre Finale";
+  if (!finale_won(!seasons)) {
+    fin.news[0] = seasons ? "Onox is beaten: in Ages the true finale now follows Veran" : "Veran is beaten: in Seasons the true finale now follows Onox";
+    fin.news[1] = seasons ? "Onox ist besiegt: In Ages wartet nach Veran jetzt das wahre Finale" : "Veran ist besiegt: In Seasons wartet nach Onox jetzt das wahre Finale";
+  }
   fprintf(stderr, "finale: %s beaten\n", seasons ? "Onox" : "Veran");
 }
 
@@ -56,14 +59,15 @@ bool finale_frame(GB *gb) {
       (here ? W8(wDungeonIndex) == ONOX_CASTLE : last_rooms_of_ages(gb)) && scene == 1) {
     W8(wIsLinkedGame) = 1;
     W8(wFileIsLinkedGame) |= 1;
-    fin.news = here ? "Veran ist schon besiegt: Nach Onox folgt das wahre Finale" : "Onox ist schon besiegt: Nach Veran folgt das wahre Finale";
+    fin.news[0] = here ? "Veran is beaten already: the true finale follows Onox" : "Onox is beaten already: the true finale follows Veran";
+    fin.news[1] = here ? "Veran ist schon besiegt: Nach Onox folgt das wahre Finale" : "Onox ist schon besiegt: Nach Veran folgt das wahre Finale";
     fprintf(stderr, "finale: this is a linked game now\n");
   }
   return news;
 }
 
-const char *finale_message(void) {
-  const char *s = fin.news;
-  fin.news = NULL;
+const char *finale_message(bool german) {
+  const char *s = fin.news[german];
+  fin.news[0] = fin.news[1] = NULL;
   return s;
 }

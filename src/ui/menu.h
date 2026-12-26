@@ -11,6 +11,7 @@ typedef struct {
   bool can_save;                // false when no frame with parked threads was reached
   bool can_load;                // some slot holds a state
   bool race;                    // a race is on: no states and no cheats, and the way home gives it up
+  bool rush;                    // it is a boss rush, which that ends
   const char *lines[5];         // about the race, under the title
 } PauseMenu;
 

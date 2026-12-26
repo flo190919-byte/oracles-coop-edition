@@ -1904,7 +1904,7 @@ void rando_rooms(bool seasons, const uint8_t *flags, int *found, int *all) {
   bool seen[0x400] = {0};
   *found = *all = 0;
   for (int i = 0; i < (seasons ? SEASONS_N : AGES_N); i++) {
-    const Check *c = check(seasons, i);
+    const Check *c = seasons ? &seasons_checks[i] : &ages_checks[i];            // all there are, whatever is mixed
     if (!(c->options & (CHESTS | DUNGEONS | BOSSES)) || c->flags & REPEATS) continue;
     int at = page[seasons][c->group & 7] << 8 | c->room;
     if (seen[at]) continue;
@@ -1918,4 +1918,12 @@ int rando_small_keys(bool seasons, int dungeon) {
   int n = 0;
   for (int i = 0; i < checks_n(seasons); i++) n += check(seasons, i)->id == T_SMALL_KEY && check(seasons, i)->dungeon == dungeon;
   return n;
+}
+
+// The machines of both worlds are gone, and with them the texts we had put into them.
+void rando_forget(void) {
+  box.gb = maku.gb = owls.gb = R.gb = NULL;
+  offers.rom = NULL;
+  offers.n = 0;
+  memset(&trip, 0, sizeof trip);
 }

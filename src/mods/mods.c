@@ -966,6 +966,7 @@ const char *mods_active_id(void) { return active_mod ? active_mod->id : ""; }
 // listed disabled because its own payload failed) is mods_init's call, together with
 // run_main_lua below.
 static bool load_one(const char *dir, const char *name, Mod *m) {
+  if (!strcmp(name, "LIESMICH-README.txt")) return false; // the note the hub puts there itself
   if (!mods_id_valid(name)) {
     fprintf(stderr, "mods: '%s' is not a valid mod id (lowercase letters, digits, hyphen only), skipping\n", name);
     return false;

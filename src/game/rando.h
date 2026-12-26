@@ -66,6 +66,7 @@ typedef struct {
 // when no solvable table comes out (does not happen) or the run makes no sense.
 bool rando_start(const RandoRun *run, const char *dir);
 void rando_stop(void);
+void rando_forget(void);                // both machines were freed
 bool rando_on(void);
 const RandoRun *rando_run(void);        // mode RANDO_OFF when off
 bool rando_same(const RandoRun *a, const RandoRun *b);

@@ -3,6 +3,7 @@
 #include "game/features.h"
 #include "game/game.h"
 #include "game/loadout.h"
+#include "game/rando.h"
 #include "game/stats.h"
 #include <stdio.h>
 #include <string.h>
@@ -24,8 +25,9 @@ enum {
 //   FLAGS    dungeon key n, n times page room bits          key: a small key was used up for it
 //   TILE     group room position old new
 //   SWITCHES dungeon, then changed bits and their new values for the three states
+// and in the last two bytes the run it is about (rando_id, 0: none), so that what comes late does not get into another game.
 enum { E_FOUND = 1, E_FLAGS, E_TILE, E_SWITCHES };
-enum { FLAG_ENTRIES = 5, WAITING = 1024, PASSING = 256, GIVEN = 8, GIVEN_FOR = 3, FRESH_FOR = 180, SETTLED = 60 };
+enum { RUN = NET_EVENT_BYTES - 2, FLAG_ENTRIES = 4, WAITING = 1024, PASSING = 256, GIVEN = 8, GIVEN_FOR = 3, FRESH_FOR = 180, SETTLED = 60 };
 
 static struct {
   bool known;                   // the rest is what the last frame looked like
@@ -106,7 +108,10 @@ static void begin_event(uint8_t e[NET_EVENT_BYTES], int type) {
   memset(e, 0, NET_EVENT_BYTES);
   e[0] = (uint8_t)type;
   e[1] = game_seasons ? 1 : 0;
+  e[RUN] = (uint8_t)rando_id();
+  e[RUN + 1] = (uint8_t)(rando_id() >> 8);
 }
+static bool of_this_run(const uint8_t *e) { return (e[RUN] | e[RUN + 1] << 8) == (uint16_t)rando_id(); }
 
 static void send_found(GB *gb, uint8_t id, uint8_t param, bool once) {
   uint8_t e[NET_EVENT_BYTES];
@@ -412,6 +417,7 @@ static void apply_waiting(GB *gb, const PlayerState *local) {
   int w = game_seasons ? 1 : 0, done = 0;
   while (done < waiting.n[w] && !message[0]) {                  // one announcement at a time
     const uint8_t *e = waiting.e[w][done++];
+    if (!of_this_run(e)) continue;
     switch (e[0]) {
     case E_FOUND: apply_found(gb, e); break;
     case E_FLAGS: apply_flags(gb, e); break;
@@ -454,7 +460,7 @@ void coop_world_event(const uint8_t e[NET_EVENT_BYTES], int from) {
     if (w != (game_seasons ? 1 : 0)) return;
     for (int i = n - 1; i >= 0; i--) {
       uint8_t *old = waiting.e[w][i];
-      if (old[0] != e[0] || memcmp(old + 2, e + 2, e[0] == E_TILE ? 3 : 1)) continue;
+      if (old[0] != e[0] || memcmp(old + RUN, e + RUN, 2) || memcmp(old + 2, e + 2, e[0] == E_TILE ? 3 : 1)) continue;
       if (e[0] == E_TILE) { if (old[6] != e[5]) break; old[6] = e[6]; }
       else for (int k = 0; k < 3; k++) { old[6 + k] = (uint8_t)((old[6 + k] & ~e[3 + k]) | (e[6 + k] & e[3 + k])); old[3 + k] |= e[3 + k]; }
       return;
