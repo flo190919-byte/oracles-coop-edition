@@ -131,7 +131,7 @@ typedef struct {
 int gui_multiplayer(MultiplayerMenu *m, const GuiFrame *f);
 
 void gui_race_clock(const char *time, const char *hash, bool done, const GuiTheme *t, const GuiFrame *f);
-void gui_reward(const char *title, const char *name, const char *line, const char *hint, const GuiTheme *t, const GuiFrame *f);         // before the podiums of the boss rush
+void gui_reward(const char *title, const char *name, const char *line, const char *hint, const char *status, const GuiTheme *t, const GuiFrame *f);         // before the podiums of the boss rush
 // The boss rush was lost: what there is to tell of it, and what to do now. again: it can be begun anew here. Returns what was tapped.
 enum { LOST_AGAIN, LOST_HUB, LOST_ACTIONS };
 int gui_lost(int *sel, bool again, const char *why_not, const char *const lines[], int n, const GuiTheme *t, const GuiFrame *f);

@@ -1,6 +1,6 @@
 #pragma once
 // The boss rush: a run (RANDO_RUSH) in which nothing is mixed and nobody walks anywhere. Link begins with little and stands before one boss of the two
-// games after the other, in four acts from the first dungeon's to Ganon. After each he chooses one of three things that stand on podiums, everybody for himself.
+// games after the other, in four acts from the first dungeon's to Ganon. After each he chooses one of three things that stand on podiums: with others everybody has three of his own.
 // What a boss cannot be beaten without is lent for the fight. Runs begun with 1.2.0 (without RANDO_CROSS) go on as they were.
 // Its clock is that of a race (race.h).
 #include "game/coop.h"
@@ -36,6 +36,6 @@ uint8_t rush_joy(uint8_t joy);          // before a podium A takes what is on it
 // picture: pictures.h, of that game, by the treasure object or (in_hand) as the bag shows it; or a ring (else -1); or a tunic: 1 blue, 2 red
 typedef struct { int y, x, picture, level, ring, tunic; bool seasons, in_hand, near; } PodiumLook;
 bool rush_podiums(struct GB *gb, PodiumLook out[3]);
-typedef struct { char title[48], name[48], line[120], hint[24]; } RushBoard;
+typedef struct { char title[48], name[48], line[120], hint[24], status[64]; } RushBoard;             // status: with others, who has chosen
 bool rush_board(bool german, RushBoard *out);   // what is to be read meanwhile
 void rush_build(bool german, char *out, size_t size);           // what he has got together

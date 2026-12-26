@@ -7,6 +7,14 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.2.6 (2026-12-26)
+
+Eine Verbesserung für den Boss-Rush zu zweit und zu dritt. Spielstände, Seeds und angefangene Durchgänge bleiben gültig. Mit 1.2.4 kann man sich noch verbinden, am besten haben aber alle 1.2.6. Die Nummer 1.2.5 gab es nicht.
+
+- **Eigene Belohnungen für jeden**: Im Koop-Boss-Rush würfelt das Spiel die drei Podeste jetzt für jeden Spieler einzeln. Bisher sahen Spieler mit gleicher Ausrüstung dieselben drei Dinge.
+- **Klarer Stand der Wahl**: Vor den Podesten steht „Wähle deine Belohnung (1/3 fertig)“, danach „Warte auf Mitspieler ...“ mit den Namen derer, die noch wählen. Der nächste Kampf beginnt wie bisher, wenn alle Verbundenen gewählt haben.
+- Der Boss-Rush allein und alle anderen Modi sind unverändert.
+
 ### v1.2.4 – Bug Fixes (2026-12-26)
 
 Alle Mitspieler brauchen 1.2.4. Spielstände, Seeds und angefangene Durchgänge laufen unverändert weiter. Neue Funktionen gibt es keine.
@@ -283,6 +291,14 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.2.6 (2026-12-26)
+
+An improvement to the boss rush for two and three players. Saves, seeds and runs already begun stay valid. You can still connect with 1.2.4, but it is best if everybody has 1.2.6. There was no 1.2.5.
+
+- **Rewards of your own**: in the co-op boss rush the three podiums are now drawn for each player separately. Before, players with the same gear saw the same three things.
+- **A clear state of the choice**: at the podiums it says "Choose your reward (1/3 ready)", and afterwards "Waiting for the others ..." with the names of those still choosing. As before, the next fight begins when all who are connected have chosen.
+- The boss rush alone and all other modes are unchanged.
 
 ### v1.2.4 – Bug Fixes (2026-12-26)
 

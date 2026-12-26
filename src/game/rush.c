@@ -327,7 +327,8 @@ enum { RINGS_HERE = sizeof rings / sizeof *rings };
 static bool has_ring(int i) { return rush.gear.rings >> rings[i].ring & 1; }
 
 static uint32_t mixed(uint32_t v) { v ^= v >> 16; v *= 0x7feb352du; v ^= v >> 15; v *= 0x846ca68bu; return v ^ v >> 16; }
-// One of up to ten with their weights; the same for all who have the same run and the same things.
+// One of up to ten with their weights. The run and the fight say which, and with others in it also whose podiums they are: each is as far on from
+// the one before him as there are players, so that two who have the same things don't find the same. Alone nothing is added.
 typedef struct { uint8_t what[24], weight[24]; int n; } Bag;
 static void in(Bag *b, int what, int weight) { if (b->n < 24) { b->what[b->n] = (uint8_t)what; b->weight[b->n++] = (uint8_t)weight; } }
 static uint8_t draw(const Bag *b, int round, int side) {
@@ -335,6 +336,8 @@ static uint8_t draw(const Bag *b, int round, int side) {
   for (int i = 0; i < b->n; i++) all += b->weight[i];
   if (!all) return NOTHING;
   int at = (int)(mixed(rando_id() * 31u + (uint32_t)round * 7919u + (uint32_t)side * 104729u + 77u) % (uint32_t)all), i = 0;
+  const RandoRun *run = rando_run();
+  at = (at + all * (run->player - 1) / run->players) % all;
   while (at >= b->weight[i]) at -= b->weight[i++];
   return b->what[i];
 }
@@ -743,6 +746,14 @@ bool rush_podiums(GB *gb, PodiumLook out[3]) {
   }
   return true;
 }
+// With others: how many have chosen, of those who are here.
+static void who_is_ready(bool de, RushBoard *b, bool chosen) {
+  int all = 1, ready = chosen;
+  for (int p = 1; p <= NET_PLAYERS; p++) if (rush.with >> p & 1 && gRemote[p].now.in_game) { all++; ready += !chooses(p); }
+  if (all < 2) return;
+  const char *what = !chosen ? de ? "Wähle deine Belohnung" : "Choose your reward" : ready < all ? de ? "Warte auf Mitspieler ..." : "Waiting for the others ..." : de ? "Alle haben gewählt" : "Everybody has chosen";
+  snprintf(b->status, sizeof b->status, de ? "%s (%d/%d fertig)" : "%s (%d/%d ready)", what, ready, all);
+}
 bool rush_board(bool de, RushBoard *b) {
   memset(b, 0, sizeof *b);
   if (rush_on() && rush.down == FALLEN && rush.calm) {
@@ -759,6 +770,8 @@ bool rush_board(bool de, RushBoard *b) {
   const char *name, *about;
   if (rush.taken < rush.at && rush.spot.wait <= 0) {
     snprintf(b->title, sizeof b->title, de ? "Belohnung %d von %d" : "Reward %d of %d", rush.taken + 1, RUSH_FIGHTS - 1);
+    who_is_ready(de, b, false);
+    if (rush.near < 0 && b->status[0]) { snprintf(b->line, sizeof b->line, "%s", de ? "Diese drei sind nur für dich. Geh vor eins, um mehr zu lesen." : "These three are yours alone. Walk up to one to read more."); return true; }
     if (rush.near < 0) { snprintf(b->line, sizeof b->line, "%s", de ? "Wähle eins von dreien. Geh davor, um mehr zu lesen." : "Choose one of the three. Walk up to one to read more."); return true; }
     reward_text(rush.spot.offer[rush.near], de, &name, &about);
     snprintf(b->name, sizeof b->name, "%s", name);
@@ -768,6 +781,7 @@ bool rush_board(bool de, RushBoard *b) {
   }
   snprintf(b->title, sizeof b->title, "%s", de ? "Gewählt" : "Chosen");
   snprintf(b->name, sizeof b->name, "%s", rush.spot.got[de]);
+  who_is_ready(de, b, true);
   if (!others_choose()) {
     snprintf(b->line, sizeof b->line, de ? "Gleich geht es weiter. Boss %d von %d: %s" : "On we go. Boss %d of %d: %s", rush.at + 1, RUSH_FIGHTS, fights[rush.at].name);
     return true;

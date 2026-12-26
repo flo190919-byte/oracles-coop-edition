@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.4
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.6
 =======================================================
 
 START
@@ -157,8 +157,8 @@ Akten, von Aquamentus bis Ganon.
                Im Koop wartest du, bis die anderen den Kampf gewinnen, und bist
                dann wieder dabei. Sind alle besiegt, ist der Lauf verloren. Mit
                Koop-Seelenband endet er, wenn die gemeinsame Leiste leer ist.
-  Zusammen:    Ihr teilt euch das Bossleben. Jeder wählt für sich, und es geht
-               weiter, wenn alle gewählt haben.
+  Zusammen:    Ihr teilt euch das Bossleben. Jeder hat seine eigenen drei
+               Podeste, und es geht weiter, wenn alle gewählt haben.
 Mantel, Bumerang und Somaria-Stab stehen in der anderen Welt rechts neben dem
 Item-Menü (Q / E oder L / R). Ringe wechselst du unter Pause > "Ringe".
 
@@ -289,7 +289,11 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.2.4 (BUG FIXES)
+NEW IN 1.2.6
+  Boss rush in co-op: every player has three podiums of his own, and you see how
+    many have chosen.
+
+IN 1.2.4 (BUG FIXES)
   Fixes for crashes, memory, shared hearts and co-op. Everybody needs 1.2.4.
 
 IN 1.2.3

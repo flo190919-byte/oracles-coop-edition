@@ -2313,7 +2313,7 @@ static const char *run_code(void) {
 static bool board_draw(const GuiFrame *f) {            // whether there was something to say: a message goes elsewhere then
   RushBoard b;
   if (!paused_game.gb || ui_layer || summary_shown() || !rush_board(!menu_english, &b)) return false;
-  gui_reward(b.title, b.name, b.line, b.hint, &gui_t, f);
+  gui_reward(b.title, b.name, b.line, b.hint, b.status, &gui_t, f);
   return true;
 }
 static int summary_lines(const char *lines[SUMMARY_LINES], bool ranks) {
@@ -4739,13 +4739,13 @@ static void multi_refresh(int action[MULTI_ROWS]) {
         "Ihr spielt dieselben beiden Welten zusammen. Was einer findet, bekommen alle, und jede Truhe, Tür und jeder Schalter zählt für jeden.",
         "Jeder hat ein eigenes Ages und Seasons. Was du findest, kann jedem gehören und kommt von selbst bei ihm an, auch wenn er gerade nicht da ist.",
         "Ein Wettrennen: Jeder spielt denselben Seed für sich, alle zur selben Zeit. Wer Ganon zuerst besiegt, gewinnt. Der Race-Modus ist dabei immer an.",
-        "19 Kämpfe in vier Akten, von Aquamentus bis Ganon, auf Zeit. Du beginnst mit 5 Herzen und einfacher Ausrüstung. Nach jedem Sieg kommen 2 Herzen zurück, und auf drei Podesten liegen Belohnungen: Jeder Spieler wählt eine."}, {
+        "19 Kämpfe in vier Akten, von Aquamentus bis Ganon, auf Zeit. Du beginnst mit 5 Herzen und einfacher Ausrüstung. Nach jedem Sieg kommen 2 Herzen zurück, und auf drei Podesten liegen Belohnungen. Jeder Spieler hat seine eigenen drei und wählt eine."}, {
         "Both games as they were, but linked: items, rings and rupees travel with Link. Alone or together in one world. Nothing is mixed.",
         "Alone: Ages and Seasons share one pool. What you need in Labrynna may lie in a chest in Holodrum, and the other way round.",
         "You play the same two worlds together. What one finds all get, and every chest, door and switch counts for everybody.",
         "Everybody has an Ages and a Seasons of his own. What you find can be anybody's, and gets to him by itself even when he is not there.",
         "A race: everybody plays the same seed on his own, all at the same time. Whoever beats Ganon first wins. Race mode is always on.",
-        "19 fights in four acts, from Aquamentus to Ganon, against the clock. You begin with 5 hearts and simple gear. After each win 2 hearts come back, and three podiums hold rewards: every player chooses one."}};
+        "19 fights in four acts, from Aquamentus to Ganon, against the clock. You begin with 5 hearts and simple gear. After each win 2 hearts come back, and three podiums hold rewards. Every player has three of his own and chooses one."}};
       const char *const *about = about_[menu_english];
       m->note_title = short_modes[setup.mode];
       snprintf(m->note, sizeof m->note, "%s", about[setup.mode]);

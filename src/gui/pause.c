@@ -149,7 +149,7 @@ void gui_race_clock(const char *time, const char *hash, bool done, const GuiThem
   }
 }
 // Who came in when, once somebody is through.
-void gui_reward(const char *title, const char *name, const char *line, const char *hint, const GuiTheme *t, const GuiFrame *f) {
+void gui_reward(const char *title, const char *name, const char *line, const char *hint, const char *status, const GuiTheme *t, const GuiFrame *f) {
   CLAY({.id = CLAY_ID("Reward"),
         .floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 94, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
                      .offset = {f->game.x + f->game.w / 2, f->game.y + f->game.h * 0.97f}, .attachPoints = {.element = CLAY_ATTACH_POINT_CENTER_BOTTOM, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
@@ -158,6 +158,7 @@ void gui_reward(const char *title, const char *name, const char *line, const cha
     label(name[0] ? name : title, name[0] ? 24 : 19, t->accent);
     if (line[0]) label(line, 18, t->paper);
     if (hint[0]) label(hint, 18, t->accent);
+    if (status[0]) label(status, 16, t->paper);
   }
 }
 
