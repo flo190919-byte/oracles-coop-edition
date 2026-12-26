@@ -1,33 +1,35 @@
 # Changelog
 
-**Deutsch** | [English](#english)
+[Deutsch](#deutsch) | [English](#english)
+
+## Deutsch
 
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
-## v1.2.4 – Bug Fixes (2026-12-26)
+### v1.2.4 – Bug Fixes (2026-12-26)
 
 Alle Mitspieler brauchen 1.2.4. Spielstände, Seeds und angefangene Durchgänge laufen unverändert weiter. Neue Funktionen gibt es keine.
 
-### Abstürze und Speicher
+#### Abstürze und Speicher
 - **Checkliste im normalen Spiel**: Beim Zählen der Fundorte las das Spiel über das Ende seiner Tabelle hinaus. Das konnte abstürzen, und die Zahlen stimmten nicht ganz.
 - **Neues Spiel nach dem Hauptmenü**: Wer den Durchgang mit offenem Fund-Text oder beim Maku-Baum verließ und einen neuen begann, ließ das Spiel in schon freigegebenen Speicher schreiben.
 - **Speicher wird zurückgegeben**: Jeder Gang ins Hauptmenü und jeder Neustart nach einem Game Over behielt den Arbeitsspeicher des alten Spiels.
 
-### Koop und Multiworld
+#### Koop und Multiworld
 - **Boss-Rush mit Koop-Seelenband**: Traf ein letzter Schlag erst ein, als der Boss schon besiegt war oder die Podeste dastanden, blieben alle mit 0 Herzen für immer liegen. Jetzt stirbt dort niemand mehr.
 - **Koop-Seelenband zu dritt**: War jemand kurz im Hauptmenü oder ohne Verbindung, glich sich seine Leiste danach nicht mehr mit der des Hosts ab.
 - **Türen und Schlüssel aus einem anderen Durchgang**: Was Mitspieler im alten Koop-Lauf öffneten, während du im Hauptmenü warst, konnte in deinem nächsten Spiel landen.
 
-### Kleineres
+#### Kleineres
 - **Boss-Rush**: Die Meldung über einen neuen Charakter lag über den Belohnungen. Sie kommt jetzt nach der Wahl.
 - **Nayru und Din als Reise-NPC**: Nach einem Neustart über das Hauptmenü konnte ihre Animation aus dem falschen Spiel gelesen werden.
 
-## v1.2.3 – Bug Fixes (2026-12-26)
+### v1.2.3 – Bug Fixes (2026-12-26)
 
 Alle Mitspieler brauchen 1.2.3. Laufende Durchgänge und Seeds bleiben gültig. Ein angefangener Boss-Rush aus 1.2.1 oder 1.2.2 geht weiter, aber mit der neuen Regel bei einer Niederlage.
 
-### Boss-Rush
+#### Boss-Rush
 - **Game Over ist endgültig**: Wer ohne Trank besiegt wird, macht nicht mehr beim selben Boss weiter. Der Lauf endet, und eine Seite zeigt Kampf, Zeit, geschaffte Bosse und Ausrüstung. Von dort startet ein neuer Boss-Rush ab Kampf 1, ohne Titelbild und Dateiauswahl, oder es geht ins Hauptmenü.
 - **Koop**: Wer besiegt ist, wartet in einer ruhigen Arena. Gewinnen die anderen den Kampf, ist er mit halben Herzen und den zwei Herzen für den Sieg wieder dabei. Sind alle besiegt, endet der Lauf für alle. Mit Koop-Seelenband endet er, sobald die gemeinsame Leiste leer ist. Einen neuen Lauf startet der Host, die anderen sind sofort dabei.
 - **Verbindung weg**: Kämpft niemand mehr, weil die anderen die Verbindung verloren haben, wartet das Spiel 30 Sekunden auf sie.
@@ -35,13 +37,13 @@ Alle Mitspieler brauchen 1.2.3. Laufende Durchgänge und Seeds bleiben gültig. 
 - Das Pausemenü sagt „Boss-Rush aufgeben“ statt „Race aufgeben“, und das beendet den Lauf.
 - Meldungen verdecken den Text bei den Podesten nicht mehr. Rubine und Ringe lassen sich im Boss-Rush nicht mehr verschenken, weil jeder nur haben soll, was er gewählt hat.
 
-### Alle Modi
+#### Alle Modi
 - **Koop-Seelenband**: Schaden konnte verloren gehen, wenn das Spiel gerade in diesem Bild ruckelte.
 - **Freischaltbare Charaktere**: Ein besiegter Boss wurde aus demselben Grund manchmal nicht gezählt.
 - **log.txt**: Im Hauptmenü kam ständig dieselbe überflüssige Zeile über den Mods-Ordner dazu.
 - **Englische Texte**: Die Hinweise zum wahren Finale und die Meldungen beim Hinzufügen eines ROMs erschienen immer auf Deutsch.
 
-## 1.2.2 (2026-12-25)
+### 1.2.2 (2026-12-25)
 
 Verbesserungen am Boss-Rush. Laufende Durchgänge und Seeds bleiben gültig, auch ein angefangener Boss-Rush aus 1.2.1. Mit 1.2.1 lässt sich eine Verbindung aufbauen, am besten nehmen aber alle 1.2.2.
 
@@ -51,11 +53,11 @@ Verbesserungen am Boss-Rush. Laufende Durchgänge und Seeds bleiben gültig, auc
 - **Türen bleiben zu**: Im Kampf und bei den Podesten führt kein Weg mehr aus der Arena. Wer bei Mothula in ein Loch fällt, landet nicht mehr einen Stock tiefer, sondern steht wieder in der Arena.
 - **Automatisch weiter**: Nach der Wahl spielt etwa eine Sekunde lang die Fanfare, dann geht es direkt in die nächste Arena. Im Koop beginnt das, sobald alle gewählt haben. Dazwischen steht da, was du genommen hast und welcher Boss als Nächstes kommt.
 
-## 1.2.1 (2026-12-25)
+### 1.2.1 (2026-12-25)
 
 Alle Mitspieler brauchen 1.2.1. Laufende Durchgänge und Seeds bleiben gültig. Ein Boss-Rush aus 1.2.0 läuft nach den alten Regeln zu Ende.
 
-### Der Boss-Rush ist jetzt ein Roguelike
+#### Der Boss-Rush ist jetzt ein Roguelike
 - **Start**: 5 Herzen, Schwert und Schild Lvl 1, Greifenfeder, Kraftarmband, Bomben und Samenbeutel mit Glut- und Pegasus-Kernen.
 - **Vier Akte, 19 Kämpfe**, von leicht nach schwer:
   1. Aquamentus, Dodongo, Mothula, Pumpkin Head, Head Thwomp
@@ -72,67 +74,67 @@ Alle Mitspieler brauchen 1.2.1. Laufende Durchgänge und Seeds bleiben gültig. 
 - Alles Gewählte gilt in beiden Welten. Der Greifenmantel, der Bumerang und der Somaria-Stab stehen in der anderen Welt rechts neben dem Item-Menü.
 - Die Abschluss-Statistik zeigt, womit du am Ende ausgerüstet warst.
 
-## 1.2.0 (2026-12-25)
+### 1.2.0 (2026-12-25)
 
 Alle Mitspieler brauchen 1.2.0. Mit älteren Versionen lässt sich keine Verbindung aufbauen. Laufende Durchgänge und Seeds bleiben gültig und unverändert.
 
-### Neu: Daily Seed und Boss-Rush
+#### Neu: Daily Seed und Boss-Rush
 - **Daily Seed (Heute)** im Hub: Seed und Regeln kommen aus dem Datum des Computers. Am selben Tag spielen damit alle dasselbe, allein und auf Zeit.
 - **Boss-Rush** im Setup: die 16 Dungeon-Bosse aus Ages und Seasons, dazu Veran, Onox, Twinrova und Ganon, einer nach dem anderen. Link ist gut ausgerüstet und wird vor jedem
   Kampf geheilt. Allein, zu zweit oder zu dritt mit gemeinsamem Bossleben. Wer fällt, beginnt beim selben Boss neu, die Uhr läuft weiter.
 
-### Neu: vier Regeln im Setup
+#### Neu: vier Regeln im Setup
 - **Hero-Mode**: keine Herzen aus Gras, Krügen und von Gegnern, Herz-Ringe und gekaufte Herzen heilen nicht, doppelter Schaden. Nur Feen und Tränke helfen.
 - **Koop-Seelenband**: eine Lebensleiste für alle, die verbunden sind. Treffer, Heilung und Herzteile gelten für alle.
 - **Chaos-Truhen**: Etwa jede 10. bis 15. Truhe löst etwas aus: Rubinregen, Fee, Windeseile, verkehrte Steuerung für 8 Sekunden, zwei Flattermänner oder eine Reise in die andere Welt.
 - **Musik-Shuffle**: mischt die Musik beider Spiele. Der Seed bestimmt, was wo spielt.
 
-### Neu: Erfolge, Ringe, Setup-Code, Statistik
+#### Neu: Erfolge, Ringe, Setup-Code, Statistik
 - 22 **Erfolge** im Hub und im Pausemenü. Sechs öffnen Tunika-Farben für Link: Gold, Schwarz, Violett, Weiß, Rosa und Türkis. Die Erfolge von RetroAchievements heißen im Menü jetzt
   "RetroAchievements".
 - **Ringe** im Pausemenü: gefundene Ringe schätzen lassen (20 Rubine wie bei Vasu), in die Ring-Box legen und anlegen.
 - **Code kopieren** und **Code einfügen** im Setup: Seed, Modus und alle Schalter als kurzer Text (`ORC12-...`).
 - **Abschluss-Statistik** nach dem letzten Boss mit Zeit, Fundorten, Toden, Funden der Mitspieler und Setup-Code, auch als `summary.txt` im Ordner des Durchgangs.
 
-### Behoben
+#### Behoben
 - Wer einen Durchgang "Gegeneinander" fortsetzen wollte oder diesen Modus im Setup ansah, konnte Zeichensalat statt Text sehen, im schlimmsten Fall einen Absturz (seit 1.1.0).
 - Schaden, Gegner-Tempo und Boss-Schalter gehören jetzt zum Durchgang. Vorher galt beim Weiterspielen, was zuletzt im Setup stand.
 
-### Sonstiges
+#### Sonstiges
 - Die `README.md` endet mit einer FAQ und Ersten Hilfe auf Deutsch und Englisch.
 
-## 1.1.0 (2026-12-25)
+### 1.1.0 (2026-12-25)
 
 Alle Mitspieler brauchen 1.1.0. Mit älteren Versionen lässt sich keine Verbindung aufbauen. Laufende Durchgänge und Seeds bleiben gültig und unverändert.
 
-### Neu: Tauschquest & freie Herzteile mischen
+#### Neu: Tauschquest & freie Herzteile mischen
 - Beide Tauschketten sind im Pool: in Ages von der Poe-Uhr bis zum Zerbrochenen Schwert, in Seasons vom Cuccodex bis zum Grammofon, dazu das Edelschwert bei Patch und in
   den Verlorenen Wäldern. Jede Station will ihr Ding sehen und gibt einen gemischten Fund her, mit dem richtigen Bild.
 - Getauschtes geht nicht verloren. Wer mehrere Tauschdinge hat, muss nichts umschalten: Jede Station erkennt ihres.
 - 16 freie Herzteile auf der Oberwelt, in Höhlen und in einer Truhe sind Fundorte. Zusammen sind es 42 mehr, höchstens 359.
 - Der Tracker hat eine eigene Seite "Tausch".
 
-### Neu: Essenz-Ziel
+#### Neu: Essenz-Ziel
 - Wie viele Essenzen das Finale öffnen, ist einstellbar: Standard (8 pro Welt), 1 bis 8 pro Welt, 1 bis 16 aus beiden Welten zusammen, oder zufällig. Dann lost der Seed 4 bis 14
   aus beiden Welten aus.
 - Der Maku-Baum nennt die Zahl und wie viele du hast. Sie steht auch im Tracker und in der `spoiler.txt`.
 
-### Neu: Race-Modus und "Gegeneinander"
+#### Neu: Race-Modus und "Gegeneinander"
 - Stoppuhr `HH:MM:SS.z` im Bild und im Pausemenü, vom ersten Schritt bis zum letzten Treffer gegen Ganon. Darunter steht ein Seed-Code zum Vergleichen.
 - Gesperrt sind `spoiler.txt`, Save-States, F5-Sprung, Notfall-Warp, Vorspulen, Cheats und Mods, die das Spiel ändern. "Race aufgeben" im Pausemenü hebt die Sperren auf.
 - Neuer Modus "Gegeneinander": Jeder spielt denselben Seed für sich. Am Ende sehen alle die Rangliste mit Platz und Zeit. Im Koop kommen alle gemeinsam ins Ziel.
 
-### Mods
+#### Mods
 - `MODDING.md` gibt es jetzt auch auf Deutsch, mit allen Hooks und Funktionen, dem Schalter im Hub und klaren Regeln für Mehrspieler und Race.
 - Ein kleines Beispiel, `example-hello`, liegt ausgeschaltet im Mods-Ordner.
 
-### Sonstiges
+#### Sonstiges
 - Im Randomizer gibt es zu jedem Zeitportal der Oberwelt von Labrynna auch den Weg zurück, wenn die Harfe fehlt.
 - Lange Erklärungen im Setup überdecken die Zeilen darunter nicht mehr.
 
-## 1.0.1 (2026-12-24)
+### 1.0.1 (2026-12-24)
 
-### Behoben: tote Zeitportale im Randomizer (Ages)
+#### Behoben: tote Zeitportale im Randomizer (Ages)
 - **Der Weg zum Maku-Pfad der Vergangenheit ging verloren**: Sobald der Maku-Baum gerettet war, erlosch das Portal neben Lynna-Stadt. Wer keine Harfe hatte, kam nicht
   mehr in die Vergangenheit. Das Portal zurück unter dem Maku-Baum erlosch ebenso mit dem Saatbeutel.
 - Im Randomizer sind jetzt **alle Zeitportale der Oberwelt dauerhaft aktiv**, auch ohne Harfe und unabhängig von der Geschichte. Liegt ein Portal noch unter einem Busch oder
@@ -140,14 +142,14 @@ Alle Mitspieler brauchen 1.1.0. Mit älteren Versionen lässt sich keine Verbind
 - Der **Eingang zum Maku-Pfad** ist in beiden Zeiten immer offen. In der Vergangenheit braucht es dafür keine Schaufel mehr, und das Portal zurück steht dort von Anfang an.
 - Wer aus einem Portal kommt, muss erst einen Schritt daneben gehen, bevor es ihn wieder mitnimmt.
 
-### Sonstiges
+#### Sonstiges
 - Das gilt sofort auch für laufende Spielstände, sobald man den Bildschirm betritt. Fundorte und Seeds bleiben gleich.
 
-## 1.0.0 (2026-12-23)
+### 1.0.0 (2026-12-23)
 
 Die erste fertige Version. Sie ist neuer als alle `1.x-beta`. Behoben sind die Fehler aus einem großen Prüflauf über alle Modi.
 
-### Behoben: Sackgassen im Randomizer
+#### Behoben: Sackgassen im Randomizer
 - **Ages, Crescent-Insel**: Mit Start-Schwert "Aus" war das Schwert nach dem Diebstahl der Tokays für immer weg (seit 1.4.3). Feder und Kraftarmband gab es, wie im
   Original, nur gegen Arkanum- und Duft-Kerne zurück, die im Randomizer fehlen können. Im Randomizer stehlen die Tokays jetzt nichts mehr.
 - **Seasons, Subrosia**: Die Seltsamen Brüder vergraben die gestohlene Greifenfeder, und die Schaufel konnte dort liegen, wo nur die Feder hinführt. Sie kommt jetzt von selbst zurück.
@@ -155,23 +157,23 @@ Die erste fertige Version. Sie ist neuer als alle `1.x-beta`. Behoben sind die F
   laufende Durchgänge, in denen schon etwas gestohlen wurde.
 - Tokays verschenken keine Dinge mehr, die eigentlich unter den Funden liegen.
 
-### Behoben: Mehrspieler
+#### Behoben: Mehrspieler
 - **Koop blieb stehen**: War ein Spieler lange in der anderen Welt oder im Pausemenü, lief die Warteschlange der Ereignisse voll. Dann kamen bei allen keine Funde,
   Türen und Bosstreffer mehr an.
 - Ein Geschenk (Rubine, Ring) konnte nach einem Verbindungsabbruch doppelt ankommen, und viele Geschenke auf einmal gingen verloren.
 - Gemeinsame Bosse: Steht ein Boss mit neuer Lebensleiste wieder auf, zählen die Treffer des schnelleren Spielers jetzt auch beim langsameren.
 - Nach einer langen Trennung kommen die Funde sofort an, statt einzeln alle paar Sekunden. Angesagt wird dann nur, was einen Weg öffnet.
 
-### Behoben: Reise und Anzeige
+#### Behoben: Reise und Anzeige
 - Wer bei der ersten Reise in die andere Welt nach "Ja" noch eine Taste drückte, blieb in der Spielstand-Auswahl hängen. Die Auswahl blitzt auch nicht mehr auf.
 - Einblendungen wie "Mia ist da" verdeckten in Textboxen die Antworten "Ja" und "Nein". Sie stehen dann jetzt oben.
 - Verschwand ein Gegner mitten im Tausch mit dem Tauschhaken (Holodrum), blieb Link in der Luft hängen.
 - Meldungen wie "Saved to slot 1" oder "Sound off" gibt es jetzt auf Deutsch, "Controller getrennt" auch auf Englisch.
 
-### Sonst
+#### Sonst
 - Laufende Durchgänge gehen weiter, Seeds ergeben dieselben Welten wie in 1.4.5. Alle Mitspieler brauchen 1.0.0.
 
-## 1.4.5-beta (2026-12-23)
+### 1.4.5-beta (2026-12-23)
 - **Größeres Item-Menü**: Im Breitbild geht das Item-Menü nach rechts weiter, und dort stehen die Cross-Items der anderen Welt immer sichtbar. Der Cursor
   läuft über den rechten Rand einfach hinüber und mit Links zurück, A und B legen die Dinge in die Hand. L/R (Q/E) springt direkt hin. Ohne Breitbild fehlt
   der Platz, dort bleibt es beim Umschalten.
@@ -180,7 +182,7 @@ Die erste fertige Version. Sie ist neuer als alle `1.x-beta`. Behoben sind die F
   Schwert, Schlüssel, Lieder und Jahreszeiten bleiben bei ihrer Welt. Die Logik rechnet damit. Ab Werk ist er aus.
 - Alle Mitspieler brauchen 1.4.5.
 
-## 1.4.4-beta (2026-12-23)
+### 1.4.4-beta (2026-12-23)
 - **Echte Schwertlos-Logik** bei Start-Schwert "Aus": Der Randomizer verlangt das Schwert nur noch, wo es wirklich nötig ist. Sonst zählen auch andere Dinge:
   - Büsche: Glut-Kerne, Bomben, Kraftarmband, Tausch-Haken und der magische Bumerang.
   - Normale Gegner: Glut-Kerne (mit Saatbeutel), Bomben und der Somaria-Stab. Schalter und Hebel zusätzlich mit jedem Bumerang.
@@ -191,7 +193,7 @@ Die erste fertige Version. Sie ist neuer als alle `1.x-beta`. Behoben sind die F
 - **Vasu füllt auf**: Wer ohne Schwert mit weniger als 10 Glut-Kernen oder Bomben in seinen Laden kommt, bekommt welche. So kann nichts ausgehen, was der Weg braucht.
 - Laufende Durchgänge behalten ihre Regeln. Alle Mitspieler brauchen 1.4.4.
 
-## 1.4.3-beta (2026-12-23)
+### 1.4.3-beta (2026-12-23)
 - **Start-Schwert "Aus" gilt jetzt auch in Oracle of Ages**: Link beginnt in beiden Welten ohne Schwert, mit und ohne Intro. Beide ersten Schwerter liegen
   im Randomizer-Pool. Mit Intro hat Impa kein Schwert für dich, und der eine Busch zwischen ihrem Wald und Lynna-Stadt fehlt, damit du weiterkommst. Bisher bekam Link in Ages immer eins, und in Seasons lag das erste stets in seiner alten Truhe.
 - **Logik ohne Schwert**: Alles, was hinter Büschen, Gegnern oder Schaltern liegt, wartet auf das Schwert der jeweiligen Welt. Ohne Schwert sind in Seasons
@@ -200,111 +202,111 @@ Die erste fertige Version. Sie ist neuer als alle `1.x-beta`. Behoben sind die F
   kommt jeder auf seinem eigenen Platz an, und die eigene Figur liegt vorn.
 - Laufende Durchgänge behalten ihre alten Regeln. Alle Mitspieler brauchen 1.4.3.
 
-## 1.4.2-beta (2026-12-23)
+### 1.4.2-beta (2026-12-23)
 - Einer der geheimen Charaktere ist entfernt, weil er in Links Größe zu verpixelt aussah. Es gibt jetzt vier. Was sonst freigeschaltet ist, bleibt; wer ihn
   gewählt hatte, spielt wieder als Link.
 - Mitspieler mit einer älteren Version können nicht mehr beitreten: Alle brauchen 1.4.2.
 
-## 1.4.1-beta (2026-12-23)
+### 1.4.1-beta (2026-12-23)
 - **Boss-Lebensleiste anzeigen** (An/Aus) im Setup, vom Host für alle. Die Leiste erscheint jetzt bei jedem Bosskampf, auch allein, und nicht mehr nur im
   gemeinsamen. Während einer Textbox ist sie ausgeblendet. Smog und Dodongo haben keine Lebenspunkte und deshalb keine Leiste.
 
-## 1.4.0-beta (2026-12-23)
+### 1.4.0-beta (2026-12-23)
 
-### Neu
+#### Neu
 - **Finale andersherum**: Wer eine der freigeschalteten Figuren spielt, trifft im letzten Kampf nicht auf den gewohnten Gegner. Der Abspann und alles, was
   danach kommt, folgen wie sonst.
 - **Banner beim Freischalten**: Gleich nach dem Sieg erscheint die neue Figur mit Fanfare im Spiel, in dessen Sprache (DE/EN/FR/ES/IT). Sie ist
   im selben Moment gespeichert.
 
-### Geändert
+#### Geändert
 - **Gesperrte Charaktere heißen `???`** und zeigen nur ihre Silhouette und einen rätselhaften Hinweis.
 - Zwei der geheimen Charaktere waren größer als Türen und Figuren. Sie sind jetzt so groß wie Link (16×16 Pixel) und stehen auf demselben Punkt.
 
-## 1.3.0-beta (2026-12-23)
+### 1.3.0-beta (2026-12-23)
 
-### Neu
+#### Neu
 - **Charakter-Auswahl** im Hub, in der Lobby und unter Pause > Mehrspieler, mit animierter Vorschau. Sofort spielbar: Link, Nayru, Din, Farore,
   Prinzessin Zelda und Impa. Nur das Aussehen ändert sich, und alle Mitspieler sehen es.
 - **Zum Freischalten**, dauerhaft für alle Spielstände: fünf geheime Charaktere. Bis dahin zeigt die Vorschau eine Silhouette und was zu tun ist.
 - **Mods im Hub**: „Mods (X aktiv)“ zeigt die Mods, schaltet sie ein und aus und öffnet den `mods/`-Ordner.
 - Dieses Änderungsprotokoll.
 
-### Geändert
+#### Geändert
 - **Welt-Inventar auf `Q`/`E`** statt `Q`/`W`, damit `W` frei ist. Das Banner nennt die Tasten des zuletzt benutzten Geräts: `[Q/E]` oder `[L/R]`.
 - Die Vorgabe für das rechte Schultertasten-Item bei sechs Item-Tasten ist auf der Tastatur ebenfalls `E`.
 
-### Behoben
+#### Behoben
 - Cross-Items haben im Inventar und in der Item-Leiste die Bilder und Farben ihres eigenen Spiels. Vorher waren Umrisse und helle Flächen vertauscht.
   Die Harfe ist blau wie bei der Melodie der Zeiten.
 - Im Tracker stimmen die Farben derselben Bilder jetzt auch.
 
-## 1.2.0-beta (2026-12-23)
+### 1.2.0-beta (2026-12-23)
 - **Welt-Inventar** auf der normalen Inventarseite statt in einem eigenen Fenster.
 - **Harfe der Zeiten und Stab der Jahreszeiten** bringen Link aus der jeweils anderen Welt nach Labrynna und Holodrum.
 - **Nayru in Lynna-Stadt der Vergangenheit** als weiterer Reisepunkt nach Holodrum.
 - **Begleiter-Flöten**: auf Wunsch drei einzelne Flöten für Ricky, Dimitri und Moosh im Pool, Wechsel mit `Select`.
 - **Logik**: Im ersten Dungeon von Ages konnte ein Seed in seltenen Fällen festhängen.
 
-## 1.1.0-beta (2026-12-23)
+### 1.1.0-beta (2026-12-23)
 - **Cross-Items**: Tauschhaken, Somaria-Stab und Blasrohr in Holodrum; Magnethandschuhe, Schleuder, Greifenmantel und Bumerang in Labrynna.
 - **Shared Boss HP**: ein gemeinsamer Lebensbalken für alle im Bossraum, 1,75-fach zu zweit, 2,5-fach zu dritt.
 - **Eulen-Hinweise**: Eulenstatuen verraten, wo wichtige Funde liegen, gesammelt im Hinweis-Logbuch für alle.
 - **Item- und Dungeon-Tracker** mit Kacheln, Stufen und Fortschritt; Erklärungen zu jeder Option im Setup.
 
-## 1.0.0-beta
+### 1.0.0-beta
 Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
-### Zusammen spielen
+#### Zusammen spielen
 - **Koop für bis zu 3 Spieler** im Heimnetz und übers Internet, jeder mit eigener Farbe, eigenem Namen und eigenem Bild, auch zwischen Windows und Linux.
 - **Online ohne Portfreigabe**: UDP Hole Punching über einen Lobby-Code, UPnP als zweiter Weg, Antwort-Code als Rückfall.
 - Gemeinsame Truhen, Türen, Schalter und Ereignisse; Mitspieler auf Welt- und Dungeonkarte; Rufen (Ping); Rubine und Ringe verschenken;
   Tauschhaken und Enterhaken zwischen Mitspielern.
 - Lobby mit Bereit-Status, Gegner-Schaden und Gegner-Tempo einstellbar.
 
-### Zwei Welten, ein Abenteuer
+#### Zwei Welten, ein Abenteuer
 - **Crossworld**: Oracle of Ages und Oracle of Seasons laufen zusammen. Nayru und Din in Vasus Laden (oder `F5`) bringen Link in die andere Welt, und
   Items, Ringe und Rubine reisen mit.
 - **Wahres Finale** mit Twinrova und Ganon, sobald beide Endbosse besiegt sind, ohne Passwort.
 
-### Randomizer
+#### Randomizer
 - **Solo, Koop und Multiworld** über beide Spiele: Truhen, Geschenke, Läden und Preise, Boss-Drops, Essenzen, Gasha-Nüsse, Dungeon-Eingänge und Endbosse.
 - **Keysanity**: kleine Schlüssel, Boss-Schlüssel, Karten und Kompasse aller 16 Dungeons im Pool.
 - Seeds, Schnellauswahl, Spoiler-Datei, Start-Schwert und Intro-Skip.
 
-### Komfort
+#### Komfort
 - Start-Hub mit Maus-, Tastatur- und Controller-Bedienung, Breitbild, Notfall-Warp, automatische Sicherung des vorherigen Laufs, Programme für Windows und Linux.
 
 ---
 
-# English
+## English
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
 
-## v1.2.4 – Bug Fixes (2026-12-26)
+### v1.2.4 – Bug Fixes (2026-12-26)
 
 Everybody who plays together needs 1.2.4. Saves, seeds and runs already begun go on unchanged. There are no new features.
 
-### Crashes and memory
+#### Crashes and memory
 - **Checklist in the normal game**: while counting the places the game read past the end of its table. That could crash, and the numbers were not quite right.
 - **A new game after the main menu**: whoever left a run with the text of a find still open, or at the Maku Tree, and began another made the game write into memory it had already given back.
 - **Memory is given back**: every trip to the main menu and every new start after a game over kept the memory of the old game.
 
-### Co-op and multiworld
+#### Co-op and multiworld
 - **Boss rush with shared hearts**: when a last blow arrived only after the boss had fallen or the podiums stood there, everybody lay there with 0 hearts for good. Nobody dies there any more.
 - **Shared hearts with three players**: after somebody had been in the main menu or without a connection for a moment, his bar no longer followed the host's.
 - **Doors and keys from another run**: what the others opened in the old co-op run while you were in the main menu could end up in your next game.
 
-### Smaller things
+#### Smaller things
 - **Boss rush**: the message about a new character lay over the rewards. It comes after the choice now.
 - **Nayru and Din as travellers**: after a new start by way of the main menu their animation could be read from the wrong game.
 
-## v1.2.3 – Bug Fixes (2026-12-26)
+### v1.2.3 – Bug Fixes (2026-12-26)
 
 Everybody who plays together needs 1.2.3. Runs and seeds already going stay valid. A boss rush begun with 1.2.1 or 1.2.2 goes on, but with the new rule for a defeat.
 
-### Boss rush
+#### Boss rush
 - **Game over is final**: whoever falls without a potion no longer goes on with the same boss. The run ends, and a page shows the fight, the time, the bosses beaten and the gear. From there a new boss rush begins at fight 1, without the title and the file menu, or you go to the main menu.
 - **Co-op**: whoever has fallen waits in a quiet arena. When the others win the fight he is back with half his hearts and the two hearts for the win. When all have fallen the run is over for everybody. With shared hearts it ends as soon as the common bar is empty. The host begins a new run, and the others are in it at once.
 - **Connection lost**: when nobody fights any more because the others lost the connection, the game waits 30 seconds for them.
@@ -312,13 +314,13 @@ Everybody who plays together needs 1.2.3. Runs and seeds already going stay vali
 - The pause menu says "Give up the boss rush" instead of "Give up the race", and that ends the run.
 - Messages no longer cover the text at the podiums. Rupees and rings cannot be given away in the boss rush any more, as everybody is to have only what he chose.
 
-### All modes
+#### All modes
 - **Shared hearts**: damage could get lost when the game stuttered in that very frame.
 - **Characters to unlock**: for the same reason a beaten boss was sometimes not counted.
 - **log.txt**: the main menu kept adding the same needless line about the mods folder.
 - **English texts**: the hints about the true finale and the messages when adding a ROM were always in German.
 
-## 1.2.2 (2026-12-25)
+### 1.2.2 (2026-12-25)
 
 Improvements to the boss rush. Runs and seeds already going stay valid, a boss rush begun with 1.2.1 too. You can still connect with 1.2.1, but it is best if everybody has 1.2.2.
 
@@ -328,11 +330,11 @@ Improvements to the boss rush. Runs and seeds already going stay valid, a boss r
 - **Doors stay shut**: no way leads out of an arena, neither in the fight nor at the podiums. Whoever falls into a hole in Mothula's room no longer ends up one floor below, but gets up again in the arena.
 - **On by itself**: after the choice the fanfare plays for about a second, then you go straight to the next arena. In co-op that begins once everybody has chosen. Meanwhile you read what you took and which boss is next.
 
-## 1.2.1 (2026-12-25)
+### 1.2.1 (2026-12-25)
 
 Everybody in a game needs 1.2.1. Runs and seeds already going stay valid. A boss rush begun with 1.2.0 goes on by the old rules.
 
-### The boss rush is a roguelike now
+#### The boss rush is a roguelike now
 - **You begin** with 5 hearts, sword and shield Lv. 1, Roc's Feather, Power Bracelet, bombs and a satchel with Ember and Pegasus Seeds.
 - **Four acts, 19 fights**, from easy to hard:
   1. Aquamentus, Dodongo, Mothula, Pumpkin Head, Head Thwomp
@@ -349,67 +351,67 @@ Everybody in a game needs 1.2.1. Runs and seeds already going stay valid. A boss
 - What you choose counts in both worlds. Roc's Cape, the boomerang and the cane are to the right of the item menu in the other one.
 - The run summary shows what you had got together in the end.
 
-## 1.2.0 (2026-12-25)
+### 1.2.0 (2026-12-25)
 
 Everybody in a game needs 1.2.0; older versions cannot connect. Runs and seeds already going stay valid and unchanged.
 
-### New: daily seed and boss rush
+#### New: daily seed and boss rush
 - **Daily seed (today)** in the hub: seed and rules come from the computer's date, so on the same day everybody plays the same, alone and against the clock.
 - **Boss rush** in the setup: the 16 dungeon bosses of Ages and Seasons, and then Veran, Onox, Twinrova and Ganon, one after the other. Link is well equipped and healed before each
   fight. Alone, for two or for three with shared boss health. Whoever falls begins again at the same boss, and the clock goes on.
 
-### New: four rules in the setup
+#### New: four rules in the setup
 - **Hero mode**: no hearts from grass, pots and enemies, heart rings and bought hearts don't heal, double damage. Only fairies and potions help.
 - **Shared hearts**: one bar of life for all who are connected. Hits, healing and pieces of heart count for all.
 - **Chaos chests**: about every 10th to 15th chest sets something off: a rain of rupees, a fairy, great speed, reversed controls for 8 seconds, two keese or a trip to the other world.
 - **Music shuffle**: mixes the music of both games. The seed decides what plays where.
 
-### New: achievements, rings, setup code, summary
+#### New: achievements, rings, setup code, summary
 - 22 **achievements** in the hub and the pause menu. Six open tunic colours for Link: gold, black, violet, white, pink and turquoise. Those of RetroAchievements are now called
   "RetroAchievements" in the menu.
 - **Rings** in the pause menu: appraise the ones you found (20 rupees, as with Vasu), put them into the ring box and wear one.
 - **Copy code** and **Paste code** in the setup: seed, mode and all switches as a short text (`ORC12-...`).
 - **Run summary** after the last boss with time, places, deaths, the others' finds and the setup code, also as `summary.txt` in the run's folder.
 
-### Fixed
+#### Fixed
 - Whoever continued a "Versus race" or looked at that mode in the setup could see garbled text, at worst a crash (since 1.1.0).
 - Damage, enemy speed and the boss switches now belong to the run. Before, what was last set in the setup counted when you went on.
 
-### Other
+#### Other
 - `README.md` ends with an FAQ and first aid in German and English.
 
-## 1.1.0 (2026-12-25)
+### 1.1.0 (2026-12-25)
 
 Everybody in a game needs 1.1.0; older versions cannot connect. Runs and seeds already going stay valid and unchanged.
 
-### New: mix trades & heart pieces
+#### New: mix trades & heart pieces
 - Both trading sequences are in the pool: in Ages from the Poe Clock to the Broken Sword, in Seasons from the Cuccodex to the Phonograph, and also the Noble Sword from Patch and in
   the Lost Woods. Each station wants to see its thing and gives a mixed find, with the right picture.
 - Nothing you trade is lost. With several of them there is nothing to switch: each station spots its own.
 - 16 free pieces of heart on the overworld, in caves and in a chest are places, too. That makes 42 more, 359 at most.
 - The tracker has a page of its own, "Trades".
 
-### New: essence goal
+#### New: essence goal
 - How many essences open the finale can be set: standard (8 per world), 1 to 8 per world, 1 to 16 of both worlds together, or random. Then the seed draws 4 to 14 of both
   worlds.
 - The Maku Tree tells the number and how many you have. It is in the tracker and in `spoiler.txt`, too.
 
-### New: race mode and "Versus race"
+#### New: race mode and "Versus race"
 - A clock `HH:MM:SS.d` in the picture and in the pause menu, from the first step to the last blow against Ganon. Below it is a seed code to compare.
 - Closed are `spoiler.txt`, save states, the F5 jump, the emergency warp, fast-forward, cheats and mods that change the game. "Give up the race" in the pause menu lifts it all.
 - New mode "Versus race": everybody plays the same seed on his own. At the end all see the ranking with place and time. In co-op everybody comes in together.
 
-### Mods
+#### Mods
 - `MODDING.md` is in German now, too, with all hooks and functions, the switch in the hub, and clear rules for multiplayer and races.
 - A small example, `example-hello`, lies in the mods folder, switched off.
 
-### Other
+#### Other
 - In the randomizer every time portal of Labrynna's overworld has a way back, also without the harp.
 - Long explanations in the setup no longer cover the lines below them.
 
-## 1.0.1 (2026-12-24)
+### 1.0.1 (2026-12-24)
 
-### Fixed: dead time portals in the randomizer (Ages)
+#### Fixed: dead time portals in the randomizer (Ages)
 - **The way to the Maku Path of the past was lost**: once the Maku Tree was saved, the portal beside Lynna City went out. Without the harp there was no way into the
   past any more. The portal back below the Maku Tree went out likewise with the Seed Satchel.
 - In the randomizer **all time portals of the overworld are now active for good**, without the harp and whatever the story has come to. A portal that still lies under a bush or
@@ -417,14 +419,14 @@ Everybody in a game needs 1.1.0; older versions cannot connect. Runs and seeds a
 - The **entrance to the Maku Path** is always open in both ages. In the past it takes no shovel any more, and the portal back is there from the start.
 - Whoever comes out of a portal has to step beside it once before it takes him again.
 
-### Other
+#### Other
 - This holds at once for runs under way, as soon as you enter the screen. Finds and seeds stay the same.
 
-## 1.0.0 (2026-12-23)
+### 1.0.0 (2026-12-23)
 
 The first finished version. It is newer than every `1.x-beta`. It fixes what a large test run over all modes has brought up.
 
-### Fixed: dead ends in the randomizer
+#### Fixed: dead ends in the randomizer
 - **Ages, Crescent Island**: with the starting sword "Off", the sword was gone for good once the Tokays had stolen it (since 1.4.3). Feather and bracelet came back, as in the
   original, only for mystery and scent seeds, which may be missing in the randomizer. In the randomizer the Tokays steal nothing any more.
 - **Seasons, Subrosia**: the Strange Brothers bury the stolen Roc's Feather, and the shovel could lie where only the feather leads. It now comes back by itself.
@@ -432,23 +434,23 @@ The first finished version. It is newer than every `1.x-beta`. It fixes what a l
   something was stolen already.
 - Tokays no longer hand out things that lie among the finds.
 
-### Fixed: multiplayer
+#### Fixed: multiplayer
 - **Co-op came to a halt**: when a player stayed in the other world or in the pause menu for long, the queue of events ran full. Then no finds, doors or blows
   at a boss got through to anybody.
 - A present (rupees, a ring) could arrive twice after a lost connection, and many presents at once were lost.
 - Shared bosses: when a boss gets up again with a new bar, the blows of the faster player now count for the slower one, too.
 - After a long separation the finds arrive at once instead of one every few seconds. Only what opens a way is told then.
 
-### Fixed: travel and display
+#### Fixed: travel and display
 - Whoever pressed another button after "Yes" on the first trip to the other world got stuck in the file selection. It does not flash up any more, either.
 - Messages like "Mia is here" covered the answers "Yes" and "No" in text boxes. They now go to the top then.
 - When an enemy vanished in the middle of a swap with the Switch Hook (Holodrum), Link stayed in the air.
 - Messages like "Saved to slot 1" or "Sound off" now exist in German, and "Controller getrennt" in English.
 
-### Other
+#### Other
 - Runs under way go on, and seeds give the same worlds as in 1.4.5. All players need 1.0.0.
 
-## 1.4.5-beta (2026-12-23)
+### 1.4.5-beta (2026-12-23)
 - **A larger item menu**: in widescreen the item menu goes on to the right, with the other world's cross items always in sight. The cursor just walks over the
   right edge to them, and back with left; A and B put them in hand. L/R (Q/E) jumps there. Without widescreen there is no room, so there it still switches.
 - **New switch "Shared inventory"** in the randomizer's setup: satchel, bombs, flippers, Roc's Feather, bracelet, shovel and boomerang are found once for both
@@ -456,7 +458,7 @@ The first finished version. It is newer than every `1.x-beta`. It fixes what a l
   stay with their world. The logic knows of it. It is off by default.
 - All players need 1.4.5.
 
-## 1.4.4-beta (2026-12-23)
+### 1.4.4-beta (2026-12-23)
 - **A true logic without a sword** when "Begin with sword" is off: the randomizer asks for the sword only where it really takes one. Elsewhere other things count:
   - Bushes: ember seeds, bombs, the bracelet, the switch hook and the magic boomerang.
   - Ordinary enemies: ember seeds (with the satchel), bombs and the Cane of Somaria. Switches and levers also with any boomerang.
@@ -467,7 +469,7 @@ The first finished version. It is newer than every `1.x-beta`. It fixes what a l
 - **Vasu fills up**: whoever comes into his shop without a sword and with fewer than 10 ember seeds or bombs gets some. So what the way needs can not run out.
 - Runs already begun keep their rules. All players need 1.4.4.
 
-## 1.4.3-beta (2026-12-23)
+### 1.4.3-beta (2026-12-23)
 - **Begin with sword "Off" now counts in Oracle of Ages too**: Link begins without a sword in both worlds, with and without the intro. Both first swords
   are in the randomizer's pool. With the intro Impa has no sword for you, and the one bush between her forest and Lynna City is gone, so you can go on. Until now Link always got one in Ages, and that of Seasons always lay in its old chest.
 - **Logic without a sword**: whatever lies behind bushes, enemies or switches waits for the sword of its world. Without one, the mayor of Horon and two
@@ -476,77 +478,77 @@ The first finished version. It is newer than every `1.x-beta`. It fixes what a l
   everybody arrives at a place of their own, and your own character is in front.
 - Runs already begun keep their old rules. All players need 1.4.3.
 
-## 1.4.2-beta (2026-12-23)
+### 1.4.2-beta (2026-12-23)
 - One of the secret characters is gone, as it looked too coarse at Link's size. There are four now. Whatever else is unlocked stays so; whoever had chosen it
   plays as Link again.
 - Players with an older version can no longer join: everybody needs 1.4.2.
 
-## 1.4.1-beta (2026-12-23)
+### 1.4.1-beta (2026-12-23)
 - **Show boss health bar** (on/off) in the setup, decided by the host for everybody. The bar now appears in every boss fight, alone, too, and no longer only in
   shared ones. It is hidden while a text box is up. Smog and Dodongo have no health points and so no bar.
 
-## 1.4.0-beta (2026-12-23)
+### 1.4.0-beta (2026-12-23)
 
-### New
+#### New
 - **The finale the other way round**: whoever plays as one of the unlocked characters does not meet the usual enemy in the last fight. The credits and all
   that comes after follow as ever.
 - **A banner for whoever is unlocked**: right after the victory the new character appears in the game with a fanfare, in the game's language (DE/EN/FR/ES/IT).
   It is stored in the same moment.
 
-### Changed
+#### Changed
 - **Locked characters are called `???`** and only show their silhouette and a mysterious hint.
 - Two of the secret characters were bigger than doors and people. They are as big as Link now (16×16 pixels) and stand on the same spot.
 
-## 1.3.0-beta (2026-12-23)
+### 1.3.0-beta (2026-12-23)
 
-### New
+#### New
 - **Character selection** in the hub, in the lobby and under Pause > Multiplayer, with an animated preview. Playable at once: Link, Nayru, Din, Farore,
   Princess Zelda and Impa. Only the looks change, and everybody sees them.
 - **To be unlocked**, for good and for all saves: five secret characters. Until then the preview shows a silhouette and what to do.
 - **Mods in the hub**: "Mods (N active)" lists the mods, switches them on and off and opens the `mods/` folder.
 - This changelog.
 
-### Changed
+#### Changed
 - **World inventory on `Q`/`E`** instead of `Q`/`W`, so `W` is free. The banner names the buttons of the device used last: `[Q/E]` or `[L/R]`.
 - With six item buttons, the default key for the right shoulder item is `E` as well.
 
-### Fixed
+#### Fixed
 - Cross-world items have the pictures and colours of their own game in the inventory and in the item bar. Outlines and light areas used to be swapped.
   The harp is blue, as with the Tune of Ages.
 - The same pictures have the right colours in the tracker, too.
 
-## 1.2.0-beta (2026-12-23)
+### 1.2.0-beta (2026-12-23)
 - **World inventory** on the normal inventory page instead of a panel of its own.
 - **Harp of Ages and Rod of Seasons** take Link from the other world to Labrynna and Holodrum.
 - **Nayru in Lynna City of the past** as another way to Holodrum.
 - **Companion flutes**: optionally three separate flutes for Ricky, Dimitri and Moosh in the pool, changed with `Select`.
 - **Logic**: in rare cases a seed could get stuck in the first dungeon of Ages.
 
-## 1.1.0-beta (2026-12-23)
+### 1.1.0-beta (2026-12-23)
 - **Cross-world items**: Switch Hook, Cane of Somaria and Seed Shooter in Holodrum; Magnetic Gloves, Slingshot, Roc's Cape and Boomerang in Labrynna.
 - **Shared boss HP**: one health bar for all in the boss' room, 1.75 times for two, 2.5 times for three.
 - **Owl hints**: owl statues tell where important finds lie, collected in a hint log for everybody.
 - **Item and dungeon tracker** with tiles, levels and progress; an explanation of every option in the setup.
 
-## 1.0.0-beta
+### 1.0.0-beta
 The first version to be passed on, with all that had been made until then:
 
-### Playing together
+#### Playing together
 - **Co-op for up to 3 players** in the home network and over the internet, everybody with a colour, a name and a screen of his own, between Windows and Linux, too.
 - **Online without opening ports**: UDP hole punching with a lobby code, UPnP as the second way, an answer code as the fallback.
 - Shared chests, doors, switches and events; the others on the world map and the dungeon map; calling (ping); giving rupees and rings;
   Switch Hook and Long Hook between players.
 - A lobby that shows who is ready; enemy damage and speed can be set.
 
-### Two worlds, one adventure
+#### Two worlds, one adventure
 - **Crossworld**: Oracle of Ages and Oracle of Seasons run together. Nayru and Din in Vasu's shop (or `F5`) take Link to the other world, and items, rings
   and rupees travel along.
 - **True finale** with Twinrova and Ganon once both last bosses are beaten, without a password.
 
-### Randomizer
+#### Randomizer
 - **Solo, co-op and multiworld** across both games: chests, gifts, shops and prices, boss drops, essences, Gasha nuts, dungeon entrances and last bosses.
 - **Keysanity**: small keys, boss keys, maps and compasses of all 16 dungeons in the pool.
 - Seeds, presets, a spoiler file, a sword to begin with and an intro skip.
 
-### Comfort
+#### Comfort
 - A start hub for mouse, keyboard and controller, widescreen, an emergency warp, automatic backup of the run before, programs for Windows and Linux.
