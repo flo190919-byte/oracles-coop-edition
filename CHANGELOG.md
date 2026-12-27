@@ -7,6 +7,18 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.3.5 – Blasrohr wie im Original (2026-12-27)
+
+Alle Mitspieler brauchen 1.3.5. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Behoben
+- **Blasrohr in Holodrum, Zielen**: Solange die Taste gehalten wird, bleibt Link stehen, hält das Blasrohr sichtbar in der Hand und dreht sich mit Steuerkreuz oder Stick in alle acht Richtungen. Beim Loslassen schießt er. Bisher flog der Kern sofort und vom Blasrohr war nichts zu sehen.
+- **Blasrohr in Holodrum, Abprallen**: Der Kern prallt gerade und schräg von Wänden, Blöcken und Klippen ab wie in Labrynna. Bei der dritten Berührung geht er auf. An offenen Bildschirmrändern verlässt er den Raum, auch das ist wie im Original. Büsche, brennbare Bäume und Fackeln trifft er direkt.
+- **Kern-Wirkungen**: Glut-, Duft-, Pegasus-, Sturm- und Arkanumkerne wirken nach dem Abprallen wie gewohnt.
+
+#### Neu
+- **Kerne wählen**: Blasrohr und Schleuder verschossen in der jeweils anderen Welt immer die erste vorhandene Kernsorte. Jetzt wechselt ein weiterer Druck auf Z oder X im Welt-Inventar zur nächsten Sorte, nach der letzten wird das Item abgelegt.
+
 ### v1.3.4 – Bug Fixes (2026-12-27)
 
 Alle Mitspieler brauchen 1.3.4. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -410,6 +422,18 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.3.5 – Seed Shooter as in the original (2026-12-27)
+
+All players need 1.3.5. Saves, runs already begun and setup codes stay valid.
+
+#### Fixed
+- **Seed Shooter in Holodrum, aiming**: While its button is held Link stands still, holds the shooter where you can see it and turns with the d-pad or stick to all eight directions. He shoots when you let go. Until now the seed flew at once and the shooter was not shown at all.
+- **Seed Shooter in Holodrum, bouncing**: Seeds bounce off walls, blocks and cliffs, straight and at an angle, as in Labrynna. On the third contact they go off. At an open edge of the screen they leave the room, which is also as in the original. Bushes, trees that burn and torches are hit directly.
+- **What seeds do**: Ember, Scent, Pegasus, Gale and Mystery Seeds work as usual after bouncing.
+
+#### New
+- **Choosing seeds**: In the other world the Seed Shooter and the Slingshot always shot the first kind of seed you had. Now another press of Z or X in the world inventory takes the next kind; after the last one the item is put away.
 
 ### v1.3.4 – Bug Fixes (2026-12-27)
 

@@ -15,6 +15,10 @@ extern bool gCrossPanel;                // the cursor is among the other world's
 void cross_clear(void);                 // a new game is loaded, or it is switched off
 // Puts a thing into a hand; what the game has there goes back into its bag. item 0: takes ours out. False when that can't be done now.
 bool cross_equip(struct GB *gb, int hand, uint8_t item, uint8_t level);
+// What the slingshot and the seed shooter shoot, 0-4, -1: no seeds. The second takes the next kind he has some of; false when it
+// has begun again with the first.
+int cross_seeds(struct GB *gb);
+bool cross_next_seeds(struct GB *gb);
 // After each frame of the active game, with whether it is allowed at all: the picture in the status bar, and what goes on by itself.
 void cross_frame(struct GB *gb, bool on);
 // The same picture for the six boxes beside the room: 64 bytes of tiles, the palettes of its halves, how many seeds (-1: nothing is

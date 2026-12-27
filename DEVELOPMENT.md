@@ -283,7 +283,8 @@ no save ever has a thing its game does not know. `checkItemUsed` asks `cross_use
 always, and where the other game's code would run (`parentItemUpdate`, `updateItems`, `updateItemPost`) `cross_parent`, `cross_item` and
 `cross_item_post` do its work with the engine's routines. The weapons' pictures come from the other ROM (`cross_pictures`), those in the bag and the status bar from its item icons (`picture_in_hand`). The world
 inventory is painted by `world_page.c` over the game's own bag page (`bag_page` in `app.c`), `cross_menu` is its hook in the item menu; what is in the hands is kept in the run's `cross.txt`. With `RANDO_CROSS` the logic lets either
-world's Feather, Bracelet, Shovel or Boomerang do for both (`reachable`), never as the better version.
+world's Feather, Bracelet, Shovel or Boomerang do for both (`reachable`), never as the better version. The Seed Shooter (`shooter_parent`, `seed_flies`) is Labrynna's code
+written out: the ROM of Seasons still has Link's poses and the shooter's animations. Its seeds have the subid `SHOT`; from the moment they go off or hit someone they are the game's own again.
 
 Several copies on one computer need a folder each:
 

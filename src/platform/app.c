@@ -5759,7 +5759,7 @@ static bool cross_on(void) { return rando_on() && rando_run()->options & RANDO_C
 static const struct { const char *name[2], *about[2]; uint8_t item; } world_things[2][WORLD_ITEMS] = {
   {{{"Tauschhaken", "Switch Hook"}, {"Zieht Link und das, was er trifft, an den Platz des anderen: Büsche, Töpfe, Steine und kleine Gegner.", "Swaps Link with what it hits: bushes, pots, stones and small enemies."}, X_HOOK},
    {{"Somaria-Stab", "Cane of Somaria"}, {"Zaubert einen Block vor Link. Er hält Schalter unten, lässt sich schieben und mit dem Kraftarmband tragen und werfen.", "Conjures a block in front of Link. It holds down buttons, can be pushed, and carried and thrown with the bracelet."}, X_CANE},
-   {{"Blasrohr", "Seed Shooter"}, {"Schießt Kerne in acht Richtungen. Hier prallen sie nicht von Wänden ab.", "Shoots seeds in eight directions. Here they do not bounce off walls."}, X_SHOOTER},
+   {{"Blasrohr", "Seed Shooter"}, {"Halten und zielen, loslassen zum Schießen. Nochmal drücken: andere Kerne.", "Hold and aim, let go to shoot. Press again for other seeds."}, X_SHOOTER},
    {{"Kraftarmband", "Power Bracelet"}, {"Hebt Büsche, Töpfe und Steine, auch wenn das Armband dieser Welt noch fehlt.", "Lifts bushes, pots and stones, also while this world's own is missing."}, X_BRACELET},
    {{"Greifenfeder", "Roc's Feather"}, {"Springt, auch wenn die Feder dieser Welt noch fehlt.", "Jumps, also while this world's own is missing."}, X_FEATHER},
    {{"Schaufel", "Shovel"}, {"Gräbt, auch wenn die Schaufel dieser Welt noch fehlt.", "Digs, also while this world's own is missing."}, X_SHOVEL},
@@ -5870,7 +5870,16 @@ static bool world_key(GB *gb, const SDL_Event *ev, bool ages) {
   if ((a == ACT_A || a == ACT_B) && w->n) {
     int hand = a == ACT_A ? HAND_A : HAND_B;
     const WorldItem *q = &w->item[w->sel];
-    if (!cross_equip(gb, hand, (hand == HAND_A ? q->in_a : q->in_b) ? 0 : q->item, q->level)) show_status(TR("Die Tasche ist voll", "The bag is full"));
+    bool held = hand == HAND_A ? q->in_a : q->in_b, shoots = q->item == X_SHOOTER || q->item == X_SLINGSHOT, next = held && shoots && cross_next_seeds(gb);         // once through them all it is put away
+    if (shoots && (next || !held) && cross_seeds(gb) >= 0) {
+      static const char *const seeds[5][2] = {{"Glutkerne", "Ember Seeds"}, {"Duftkerne", "Scent Seeds"}, {"Pegasuskerne", "Pegasus Seeds"}, {"Sturmkerne", "Gale Seeds"}, {"Arkanumkerne", "Mystery Seeds"}};
+      show_status(seeds[cross_seeds(gb)][menu_english]);
+    } else if (shoots && held) show_status(TR("Abgelegt", "Put away"));
+    if (next) {
+      coop_sound(gb, SND_MENU_MOVE);
+      return true;
+    }
+    if (!cross_equip(gb, hand, held ? 0 : q->item, q->level)) show_status(TR("Die Tasche ist voll", "The bag is full"));
     else cross_store();
     world_fill(ages);
     return true;

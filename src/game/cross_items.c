@@ -12,9 +12,9 @@ bool gCrossPanel;
 
 // What an object is made of (Item, SpecialObject and Enemy have it in the same places)
 enum { ENABLED, ID, SUBID, VAR03, STATE, SUBSTATE, COUNTER1, COUNTER2, DIRECTION, ANGLE, Y, YH, X, XH, Z, ZH, SPEED, SPEED_Z = 0x14, RELATED1 = 0x16, RELATED2 = 0x18, VISIBLE = 0x1a, FLAGS_BACKUP = 0x1b, FLAGS, TILE,
-       ANIM_COUNTER = 0x20, ANIM_PARAMETER, COLLISION_TYPE = 0x24, RADIUS_Y = 0x26, RADIUS_X, HEALTH = 0x29, VAR2A, KNOCKBACK = 0x2d, STUN, VAR2F, VAR30, VAR31, VAR32, VAR33, VAR34, VAR39 = 0x39, VAR3C = 0x3c, VAR3D, VAR3F = 0x3f };
+       ANIM_COUNTER = 0x20, ANIM_PARAMETER, COLLISION_TYPE = 0x24, RADIUS_Y = 0x26, RADIUS_X, HEALTH = 0x29, VAR2A, KNOCKBACK = 0x2d, STUN, VAR2F, VAR30, VAR31, VAR32, VAR33, VAR34, VAR39 = 0x39, VAR3C = 0x3c, VAR3D, VAR3E, VAR3F };
 enum { CHAIN = 0x0b, BLOCK = 0x18, EMBER_SEED = 0x20, SEED_KINDS = 5, PARENT = 0xd2, WEAPON = 0xd6, FIRST_ITEM = 0xd6, ITEMS_END = 0xe0 };
-enum { SND_CLINK = 0x50, SND_THROW = 0x51, SND_MOVEBLOCK = 0x71, SND_SWORDSLASH = 0x74, SND_BOOMERANG = 0x78, SND_MYSTERY_SEED = 0x7b, SND_CONTAINER = 0x8b, SND_SWITCH2 = 0x8e, SND_SWITCH_HOOK = 0xa7, SND_STRIKE = 0xa6 };
+enum { SND_CLINK = 0x50, SND_THROW = 0x51, SND_MOVEBLOCK = 0x71, SND_SWORDSLASH = 0x74, SND_BOOMERANG = 0x78, SND_MYSTERY_SEED = 0x7b, SND_CONTAINER = 0x8b, SND_SWITCH2 = 0x8e, SND_SWITCH_HOOK = 0xa7, SND_STRIKE = 0xa6, SND_LIGHT_TORCH = 0x72, SND_GALE_SEED = 0x90, SND_SEED_SHOOTER = 0xcb, SND_SCENT = 0xd0 };
 enum { FLUTE_POSE = 0x1b, HOOK_BREAKS = 8, SPEED_80 = 0x14, SPEED_200 = 0x50, SPEED_300 = 0x78, RISE = 15 };
 enum { SOLID = 0x0f, BLOCK_TILE = 0xa5 };       // a tile number neither game does anything with
 
@@ -29,11 +29,11 @@ static struct {
 } S;
 static bool changed;                    // the item menu shows what was there before
 
-enum { W_CANE, W_ROD, W_SLINGSHOT, W_MAGNET, W_HOOK, WEAPONS, WEAPON_BYTES = 0x100 };
+enum { W_CANE, W_ROD, W_SLINGSHOT, W_MAGNET, W_HOOK, W_SHOOTER, WEAPONS, WEAPON_BYTES = 0x100 };
 static struct { int size; uint8_t data[WEAPON_BYTES]; } weapon[WEAPONS];
 
 void cross_pictures(GB *gb) {
-  static const struct { bool seasons; uint8_t header, to; } from[] = {{false, 0x1c, W_CANE}, {false, 0x1f, W_HOOK}, {true, 0x1c, W_ROD}, {true, 0x1d, W_SLINGSHOT}, {true, 0x1e, W_MAGNET}};
+  static const struct { bool seasons; uint8_t header, to; } from[] = {{false, 0x1c, W_CANE}, {false, 0x1d, W_SHOOTER}, {false, 0x1f, W_HOOK}, {true, 0x1c, W_ROD}, {true, 0x1d, W_SLINGSHOT}, {true, 0x1e, W_MAGNET}};
   size_t bank = (size_t)SYMBANK(uncmpGfxHeaderTable) * 0x4000;
   for (size_t i = 0; i < sizeof from / sizeof *from; i++) {
     if (from[i].seasons != (game_seasons != 0)) continue;
@@ -168,15 +168,14 @@ static int seed_kind(GB *gb) {
 
 static void shoot(GB *gb, uint8_t d, uint8_t *p) {
   if (p[STATE]) { until_shown(gb, d, p); return; }
-  int kind = seed_kind(gb), n = p[ID] == X_SLINGSHOT && level_of(X_SLINGSHOT) >= 2 ? 3 : 1;
+  int kind = seed_kind(gb), n = level_of(X_SLINGSHOT) >= 2 ? 3 : 1;
   DO(getNumFreeItemSlots);
   if (W8(wLinkSwimmingState) || W8(wIsSeedShooterInUse) || A <= n || kind < 0) { DO(clearParentItem); return; }
-  uint8_t aim = W8(wLinkAngle);
   DO(updateLinkDirectionFromAngle);
   DO(parentItemLoadAnimationAndIncState);
-  if (p[ID] == X_SLINGSHOT) { E = 0; DO(itemCreateChild); }
+  E = 0;
+  DO(itemCreateChild);
   uint8_t straight = (uint8_t)(link_(gb)[DIRECTION] * 8);
-  if (p[ID] == X_SHOOTER && aim < 0x20) straight = (uint8_t)((aim + 2) & 0x1c);                 // eight ways
   for (int i = 0; i < n; i++) {
     static const int8_t spread[] = {0, 2, -2};
     p[RELATED2 + 1] = 0xd0;
@@ -192,6 +191,73 @@ static void shoot(GB *gb, uint8_t d, uint8_t *p) {
   }
   DO_A(EMBER_SEED + kind, decNumActiveSeeds);
   coop_sound(gb, SND_STRIKE);
+}
+
+bool cross_next_seeds(GB *gb) {
+  for (int step = 1; step < SEED_KINDS; step++) {
+    int kind = seed_kind(gb), next = (kind + step) % SEED_KINDS;
+    if (kind < 0) return false;
+    if (!seeds_left(gb, next)) continue;
+    W8(wShooterSelectedSeeds) = (uint8_t)next;
+    return next > kind;
+  }
+  return false;
+}
+int cross_seeds(GB *gb) { return seed_kind(gb); }
+
+// The seed shooter as Labrynna has it: while its button is held Link stands and turns, by an eighth at a time, to where he is told;
+// let go of, it shoots. Holodrum's cartridge still has his poses for that and the shooter's own, it only never shows them.
+enum { TURN_FRAMES = 0x10, AFTER_SHOT = 0x0c, AIM_POSE = 0x38, AIM_POSE_CART = 0x40, MINECART = 0x0a, DIRECTION_KEYS = 0xf0, SHOT = 0x0f, BOUNCES = 3 };
+static void shooter_aim(uint8_t *p, int to) { p[ANGLE] = (uint8_t)(to & 7); p[COUNTER2] = TURN_FRAMES; }
+static void shooter_pose(GB *gb, uint8_t *p) {
+  p[VAR31] = (uint8_t)((object(gb, 0xd1)[ID] == MINECART ? AIM_POSE_CART : AIM_POSE) + p[ANGLE]);
+  p[VAR3F] = 4;
+}
+static void shooter_parent(GB *gb, uint8_t d, uint8_t *p) {
+  if (p[STATE] == 2) {
+    if (--p[COUNTER2]) return;
+    uint8_t keys = W8(wLinkAngle);
+    W8(wLinkAngle) = (uint8_t)(p[ANGLE] * 4);
+    DO(updateLinkDirectionFromAngle);
+    W8(wLinkAngle) = keys;
+    DO(clearParentItem);
+    return;
+  }
+  int kind = seed_kind(gb);
+  if (kind < 0 || W8(wLinkSwimmingState)) { DO(clearParentItem); return; }
+  int aim = W8(wLinkAngle) & 0x80 ? -1 : (W8(wLinkAngle) + 2) >> 2 & 7;           // where he is told to
+  if (!p[STATE]) {
+    DO(updateLinkDirectionFromAngle);
+    DO(parentItemLoadAnimationAndIncState);
+    E = 0;
+    DO(itemCreateChild);
+    shooter_aim(p, aim < 0 ? link_(gb)[DIRECTION] * 2 : aim);
+    shooter_pose(gb, p);
+    return;
+  }
+  DO(parentItemCheckButtonPressed);
+  if (!zero(gb)) {
+    bool turn = W8(wGameKeysJustPressed) & DIRECTION_KEYS;
+    if (!turn) turn = !--p[COUNTER2];
+    if (turn && aim >= 0) {
+      int way = (aim - p[ANGLE]) & 7;
+      if (way) shooter_aim(p, p[ANGLE] + (way & 4 ? -1 : 1));
+    }
+    shooter_pose(gb, p);
+    return;
+  }
+  if (W8(wIsSeedShooterInUse)) { DO(clearParentItem); return; }
+  p[RELATED2 + 1] = 0xd0;
+  B = (uint8_t)(EMBER_SEED + kind);
+  C = SHOT;
+  E = 1;
+  DO(itemCreateChildWithID);
+  if (carry(gb)) return;
+  object(gb, H)[ANGLE] = (uint8_t)(p[ANGLE] * 4);
+  DO_A(EMBER_SEED + kind, decNumActiveSeeds);
+  p[STATE] = 2;
+  p[COUNTER2] = AFTER_SHOT;
+  coop_sound(gb, SND_SEED_SHOOTER);
 }
 
 static bool light_enemy(const uint8_t *o) { return o[ENABLED] && o[ID] >= 0x08 && o[ID] < 0x60 && o[STATE] >= 8 && o[COLLISION_TYPE] & 0x80 && o[HEALTH]; }
@@ -292,7 +358,8 @@ bool cross_parent(GB *gb) {
   switch (p[ID]) {
   case X_CANE: case X_ROD: swing(gb, d, p); break;
   case X_HOOK: hook_parent(gb, d, p); break;
-  case X_SLINGSHOT: case X_SHOOTER: shoot(gb, d, p); break;
+  case X_SLINGSHOT: shoot(gb, d, p); break;
+  case X_SHOOTER: shooter_parent(gb, d, p); break;
   case X_MAGNET: magnet_parent(gb, d, p); break;
   case X_HARP: harp_parent(gb, d, p); break;
   default: cape_parent(gb, d, p);
@@ -622,8 +689,115 @@ static void chain(GB *gb, uint8_t d, uint8_t *o) {
   DO(objectSetVisible83);
 }
 
+// --- what the seed shooter shoots -------------------------------------------------------------------
+
+static bool shot(const uint8_t *o) { return game_seasons && o[ID] >= EMBER_SEED && o[ID] < EMBER_SEED + SEED_KINDS && o[SUBID] == SHOT; }
+
+// What a seed is there for, bushes and trees that burn and torches, it does not bounce off. Labrynna's table, with Holodrum's tiles.
+static bool seed_takes(GB *gb, uint8_t tile) {
+  static const uint8_t burns[] = {0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xcb, 0xd8, 0xe5};
+  enum { SUBROSIA = 1, MAKU_TREE, DUNGEONS = 4, TORCH = 0x08, LIT_TORCH };
+  uint8_t place = W8(wActiveCollisions);
+  if (place == DUNGEONS) return tile == TORCH || tile == LIT_TORCH;
+  return place <= MAKU_TREE && place != SUBROSIA && memchr(burns, tile, sizeof burns);
+}
+
+// Whether there is something in its way at that place: walls, but not ledges it may pass at its height
+static bool seed_blocked(GB *gb, uint8_t d, const uint8_t *o, int dy, int dx) {
+  SET_BC((uint8_t)(o[YH] + dy) << 8 | (uint8_t)(o[XH] + dx));
+  DO(checkTileCollisionAt_allowHoles);
+  if (!carry(gb)) return false;
+  SET_BC((uint8_t)(o[YH] + dy) << 8 | (uint8_t)(o[XH] + dx));
+  DO(getTileAtPosition);
+  E = A;
+  if (seed_takes(gb, E)) return false;          // it goes on until it is there
+  B = o[ANGLE];
+  DO(checkTileIsPassableFromDirection);
+  if (!carry(gb)) return true;
+  return !zero(gb) && (uint8_t)(o[VAR3E] + A) & 0x80;
+}
+
+// True: it goes off here.
+static bool seed_bounces(GB *gb, uint8_t d, uint8_t *o) {
+  DO(objectGetTileAtPosition);
+  if (seed_takes(gb, A)) return true;
+  bool up_down, sideways;
+  if (o[ANGLE] & 4) {
+    int dy = o[ANGLE] < 8 || o[ANGLE] >= 0x18 ? -4 : 3, dx = o[ANGLE] < 0x10 ? 3 : -4;
+    up_down = seed_blocked(gb, d, o, dy, 0);
+    sideways = seed_blocked(gb, d, o, 0, dx);
+    DO(itemCheckCanPassSolidTile);              // it remembers what it is over
+    if (!up_down && !sideways) return false;
+  } else {
+    DO(objectCheckTileCollision_allowHoles);
+    if (!carry(gb)) return false;
+    DO(itemCheckCanPassSolidTile);
+    if (zero(gb)) return false;
+    up_down = sideways = true;
+  }
+  o[KNOCKBACK] = 0;
+  if (!--o[VAR34]) return true;
+  uint8_t a = o[ANGLE];
+  if (up_down && sideways) a ^= 0x10;
+  else a = (uint8_t)((up_down ? 0x10 - a : -a) & 0x1f);
+  o[ANGLE] = a;
+  return false;
+}
+
+static void seed_goes_off(GB *gb, uint8_t d, uint8_t *o) {
+  static const struct { uint8_t flags, tile, frames, sound; } as[SEED_KINDS] = {
+    {0x0a, 0x06, 0x3a, SND_LIGHT_TORCH}, {0x0b, 0x10, 0x3c, SND_SCENT}, {0x09, 0x18, 0, SND_LIGHT_TORCH}, {0x09, 0x28, 0x1e, SND_GALE_SEED}, {0x08, 0x18, 0, SND_MYSTERY_SEED}};
+  enum { EMBER, SCENT, PEGASUS, GALE, MYSTERY, BREAKS_GALE = 0x0d };
+  int kind = o[ID] - EMBER_SEED;
+  DO(itemAnimate);
+  if (kind == GALE) { DO_A(BREAKS_GALE, itemTryToBreakTile); o[COLLISION_TYPE] &= 0x7f; }
+  else if (kind != EMBER) o[COLLISION_TYPE] = 0;
+  set_state(o, 3);
+  o[FLAGS_BACKUP] = o[FLAGS] = as[kind].flags;
+  o[TILE] = as[kind].tile;
+  o[COUNTER1] = as[kind].frames;
+  coop_sound(gb, as[kind].sound);
+  if (kind != SCENT && kind != PEGASUS) DO(objectSetVisible82);
+}
+
+static void seed_flies(GB *gb, uint8_t d, uint8_t *o) {
+  if (!o[STATE]) {
+    static const int8_t from[8][2] = {{-14, -4}, {-4, 11}, {5, 12}, {9, 11}, {13, 3}, {10, -8}, {5, -13}, {-8, -8}};
+    enum { MYSTERY = 0x24, AS_EMBER = 0x9b };
+    DO(itemLoadAttributesAndGraphics);
+    DO_A(0, itemSetAnimation);
+    DO(objectSetVisiblec1);
+    o[STATE] = 1;
+    o[SPEED_Z] = 0xe0;
+    o[SPEED_Z + 1] = 0xff;
+    o[VAR34] = BOUNCES;
+    const int8_t *at = from[o[ANGLE] >> 2 & 7];
+    o[YH] = (uint8_t)(o[YH] + at[0]);
+    o[XH] = (uint8_t)(o[XH] + at[1]);
+    o[ZH] -= 2;
+    W8(wIsSeedShooterInUse)++;
+    o[SPEED] = SPEED_300;
+    if (o[ID] == MYSTERY) {                     // what it will be to an enemy
+      DO(getRandomNumber_noPreserveVars);
+      o[VAR03] = A & 3;
+      o[COLLISION_TYPE] = (uint8_t)(AS_EMBER + o[VAR03]);
+    }
+    return;
+  }
+  DO(itemUpdateDamageToApply);
+  if (seed_bounces(gb, d, o)) { seed_goes_off(gb, d, o); return; }
+  DO(objectCheckWithinRoomBoundary);
+  if (carry(gb)) DO(objectApplySpeed);
+  else DO(seedItemDelete);
+}
+
 bool cross_item(GB *gb) {
   uint8_t d = D, *o = object(gb, d), id = o[ID];
+  if (shot(o) && (!o[STATE] || (o[STATE] == 1 && !o[VAR2A]))) {         // that it hit someone, and what comes after, is as with the slingshot's
+    seed_flies(gb, d, o);
+    D = d;
+    return true;
+  }
   if (!(foreign(id) && id != X_HARP) && !(game_seasons && (id == CHAIN || id == BLOCK))) return false;
   switch (id) {
   case X_CANE: case X_ROD: swung(gb, d, o); break;
@@ -634,6 +808,12 @@ bool cross_item(GB *gb) {
     if (o[STATE]) break;
     show_weapon(gb, d, W_SLINGSHOT);
     o[FLAGS_BACKUP] = o[FLAGS] = (uint8_t)(level_of(X_SLINGSHOT) | 8);
+    DO(objectSetVisible81);
+    break;
+  case X_SHOOTER:
+    if (o[STATE]) break;
+    show_weapon(gb, d, W_SHOOTER);
+    o[VAR30] = 0xff;
     DO(objectSetVisible81);
     break;
   case X_MAGNET:
@@ -651,6 +831,19 @@ bool cross_item_post(GB *gb) {
   if (foreign(id) && (id == X_CANE || id == X_ROD)) {
     if (o[RELATED1 + 1] >= PARENT && o[RELATED1 + 1] < WEAPON) object(gb, o[RELATED1 + 1])[ANIM_PARAMETER] &= (uint8_t)~0x40;     // it cuts nothing
     return false;                       // the rest is as with a sword
+  }
+  if (game_seasons && id == X_SHOOTER) {
+    const uint8_t *l = link_(gb), *p = object(gb, PARENT);
+    DO(cpRelatedObject1ID);
+    if (!zero(gb)) DO(itemDelete);
+    else {
+      o[RADIUS_Y] = o[RADIUS_X] = 0;
+      o[YH] = l[YH]; o[XH] = l[XH]; o[ZH] = l[ZH];
+      if (o[RELATED1 + 1] >= PARENT && o[RELATED1 + 1] < WEAPON) p = object(gb, o[RELATED1 + 1]);
+      if (o[VAR30] != p[ANGLE]) { o[VAR30] = p[ANGLE]; DO_A(p[ANGLE], itemSetAnimation); }
+    }
+    D = d;
+    return true;
   }
   if (!game_seasons || (id != X_HOOK && id != CHAIN)) return false;
   uint8_t *hook = object(gb, WEAPON);
