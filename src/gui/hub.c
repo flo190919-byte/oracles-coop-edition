@@ -135,18 +135,26 @@ static int one_row(MultiplayerMenu *m, int i, float height, bool marked) {
   if (own_choices) { if (r->enabled && gui_tapped(id)) m->sel = i; }        // beside the choices: only marks it
   else if (r->enabled && gui_tapped(id)) { m->sel = i; tapped = i; }
   UiColor fg = r->strong ? t->on_hi : r->enabled ? t->paper : t->muted;
-  Clay_Color back = r->strong ? gui_rgba(t->accent, r->enabled ? selected ? 255 : 215 : 70) : selected ? gui_rgba(t->hi, 38) : gui_rgba(WHITE, m->home || r->side || m->entering || r->kind == ROW_CODE || r->kind == ROW_BUTTON ? 15 : 0);
+  Clay_Color back = r->danger ? gui_rgba(t->error, 235) : r->strong ? gui_rgba(t->accent, r->enabled ? selected ? 255 : 215 : 70) : selected ? gui_rgba(t->hi, 38) : gui_rgba(WHITE, m->home || r->side || m->entering || r->kind == ROW_CODE || r->kind == ROW_BUTTON ? 15 : 0);
   CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(height))}, .padding = {gui_px(12), gui_px(10), 0, 0}, .childGap = gui_px(8), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
         .backgroundColor = back, .cornerRadius = corner(9), .border = selected ? edge(r->strong ? t->paper : t->hi, 255, 1.5f) : (Clay_BorderElementConfig){0}}) {
     if (r->strong && !r->value[0]) spacer();
-    text(r->label, m->home || r->strong ? 15 : 14, r->strong ? FONT_BOLD : FONT_TEXT, fg);
-    spacer();
+    if (r->sub[0]) CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(3)}}) {
+      CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
+        text(r->label, 15, FONT_BOLD, fg);
+        spacer();
+        text(r->value, 13, r->done ? FONT_BOLD : FONT_TEXT, r->done ? t->accent : t->hi);
+      }
+      text(r->sub, 12.5f, FONT_TEXT, t->soft);
+    }
+    else text(r->label, m->home || r->strong ? 15 : 14, r->strong ? FONT_BOLD : FONT_TEXT, fg);
+    if (!r->sub[0]) spacer();
     if (own_choices) { int c = choices(r, i, selected); if (c != GUI_NONE) { m->sel = i; tapped = c; } }
     else if (r->kind == ROW_TOGGLE) { if (r->value[0]) text(r->value, 12, FONT_TEXT, t->muted); toggle(r->on, r->enabled); }
     else if (r->kind == ROW_CODE) {
       text(r->value, r->enabled ? 13.5f : 13, r->enabled ? FONT_BOLD : FONT_TEXT, r->enabled ? t->hi : t->muted);
       if (r->enabled) CLAY({.layout = {.padding = {gui_px(8), gui_px(8), gui_px(2), gui_px(2)}}, .backgroundColor = gui_rgba(t->accent, 50), .cornerRadius = corner(6)}) text(TR("Kopieren", "Copy"), 12, FONT_TEXT, t->accent);
-    } else if (r->value[0]) text(r->value, 13, r->done ? FONT_BOLD : FONT_TEXT, r->strong ? t->on_hi : r->done ? t->accent : t->muted);
+    } else if (r->value[0] && !r->sub[0]) text(r->value, 13, r->done ? FONT_BOLD : FONT_TEXT, r->strong ? t->on_hi : r->done ? t->accent : t->muted);
   }
   return tapped;
 }
@@ -163,7 +171,7 @@ static int rows(MultiplayerMenu *m, bool side, float height) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(8)}}) {
         for (int k = 0; k < n; k++) {
           // halves of the same width, whatever is in them
-          CLAY({.layout = {.sizing = {n > 1 ? CLAY_SIZING_PERCENT(n < 4 ? 1.0f / n : k ? 0.21f : 0.37f) : CLAY_SIZING_GROW(0)}}}) { int c = one_row(m, i + k, height, marked); if (c != GUI_NONE) tapped = c; }
+          CLAY({.layout = {.sizing = {n > 1 ? CLAY_SIZING_PERCENT(m->row[i].sub[0] ? k ? 0.17f : 0.815f : n < 4 ? 1.0f / n : k ? 0.21f : 0.37f) : CLAY_SIZING_GROW(0)}}}) { int c = one_row(m, i + k, m->row[i].sub[0] ? 54 : height, marked); if (c != GUI_NONE) tapped = c; }
         }
       }
     }
@@ -296,7 +304,7 @@ int gui_multiplayer(MultiplayerMenu *m, const GuiFrame *f) {
         tapped = head(m);
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .childGap = gui_px(16)}}) {
           int c;
-          CLAY({.id = CLAY_ID("MultiList"), .layout = {.sizing = {CLAY_SIZING_PERCENT(m->dashboard ? 0.69f : 0.5f), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(m->dashboard ? 5 : 7), .padding = CLAY_PADDING_ALL(gui_px(m->dashboard ? 10 : 0))}, .backgroundColor = m->dashboard ? (Clay_Color){6, 8, 14, 170} : gui_clear(), .cornerRadius = corner(12),
+          CLAY({.id = CLAY_ID("MultiList"), .layout = {.sizing = {CLAY_SIZING_PERCENT(m->dashboard || (m->rows && m->row[0].sub[0]) ? 0.69f : 0.5f), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(m->dashboard ? 5 : 7), .padding = CLAY_PADDING_ALL(gui_px(m->dashboard ? 10 : 0))}, .backgroundColor = m->dashboard ? (Clay_Color){6, 8, 14, 170} : gui_clear(), .cornerRadius = corner(12),
                 .clip = {.vertical = true, .childOffset = Clay_GetScrollOffset()}}) if ((c = rows(m, false, line)) != GUI_NONE) tapped = c;
           CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(10)}}) {
             stage(m);

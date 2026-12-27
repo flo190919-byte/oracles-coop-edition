@@ -119,9 +119,15 @@ void rando_other_world(bool started, bool mermaid_suit, uint8_t essences);
 // An owl statue speaks: in a run it tells where something lies. rando_owl: showText is about to show the text of the
 // statue with this subid; true when a hint was put in its place. What was told, by anybody, is kept in the run's folder.
 bool rando_owl(struct GB *gb, uint8_t subid);
-typedef struct { char text[2][160]; int finder; bool done; } RandoHint;     // English, German; finder: who read it; done: the thing is found
+typedef struct { char text[2][200]; int finder; bool done, bought; } RandoHint;     // English, German; finder: who read or bought it; done: the thing is found
 int rando_hints(void);
 RandoHint rando_hint(int i);            // the newest first
+// For rupees the logic itself gives a hint: a thing that brings Link on and that he can get to with what he has now, and exactly
+// where it lies. Not in race mode, so not with a daily seed either. rando_next_hint: the place, -1 when there is none.
+enum { HINT_PRICE = 50 };
+bool rando_sells_hints(void);
+int rando_next_hint(void);
+void rando_buy_hint(int place);
 
 // For tests, the menu and the spoiler file.
 typedef struct {

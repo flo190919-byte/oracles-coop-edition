@@ -124,6 +124,20 @@ static void dungeons(const Checklist *c) {
   }
 }
 
+// True when the button that buys one is tapped.
+static bool hint_shop(const Checklist *c) {
+  if (!c->offer) return false;
+  Clay_ElementId id = CLAY_ID("BuyHint");
+  bool over = c->sells && gui_mouse_hovering() && Clay_PointerOver(id);
+  UiColor back = c->sure ? AMBER : GREEN;
+  CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(14), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
+    CLAY({.id = id, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(40))}, .padding = {gui_px(18), gui_px(18), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
+          .backgroundColor = c->sells ? gui_rgba(back, over ? 255 : 225) : gui_rgba(WHITE, 24), .cornerRadius = corner(12)}) text(c->offer, 15, FONT_BOLD, c->sells ? NIGHT : SOFT);
+    CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}}}) if (c->offer_note) words(c->offer_note, 13, FONT_TEXT, SOFT, false);
+  }
+  return c->sells && gui_tapped(id);
+}
+
 static void hints(const Checklist *c) {
   if (!c->hints) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .padding = {gui_px(60), gui_px(60), gui_px(60), 0}}})
@@ -175,7 +189,7 @@ int gui_checklist(const Checklist *c, const GuiFrame *f) {
     }
     progress(c);
     if (c->page == CHECK_ITEMS || c->page == CHECK_TRADES) items(c);
-    else if (c->page == CHECK_HINTS) hints(c);
+    else if (c->page == CHECK_HINTS) { if (hint_shop(c)) tapped = CHECK_BUY; hints(c); }
     else dungeons(c);
     if (c->note[0]) words(c->note, 12.5f, FONT_TEXT, SOFT, false);
   }

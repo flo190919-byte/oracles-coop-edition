@@ -430,13 +430,22 @@ static void sprite_line_put(const GBSample *s, int d, int sx, int sy, uint8_t ti
   }
 }
 
+// In the game of hide and seek in the Fairies' Woods no sprite reaches past the 160 pixels of the scene (game/offscreen.c).
+static bool scene_inside;
+static bool fairies_play(const GBSample *s) {
+  enum { FOREST_FAIRY = 0x49 };
+  if (rd(s, ages_ram.group)) return false;
+  for (int page = 0; page < 16; page++) if (s->wram[1][page << 8 | 0x40] && s->wram[1][page << 8 | 0x41] == FOREST_FAIRY) return true;
+  return false;
+}
+
 // list_only: the off-screen list across the whole width and not the OAM (a copy's room objects)
 static void sprite_line(const GBSample *s, int y, bool list_only, SpriteLine *out) {
   for (int x = 0; x < WIDE_W; x++) out->c[x] = -1;
   if (!(s->line_lcdc[y] & 0x02)) return;
   int d = s->line_drawn[y];
   const uint8_t *oam = s->drawn_oam[d];
-  for (int i = 0; i < 40 && !list_only; i++) {
+  for (int i = 0; i < 40 && !list_only && !scene_inside; i++) {
     int sx = oam[i * 4 + 1] - 8;
     if (hero_is_drawn() && link_tile(oam[i * 4 + 2], oam[i * 4 + 3])) continue;
     if (sx < 0 || sx > FB_W - 8) sprite_line_put(s, d, sx, oam[i * 4] - 16, oam[i * 4 + 2], oam[i * 4 + 3], y, false, out);
@@ -512,6 +521,20 @@ static void slot_icons(const GBSample *s, const WideOptions *o, SlotIcons *si) {
   for (int i = 0; i < (o->extra_slots == 4 ? 6 : 2); i++) {
     si->on[i] = o->extra_slots && o->rom && o->slot_item[i] &&
                 wide_item_icon(o->rom, o->rom_size, o->seasons, o->slot_item[i], &s->wram[0][0x600], &si->icon[i]);
+    if (o->extra_slots && o->made[i].there) {
+      WideItemIcon *ic = &si->icon[i];
+      si->on[i] = true;
+      si->count[i] = o->made[i].count;
+      ic->halves = 2;
+      for (int half = 0; half < 2; half++) {
+        ic->pal[half] = o->made[i].palette[half] & 7;
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 8; x++) {
+          const uint8_t *line = &o->made[i].tiles[half * 32 + y * 2];
+          ic->ci[y][half * 8 + x] = (uint8_t)((line[0] >> (7 - x) & 1) | (line[1] >> (7 - x) & 1) << 1);
+        }
+      }
+      continue;
+    }
     if (!si->on[i]) continue;
     si->count[i] = wide_item_count(o->seasons, o->slot_item[i], &s->wram[0][0x600]);
   }
@@ -829,6 +852,7 @@ void wide_render(const GBSample *s, const WideOptions *o, uint8_t *out) {
   hud_relabel(s, o->glyph[2], o->glyph[3], middle);
   const GameRam *r = o->seasons ? &seasons_ram : &ages_ram;
   memset(a.resolved, 0, sizeof a.resolved);
+  scene_inside = !o->seasons && fairies_play(s);
   a.s = s;
   a.o = o;
   a.v = view_of(s, r);

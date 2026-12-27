@@ -35,6 +35,7 @@ typedef struct {
   bool compact;                 // 16:10 viewport
   const uint8_t *diamond_order; // slots at top, left, bottom, right, L, R (NULL: Nintendo order)
   WideItemHud item_hud;         // layout in widescreen six-item mode
+  struct { bool there; uint8_t tiles[64], palette[2]; int count; } made[6];      // a picture of its own for a slot, where slot_item has none
   const uint8_t *rupee_tile;    // native HUD tile, 8x8 in Game Boy 2bpp format
 } WideOptions;
 

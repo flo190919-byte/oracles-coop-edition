@@ -707,6 +707,26 @@ static void icon(GB *gb, int hand, const CrossHand *h) {
   }
 }
 
+bool cross_picture(GB *gb, int hand, uint8_t tiles[64], uint8_t palette[2], int *count) {
+  const CrossHand *h = &hands()[hand];
+  if (!h->item) return false;
+  const Picture *p = picture_in_hand(!game_seasons, h->item, h->level);
+  int kind = seed_kind(gb);
+  if (kind < 0) kind = W8(wShooterSelectedSeeds) < SEED_KINDS ? W8(wShooterSelectedSeeds) : 0;
+  *count = -1;
+  if (picture_with_seeds(!game_seasons, h->item, h->level, kind, tiles, palette)) { int left = seeds_left(gb, kind); *count = (left >> 4) * 10 + (left & 15); return true; }
+  if (!p) return false;
+  memcpy(tiles, p->tiles, PICTURE_BYTES);
+  palette[0] = palette[1] = p->palette;
+  return true;
+}
+
+void cross_bar_anew(GB *gb) {
+  W8(wLoadedItemGraphic1) = W8(wLoadedItemGraphic2) = 0xff;
+  W8(wStatusBarNeedsRefresh) = 0xff;
+  if (!W8(wPaletteThread_mode)) H8(hDirtySprPalettes) = 0xff;           // a fade writes them by itself
+}
+
 void cross_frame(GB *gb, bool on) {
   if (S.locked && (object(gb, WEAPON)[ID] != X_HOOK || !object(gb, WEAPON)[ENABLED])) swap_over(gb);
   if (!loadout_file_running(gb)) return;

@@ -79,7 +79,7 @@ int gui_mods(const ModInfo *official, const bool *enabled, int selected, bool pl
 
 // The start hub, and multiplayer and the randomizer (F6): what the page says and its rows; entering shows the code, name
 // or seed being typed.
-#define MULTI_ROWS 80
+#define MULTI_ROWS 128
 // The letters to pick from without a keyboard, in rows of KEY_COLUMNS; the last one takes a letter back.
 #define KEY_COLUMNS 10
 #define KEYS 40
@@ -102,6 +102,8 @@ typedef struct {
   const char *section;          // the heading over it
   int line, col;                // rows of one line stand beside each other
   bool side, strong;            // in the right column; the page's main button
+  bool danger;                  // cannot be undone: red
+  char sub[128];                // a second line under it, small: such a line is taller, and what is beside it narrow
 } MultiplayerRow;
 typedef struct { bool shown, there, me, ready; char name[24], doing[48]; SDL_Texture *face; } HubPlayer;
 typedef enum { BADGE_OFF, BADGE_WAIT, BADGE_ON, BADGE_BAD } HubBadge;
@@ -144,11 +146,12 @@ void gui_race_results(const char *title, const char *const lines[], int n, const
 #define CHECKLIST_ROWS 9
 #define TRACKED 12
 #define CHECKLIST_HINTS 48
-enum { CHECK_ITEMS, CHECK_AGES, CHECK_SEASONS, CHECK_TRADES, CHECK_HINTS, CHECK_PAGES };        // trades: the things of the trading sequences, only when they are mixed
+enum { CHECK_ITEMS, CHECK_AGES, CHECK_SEASONS, CHECK_TRADES, CHECK_HINTS, CHECK_PAGES, CHECK_BUY };          // CHECK_BUY: a tap on the button that buys a hint
+// trades: the things of the trading sequences, only when they are mixed
 enum { DUNGEON_KEY, DUNGEON_BOSS_KEY, DUNGEON_MAP, DUNGEON_COMPASS, DUNGEON_ESSENCE, DUNGEON_THINGS };
 typedef struct { const char *name; int keys, total; bool have[DUNGEON_THINGS]; SDL_Texture *icon[DUNGEON_THINGS]; } ChecklistRow;
 typedef struct { const char *name; char badge[16]; bool have, waits; SDL_Texture *icon; } TrackedItem;           // waits: found, and there when Link goes to that world
-typedef struct { char text[160], by[40]; bool done; } ChecklistHint;    // done: the thing it is about was found
+typedef struct { char text[200], by[64]; bool done; } ChecklistHint;    // done: the thing it is about was found
 typedef struct {
   int page, rows, hints, scroll;        // scroll: the hint to be seen
   bool there;                   // the page's world has a save file
@@ -159,6 +162,8 @@ typedef struct {
   int found[2], all[2];         // checks, by world
   char note[160], goal[100];    // goal: the essences the finale takes
   bool goal_met, trades;
+  bool sells, sure;             // the hints page: one can be bought; the button was pressed once
+  const char *offer, *offer_note;               // what the button says, and beside it why not, or what Link has
 } Checklist;
 int gui_checklist(const Checklist *c, const GuiFrame *f);
 

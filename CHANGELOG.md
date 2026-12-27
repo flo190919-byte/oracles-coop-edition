@@ -7,6 +7,21 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.3.3 – Run-Auswahl und gekaufte Hinweise (2026-12-27)
+
+Alle Mitspieler brauchen 1.3.3. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Neu
+- **Alle Randomizer-Durchgänge zur Auswahl**: „Randomizer fortsetzen“ zeigt jetzt eine Liste aller begonnenen Durchgänge mit Modus, Seed, Essenzen, Checks, Spielzeit und Datum, den zuletzt gespielten zuerst. Auch ältere aus früheren Versionen stehen darin. Gibt es nur einen, geht es wie bisher sofort los.
+- **Nichts geht mehr verloren**: Ein neues Spiel lässt die anderen Durchgänge unberührt in der Liste. Neben jedem Eintrag steht „Löschen“, mit einer Rückfrage davor.
+- **Fortschritts-Hinweis kaufen (50 Rubine)**: im Pausemenü unter Items & Checkliste > Hinweise. Die Logik sucht nach allem, was bisher gefunden wurde, ein wichtiges Item heraus, das du jetzt schon holen kannst, und nennt den genauen Fundort, bei getauschten Dungeon-Eingängen auch den Eingang. Der Hinweis bleibt im Logbuch, im Koop bei allen. Gibt es nichts Neues, kostet es nichts. Im Race-Modus und im Daily Seed ist der Kauf gesperrt.
+
+#### Behoben
+- **Textbox im Breitbild 16:10**: Mit sechs Item-Tasten lagen die Item-Kästen über den ersten Buchstaben der Textbox, zum Beispiel bei den Feen im Feengehölz. In Gesprächen und Szenen machen sie jetzt Platz.
+- **Feen im Feengehölz (Ages)**: Beim Versteckspiel sind sie im Breitbild nicht mehr am Bildrand zu sehen, während sie warten oder wegfliegen.
+- **Item-Leiste nach dem Weltenwechsel**: Bilder, Farben und Zahlen werden nach jeder Reise vollständig neu geladen, bei eigenen Items und bei Cross-Items.
+- **Cross-Items bei sechs Item-Tasten**: Ihre Kästen blieben leer. Jetzt zeigen sie Bild und Kernzahl.
+
 ### v1.3.2 – Tauschhaken in beiden Welten (2026-12-27)
 
 Alle Mitspieler brauchen 1.3.2. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -386,6 +401,21 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.3.3 – Choose Your Run and Buy Hints (2026-12-27)
+
+All players need 1.3.3. Saves, runs already begun and setup codes stay valid.
+
+#### New
+- **All randomizer runs to choose from**: "Continue randomizer" now lists every run you have begun, with mode, seed, essences, checks, time played and date, the one played last first. Older ones from earlier versions are in it, too. With only one it starts at once, as before.
+- **Nothing gets lost**: A new game leaves the other runs untouched in the list. Beside each is "Delete", which asks first.
+- **Buy a progress hint (50 rupees)**: in the pause menu under Items & checklist > Hints. From everything found so far the logic picks something important that you can get right now and names the exact place, with the entrance when the dungeon entrances are mixed. The hint stays in the log, in co-op for everybody. When there is nothing new it costs nothing. In race mode and with a daily seed none are sold.
+
+#### Fixed
+- **Text box in 16:10 widescreen**: With six item buttons the item boxes lay over the first letters of the text box, for example with the fairies in the Fairies' Woods. They now make room in conversations and scenes.
+- **Fairies in the Fairies' Woods (Ages)**: During hide and seek they no longer show at the edge of the widescreen picture while they wait or fly off.
+- **Item bar after changing worlds**: Pictures, colours and numbers are loaded anew after every trip, for the world's own items and for cross items.
+- **Cross items with six item buttons**: Their boxes stayed empty. Now they show the picture and how many seeds are left.
 
 ### v1.3.2 – Switch Hook in Both Worlds (2026-12-27)
 

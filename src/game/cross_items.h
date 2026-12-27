@@ -17,6 +17,11 @@ void cross_clear(void);                 // a new game is loaded, or it is switch
 bool cross_equip(struct GB *gb, int hand, uint8_t item, uint8_t level);
 // After each frame of the active game, with whether it is allowed at all: the picture in the status bar, and what goes on by itself.
 void cross_frame(struct GB *gb, bool on);
+// The same picture for the six boxes beside the room: 64 bytes of tiles, the palettes of its halves, how many seeds (-1: nothing is
+// counted). False when there is nothing of ours in that hand.
+bool cross_picture(struct GB *gb, int hand, uint8_t tiles[64], uint8_t palette[2], int *count);
+// Link has come to this world: the bar's pictures, colours and numbers are all loaded anew, ours and the game's own.
+void cross_bar_anew(struct GB *gb);
 // The pictures of the things in use, from the ROM of the active game, for the other one.
 void cross_pictures(struct GB *gb);
 

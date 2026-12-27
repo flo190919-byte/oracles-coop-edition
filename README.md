@@ -3,7 +3,7 @@
 **Two classic Zelda adventures, connected into one game, for one to three players.**
 Native PC port · online co-op · a randomizer across both worlds · Windows & Linux
 
-[**Download v1.3.2**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
+[**Download v1.3.3**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
 
 ![Three players fight a boss together and share its health bar](docs/coop.png)
 
@@ -49,11 +49,11 @@ Built on **[kirby-letsgo/oracles-decomp](https://github.com/kirby-letsgo/oracles
 You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodified **European** versions (the USA versions work, too). The randomizer and travelling between the worlds need both.
 
 **Windows**
-1. Download `Oracles-Coop-v1.3.2-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
+1. Download `Oracles-Coop-v1.3.3-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
 2. Start `Oracles.exe`. If Windows warns about an unknown program (the file is not signed), choose "More info", then "Run anyway".
 
 **Linux and Steam Deck**
-1. Download `Oracles-Coop-v1.3.2-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
+1. Download `Oracles-Coop-v1.3.3-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
 2. Start `./Oracles`. If it is not executable: `chmod +x Oracles`. The Steam Deck has not been tested yet.
 
 **Then, on both**
@@ -96,6 +96,7 @@ You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodifi
 - **Mods:** Lua mods from the `mods/` folder, switched on and off in the hub, with an example to start from ([MODDING.md](MODDING.md)).
 - **Companion flutes:** optionally three separate flutes for Ricky, Dimitri and Moosh in the pool; `Select` on the flute changes between the ones found.
 - **Owl hints:** owl statues tell where important things lie. All players share the log.
+- **Bought hints:** in the pause menu, `Items & checklist > Hints`, 50 rupees buy a progress hint: something important you can get right now, and exactly where it is. Not in race mode and not with a daily seed.
 - **Extra rules**, each with its own switch: hero mode (no hearts from grass and enemies, double damage), shared hearts (one bar of life for all), chaos chests (every tenth to fifteenth chest has a surprise) and music shuffle across both games.
 - **Setup code:** copies seed, mode and all switches as a short text (`ORC12-...`) and takes one over from the clipboard.
 - Presets, starting sword, intro skip, enemy damage 1x to 4x, faster enemies.
@@ -108,7 +109,7 @@ You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodifi
 - **22 achievements**; six of them open new tunic colours for Link
 - **Run summary** after the last boss: time, places found, deaths, finds of the others and the setup code, also as `summary.txt`
 - Emergency warp, save states, widescreen, screen filters
-- Before each new run the previous one is saved to `backup_previous/`.
+- **As many randomizer runs as you like:** `Continue randomizer` lists them all with mode, seed, progress, time played and date. Go on with any of them, or delete it.
 
 The menus are in German or English: change it with the `DE | EN` switch at the top right of the hub or in the settings. A few rare messages are English only.
 
@@ -165,7 +166,7 @@ The original project and this extension were written largely with the help of AI
 | Linux, Steam Deck | `~/.local/share/oracles-decomp/oracles` |
 
 - Every randomizer run has a folder of its own in `randomizer/<run>/`, with its saves, `spoiler.txt` and, once it is finished, `summary.txt`. Races, daily seeds and the boss rush have no `spoiler.txt`.
-- The normal games are saved in the folders `ages-eu` and `seasons-eu` (USA versions: `ages` and `seasons`). Earlier runs are in `backup_previous/`.
+- The normal games are saved in the folders `ages-eu` and `seasons-eu` (USA versions: `ages` and `seasons`). A normal game that a new one replaces is copied to `backup_previous/`.
 - Updating is safe: unpack the new version wherever you like and start it, the data folder stays.
 
 **The lobby does not connect.**
@@ -208,11 +209,11 @@ Die Screenshots stehen [oben im englischen Teil](#screenshots). Das Spiel selbst
 Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die unveränderten **Europa-Fassungen** (die USA-Fassungen gehen auch). Für Randomizer und Weltenreise sind beide nötig.
 
 **Windows**
-1. `Oracles-Coop-v1.3.2-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
+1. `Oracles-Coop-v1.3.3-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
 2. `Oracles.exe` starten. Warnt Windows vor einem unbekannten Programm (die Datei ist nicht signiert): „Weitere Informationen“, dann „Trotzdem ausführen“.
 
 **Linux und Steam Deck**
-1. `Oracles-Coop-v1.3.2-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
+1. `Oracles-Coop-v1.3.3-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
 2. `./Oracles` starten. Ist die Datei nicht ausführbar: `chmod +x Oracles`. Auf dem Steam Deck ist es noch nicht getestet.
 
 **Danach auf beiden**
@@ -255,6 +256,7 @@ Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die
 - **Mods:** Lua-Mods aus dem `mods/`-Ordner, im Hub ein- und ausschaltbar, mit einem Beispiel zum Anfangen ([MODDING.md](MODDING.md), auch auf Deutsch).
 - **Begleiter-Flöten:** auf Wunsch drei einzelne Flöten für Ricky, Dimitri und Moosh im Pool; `Select` auf der Flöte wechselt zwischen den gefundenen.
 - **Eulen-Hinweise:** Eulenstatuen verraten, wo wichtige Gegenstände liegen. Das Logbuch teilen alle Mitspieler.
+- **Gekaufte Hinweise:** Im Pausemenü unter `Items & Checkliste > Hinweise` gibt es für 50 Rubine einen Fortschritts-Hinweis: ein wichtiges Item, das du jetzt schon holen kannst, mit genauem Fundort. Nicht im Race-Modus und nicht im Daily Seed.
 - **Zusatzregeln**, einzeln schaltbar: Hero-Mode (keine Herzen aus Gras und von Gegnern, doppelter Schaden), Koop-Seelenband (eine Lebensleiste für alle), Chaos-Truhen (jede zehnte bis fünfzehnte Truhe hält eine Überraschung bereit) und Musik-Shuffle über beide Spiele.
 - **Setup-Code:** kopiert Seed, Modus und alle Schalter als kurzen Text (`ORC12-...`) und übernimmt einen aus der Zwischenablage.
 - Presets, Start-Schwert, Intro überspringen, Gegner-Schaden 1x bis 4x, schnellere Gegner.
@@ -268,7 +270,7 @@ Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die
 - **22 Erfolge**, sechs davon öffnen neue Tunika-Farben für Link
 - **Abschluss-Statistik** nach dem letzten Boss: Zeit, Fundorte, Tode, Funde der Mitspieler und Setup-Code, auch als `summary.txt`
 - Notfall-Warp, Speicherstände, Breitbild, Bildfilter
-- Vor jedem neuen Lauf wird der vorherige nach `backup_previous/` gesichert.
+- **Beliebig viele Randomizer-Durchgänge nebeneinander:** `Randomizer fortsetzen` zeigt alle mit Modus, Seed, Fortschritt, Spielzeit und Datum. Jeden kannst du weiterspielen oder löschen.
 
 ### Steuerung
 
@@ -323,7 +325,7 @@ Das Originalprojekt und diese Erweiterung wurden zu großen Teilen mit KI-Unters
 | Linux, Steam Deck | `~/.local/share/oracles-decomp/oracles` |
 
 - Jeder Randomizer-Durchgang hat seinen Ordner unter `randomizer/<Durchgang>/`, mit Spielständen, `spoiler.txt` und nach dem Ende `summary.txt`. Rennen, Daily Seeds und der Boss-Rush haben keine `spoiler.txt`.
-- Die normalen Spiele liegen in `ages-eu` und `seasons-eu` (USA-Fassungen: `ages` und `seasons`). Frühere Läufe stehen in `backup_previous/`.
+- Die normalen Spiele liegen in `ages-eu` und `seasons-eu` (USA-Fassungen: `ages` und `seasons`). Ein normales Spiel, das ein neues ersetzt, wird vorher nach `backup_previous/` kopiert.
 - Aktualisieren ist gefahrlos: neue Version irgendwo entpacken und starten, der Datenordner bleibt.
 
 **Die Lobby verbindet nicht.**

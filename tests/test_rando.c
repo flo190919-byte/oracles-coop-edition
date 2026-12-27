@@ -48,6 +48,46 @@ static void hints_are_kept(void) {
   remove(path);
 }
 
+// Whoever finds only what the bought hints name can still finish: each is within reach, and there is one until nothing is left.
+static void bought_hints_lead_through(void) {
+  static const struct { RandoMode mode; int players; uint32_t options; } kinds[] = {
+    {RANDO_SOLO, 1, EVERYTHING & ~RANDO_RACE}, {RANDO_SOLO, 1, 5119}, {RANDO_SOLO, 1, RANDO_CHESTS | RANDO_GIFTS}, {RANDO_SHARED, 2, 5119 | RANDO_ENTRANCES | RANDO_BAG | RANDO_CROSS}};
+  char found[200], hints[200];
+  snprintf(found, sizeof found, "%sfound.txt", HINTS);
+  snprintf(hints, sizeof hints, "%shints.txt", HINTS);
+  for (size_t m = 0; m < sizeof kinds / sizeof *kinds; m++) {
+    remove(found);
+    remove(hints);
+    RandoRun r = run_of(kinds[m].mode, kinds[m].players, 1, kinds[m].options, "KAUF");
+    ASSERT(rando_start(&r, HINTS));
+    int n = 0;
+    for (int place; (place = rando_next_hint()) >= 0; n++) {
+      RandoPlace p = rando_place(place);
+      ASSERT(p.mixed);
+      rando_buy_hint(place);
+      RandoHint h = rando_hint(0);
+      ASSERT(h.bought && !h.done && strstr(h.text[1], p.world & 1 ? "Seasons: " : "Ages: ") && !strstr(h.text[1], p.where));       // a German name for each
+      FILE *f = fopen(found, "a");
+      ASSERT(f != NULL);
+      fprintf(f, "%d 1\n", place);
+      fclose(f);
+      ASSERT(rando_start(&r, HINTS));
+      ASSERT(rando_hints() == n + 1 && rando_hint(0).done);
+    }
+    // `key` belongs to the thing that lies there
+    int keys = 0;
+    for (int k = 0; k < rando_places(); k++) keys += rando_place(k).mixed && rando_place(k).key;
+    fprintf(stderr, "  %d hints for %d key items\n", n, keys);
+    ASSERT(n >= keys && n > 20);
+  }
+  remove(found);
+  remove(hints);
+  RandoRun race = run_of(RANDO_SOLO, 1, 1, 5119 | RANDO_RACE, "KAUF"), day;
+  ASSERT(rando_start(&race, DIR) && !rando_sells_hints() && rando_next_hint() < 0);
+  setup_daily(2026, 12, 27, &day);
+  ASSERT(rando_start(&day, DIR) && !rando_sells_hints() && rando_next_hint() < 0);
+}
+
 static void nothing_is_lost_or_doubled(void) {
   int to[6] = {0}, in[6] = {0}, mixed = 0;
   RandoRun r = run_of(RANDO_MULTI, 3, 1, RANDO_CHESTS | RANDO_GIFTS, "ZELDA");
@@ -312,8 +352,9 @@ int main(void) {
   RUN(nothing_asks_for_a_sword_before_it_is_there);
   RUN(tools_make_up_for_the_sword);
   RUN(one_bag_does_for_both_worlds);
-  RUN(every_seed_can_be_finished);
+  if (!getenv("QUICK")) RUN(every_seed_can_be_finished);
   RUN(hints_are_kept);
+  RUN(bought_hints_lead_through);
   RUN(nothing_is_lost_or_doubled);
   RUN(all_players_get_the_same_table);
   RUN(entrances_and_bosses_only_change_places);

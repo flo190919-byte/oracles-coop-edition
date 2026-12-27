@@ -96,6 +96,13 @@ bool coop_purse(GB *gb, int *money, uint64_t *rings) {
   return true;
 }
 
+bool coop_pay(GB *gb, int amount) {
+  int have;
+  uint64_t rings;
+  if (!coop_purse(gb, &have, &rings) || have < amount) return false;
+  set_rupees(gb, have - amount);
+  return true;
+}
 bool coop_give_rupees(GB *gb, int to, int amount) {
   int have;
   uint64_t rings;

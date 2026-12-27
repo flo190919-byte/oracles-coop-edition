@@ -237,7 +237,9 @@ has already, comes back as a gift of its own.
 `Pause > Items & Checkliste` (`checklist_fill`): the main items of both worlds from `progress_read`, what waits for a world from `rando_got`, and
 the count of checks (`rando_checks`; without a run `rando_rooms` counts the rooms whose one-time thing is gone).
 
-Before a run that was never played, or a new normal game, `backup_previous` copies what was played into `backup_previous/` (ten are kept).
+`src/platform/runs.c`: the randomizer runs that were begun, for the hub's list. Mode, players, options and seed are in the name of a run's
+folder; `run.txt` in it (since 1.3.3) keeps the difficulty. `run_delete` only takes a folder whose name reads as a run's.
+Before a new normal game `backup_previous` copies the old one into `backup_previous/` (ten are kept). Runs are not copied, they stay.
 `src/platform/log.c` sends stderr to `log.txt` in the data folder, too, without lobby codes, addresses and the user's folder.
 
 `VERSION` is the version the hub shows. `ORACLES_RELEASES` is empty here, so the app looks for no updates and offers no issue page;
@@ -299,7 +301,8 @@ for each player in a multiworld. Each of four kinds (chests, dungeon items, gift
 be left as it is.
 
 Owl statues (`rando_owl`, part `$13`): the first reading shows where a key item lies, chosen by the seed and the statue among those nobody has
-found or been told of; the second is the game's own text. A in front of one wakes it as a mystery seed does. `hints.txt` in the run's
+found or been told of; the second is the game's own text. Bought hints are in the same list with statue 255 (`rando_next_hint`: what is in reach by
+the places found so far, the one that opens the most first; `rando_places.h` has the German names of the places). A in front of one wakes it as a mystery seed does. `hints.txt` in the run's
 folder keeps them, `E_HINT` passes them on.
 
 The menus speak German or English: `TR(german, english)` by `menu_english`, which follows the running game's language and is

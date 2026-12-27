@@ -84,6 +84,24 @@ void offscreen_random_placed(GB *gb, uint8_t page) {
   render_line_regs(gb)->offscreen_random |= slot_bit((uint16_t)(page << 8 | 0x80));
 }
 
+// The game of hide and seek in the Fairies' Woods: its fairies wait beside the 160 pixels of the scene until they fly in and
+// after they flew out, and the pictures kept of the rooms next to it would show them standing there. They, what they
+// strew and the clouds they vanish in stay inside.
+enum { PUFF = 0x05, FOREST_FAIRY = 0x49, SPARKLE = 0x84, FIRST_INTERACTION = 0x40 };
+static bool is_interaction(uint16_t base) { return (base & 0xc0) == FIRST_INTERACTION; }
+static bool fairies_play(GB *gb) {
+  if (game_seasons || W8(wActiveGroup)) return false;
+  for (int page = 0xd0; page < 0xe0; page++) {
+    uint16_t base = (uint16_t)(page << 8 | FIRST_INTERACTION);
+    if (object_byte(gb, base) && object_byte(gb, base + 1) == FOREST_FAIRY) return true;
+  }
+  return false;
+}
+static bool fairy_thing(GB *gb, uint16_t base) {
+  uint8_t id = object_byte(gb, base + 1);
+  return is_interaction(base) && (id == FOREST_FAIRY || id == SPARKLE || id == PUFF);
+}
+
 // Before drawAllSprites' draw loop: wObjectsToDraw holds the queue, the camera and the screen
 // transition offsets are set.
 void offscreen_sprites_capture(GB *gb) {
@@ -93,6 +111,7 @@ void offscreen_sprites_capture(GB *gb) {
   uint16_t follower = (uint16_t)(W8(wFollowingLinkObject) << 8 | W8(wFollowingLinkObjectType));
   const uint8_t *queue = &W8(wObjectsToDraw);
   uint64_t queued = 0;
+  bool fairies = fairies_play(gb);
   if (!transition) lines->offscreen_hidden = 0;
   out->n = 0;
   for (int e = 0; e < 0x80; e += 2) {
@@ -103,6 +122,7 @@ void offscreen_sprites_capture(GB *gb) {
     if (room_objects && (!(base & 0xc0) || base == follower || (lines->offscreen_random & slot_bit(base)))) continue;
     bool boxed = true;
     queued |= slot_bit(base);
+    if (fairies && !transition && fairy_thing(gb, base)) continue;
     if (!add_sprites(gb, out, yh_addr, false, room_objects, &boxed)) return;
     // the game hides an object of the room being left (enabled bit 1) once it leaves the box
     if (transition && !boxed && (object_byte(gb, base + OBJ_ENABLED) & 0x02)) lines->offscreen_hidden |= slot_bit(base);

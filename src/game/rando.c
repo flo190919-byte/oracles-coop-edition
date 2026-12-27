@@ -44,6 +44,7 @@ enum { NEEDS_KEYS = 1, NEEDS_BOSS_KEY = 2,              // of its dungeon: all s
        BEFORE_SWORD = 16 };
 enum { MAPLE = 0x7e, GASHA_NUT = 0x7f, SHOP_ITEM = 0x80, MARKET_ITEM = 0xc0 };        // treasure codes; the last two: | the shop object's subid
 #include "game/rando_data.h"
+#include "game/rando_places.h"
 #include "game/rando_swordless.h"
 
 enum { AGES_N = sizeof ages_checks / sizeof *ages_checks, SEASONS_N = sizeof seasons_checks / sizeof *seasons_checks,
@@ -972,12 +973,14 @@ void rando_treasure_given(GB *gb, uint16_t obj, uint8_t *id, uint8_t *param) {
 
 // Every statue has a thing of its own to tell of, by the seed alone; when that is found already, the next one nobody has been
 // told of. The first reading says it, the second is the game's own text again, which may be about the room.
-enum { OWLS = 32, HINT_LINE = 16, OWL_STATUE = 0x13 };
-static struct { uint16_t place[PLACES]; uint8_t by[PLACES], statue[PLACES]; int n, sent; uint8_t read[2][OWLS]; GB *gb; uint16_t shown; } owls;
+enum { OWLS = 32, HINT_LINE = 16, OWL_STATUE = 0x13, BOUGHT = 0xff };         // BOUGHT: no statue said it, it was paid for
+static struct { uint16_t place[2 * PLACES]; uint8_t by[2 * PLACES], statue[2 * PLACES]; int n, sent; uint8_t read[2][OWLS]; GB *gb; uint16_t shown; } owls;
 
 static bool hinted(int place) { for (int i = 0; i < owls.n; i++) if (owls.place[i] == place) return true; return false; }
+static bool bought(int place) { for (int i = 0; i < owls.n; i++) if (owls.place[i] == place && owls.statue[i] == BOUGHT) return true; return false; }
 static void hint_known(int place, int player, int statue, bool store) {         // statue: world * OWLS + its number
-  if (place < 0 || place >= R.places || player < 1 || player > PLAYERS || hinted(place)) return;
+  // what an owl said about a place can still be bought, because that tells more
+  if (place < 0 || place >= R.places || player < 1 || player > PLAYERS || (statue == BOUGHT ? bought(place) : hinted(place))) return;
   owls.place[owls.n] = (uint16_t)place;
   owls.statue[owls.n] = (uint8_t)statue;
   owls.by[owls.n++] = (uint8_t)player;
@@ -1108,13 +1111,108 @@ static void owls_asked(GB *gb) {
   }
 }
 
+// --- hints that are bought --------------------------------------------------------------------------
+
+static const char *place_name(int place, bool de) {
+  const Check *c = check_of(place);
+  if (!de) return c->where;
+  const PlaceName *p = world_of(place) & 1 ? seasons_places_de : ages_places_de;
+  size_t n = world_of(place) & 1 ? sizeof seasons_places_de / sizeof *p : sizeof ages_places_de / sizeof *p;
+  for (size_t i = 0; i < n; i++) if (!strcmp(p[i].en, c->where)) return p[i].de;
+  return c->where;
+}
+// The thing and exactly where it lies.
+static void exact_text(int place, bool de, char *out, size_t size) {
+  static const char *const full[][2] = {{"Geist der Ewigk.", "Geist der Ewigkeit"}, {"Stimme d. Echos", "Stimme des Echos"}, {"Zerbr. Schwert", "Zerbrochenes Schwert"}, {"Schl. Maku-Pfad", "Schlüssel Maku-Pfad"}};
+  const Check *thing = thing_at(place);
+  int w = world_of(place), to = world_of(R.item[place]), d = dungeon_of(check_of(place));
+  char name[64], whose[64] = "", door[40] = "", where[96];
+  snprintf(name, sizeof name, "%s", de ? thing->de : thing->en);
+  for (size_t i = 0; de && i < sizeof full / sizeof *full; i++) if (!strcmp(name, full[i][0])) snprintf(name, sizeof name, "%s", full[i][1]);
+  if (de && thing->id == T_BOSS_KEY) snprintf(name, sizeof name, "Großer Schlüssel%s", strrchr(thing->de, ' ') ? strrchr(thing->de, ' ') : "");
+  bool both = thing->id == T_FLUTE || in_bag(thing->id);
+  if (R.run.mode == RANDO_MULTI && !ours(to)) snprintf(whose, sizeof whose, de ? " für %s" : " for %s", coop_name(to / 2 + 1, de));
+  else if (!both) snprintf(whose, sizeof whose, de ? " (für %s)" : " (for %s)", world_name(to));
+  snprintf(where, sizeof where, "%s", place_name(place, de));
+  if (!de && where[0] >= 'a' && where[0] <= 'z') where[0] = (char)(where[0] - 'a' + 'A');
+  if (d && d <= 8) {
+    int e = entrance_of(w / 2, w & 1, d);
+    if (e != ((w & 1) << 4 | d)) snprintf(door, sizeof door, de ? ", Eingang: %s D%d" : ", entrance: %s D%d", world_name(e >> 4), e & 15);
+  }
+  snprintf(out, size, "%s%s \xc2\xbb %s: %s%s", name, whose, world_name(w), where, door);
+}
+
+bool rando_sells_hints(void) { return R.on && R.run.mode != RANDO_RUSH && !(R.run.options & RANDO_RACE); }
+
+// What Link has with all that was found by now, and with what stays where the original game has it as soon as he can get there.
+// through: dungeons whose end he can get to count as done, whatever lies there.
+static int in_reach(Have *h, const uint8_t *with, uint8_t *open, bool through) {
+  static uint8_t got[PLACES];
+  memset(got, 0, sizeof got);
+  int n;
+  for (bool more = true; more;) {
+    more = false;
+    n = 0;
+    for (int i = 0; i < R.places; i++) {
+      bool there = got[i] || with[i] || reachable(h, i);
+      open[i] = there;
+      n += there;
+      const Check *here = check_of(i), *c = thing_at(i);
+      if (through && there && here->id == T_ESSENCE && !h->n[world_of(i)][DONE + dungeon_of(here)]) { h->n[world_of(i)][DONE + dungeon_of(here)] = 1; more = true; }
+      if (got[i] || !(with[i] || (there && !mixed(here)))) continue;
+      got[i] = 1;
+      if (here->id == T_ESSENCE) { h->n[world_of(i)][DONE + dungeon_of(here)] = 1; more = true; }
+      if (is_key(c)) { h->n[world_of(R.item[i])][kind_of(c)]++; more = true; }
+    }
+  }
+  return n;
+}
+
+// The place worth telling of: Link can get there with what he has now, and what lies there opens the most new places. Things come
+// before the keys of a dungeon, and what opens nothing by itself comes last. -1: there is none that was not told already.
+static int next_hint(bool through) {
+  static uint8_t with[PLACES], open[PLACES], then[PLACES];
+  static Have h;
+  memset(&h, 0, sizeof h);
+  for (int i = 0; i < R.places; i++) with[i] = R.finder[i] != 0;
+  int now = in_reach(&h, with, open, through), best = -1;
+  Have have = h;
+  long most = -1;
+  for (int i = 0; i < R.places; i++) {
+    const Check *c = thing_at(i);
+    if (R.finder[i] || !open[i] || !mixed(check_of(i)) || !is_key(c) || bought(i)) continue;
+    if (R.run.mode == RANDO_MULTI && !ours(world_of(i))) continue;             // the others open their chests themselves
+    memset(&h, 0, sizeof h);
+    with[i] = 1;
+    int gain = in_reach(&h, with, then, through) - now;
+    with[i] = 0;
+    bool key = c->options == DUNGEONS, mine = R.run.mode != RANDO_MULTI || ours(world_of(R.item[i])), first = !have.n[world_of(R.item[i])][kind_of(c)];
+    long worth = (gain > 0 ? key ? 3 : 4 : key ? 1 : first ? 2 : 0) * 100000L + (mine ? 50000 : 0) + (hinted(i) ? 0 : 20000) + gain;
+    if (worth > most) { most = worth; best = i; }
+  }
+  return best;
+}
+int rando_next_hint(void) {
+  if (!rando_sells_hints()) return -1;
+  int place = next_hint(false);
+  return place >= 0 ? place : next_hint(true);          // then what comes after a dungeon he can finish now
+}
+
+void rando_buy_hint(int place) {
+  char line[200];
+  hint_known(place, R.run.player, BOUGHT, true);
+  exact_text(place, false, line, sizeof line);
+  fprintf(stderr, "randomizer: hint bought: %s\n", line);
+}
+
 int rando_hints(void) { return R.on ? owls.n : 0; }
 RandoHint rando_hint(int i) {
   RandoHint h = {0};
   int k = owls.n - 1 - i;
   if (k < 0 || i < 0) return h;
-  hint_text(owls.place[k], false, h.text[0], sizeof h.text[0]);
-  hint_text(owls.place[k], true, h.text[1], sizeof h.text[1]);
+  h.bought = owls.statue[k] == BOUGHT;
+  (h.bought ? exact_text : hint_text)(owls.place[k], false, h.text[0], sizeof h.text[0]);
+  (h.bought ? exact_text : hint_text)(owls.place[k], true, h.text[1], sizeof h.text[1]);
   h.finder = owls.by[k];
   h.done = R.finder[owls.place[k]] != 0;
   return h;
@@ -1843,9 +1941,10 @@ void rando_net(uint32_t with) {
     }
     else for (int i = 0; i < e[5] && i < HINTS_AN_EVENT; i++) {
       int v = e[6 + i * 3] | e[7 + i * 3] << 8;
-      bool news = !hinted(v & 0x3fff) && v >> 14 == from, de = !R.gb || german(R.gb);
+      bool paid = e[8 + i * 3] == BOUGHT, news = !(paid ? bought : hinted)(v & 0x3fff) && v >> 14 == from, de = !R.gb || german(R.gb);
       hint_known(v & 0x3fff, v >> 14, e[8 + i * 3], true);
-      if (news && !message[0]) snprintf(message, sizeof message, de ? "%s hat eine Eule gelesen: siehe Pause > Items > Hinweise" : "%s has read an owl: see Pause > Items > Hints", coop_name(from, de));
+      if (news && !message[0]) snprintf(message, sizeof message, paid ? de ? "%s hat einen Hinweis gekauft: siehe Pause > Items > Hinweise" : "%s has bought a hint: see Pause > Items > Hints"
+                                                              : de ? "%s hat eine Eule gelesen: siehe Pause > Items > Hinweise" : "%s has read an owl: see Pause > Items > Hints", coop_name(from, de));
     }
   }
 }
