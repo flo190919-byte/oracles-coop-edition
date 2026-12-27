@@ -587,7 +587,7 @@ void gui_end(void) {
 // ---- images ----
 
 #define IMAGES 80
-bool menu_english;
+bool menu_english = true;
 static struct { SDL_Texture *tex; uint32_t stamp; int w, h, bytes; SDL_Renderer *ren; } images[IMAGES];
 
 static SDL_Texture *image(int key, const uint8_t *pixels, int bytes, int w, int h, uint32_t stamp) {

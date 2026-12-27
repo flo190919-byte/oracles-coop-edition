@@ -71,6 +71,9 @@ bool tap_row(const GuiTheme *t, Row r);
 bool pick(Clay_ElementId id, bool enabled, int *sel, int i);
 bool list_row(const GuiTheme *t, Row r, int *sel, int i);
 
+// A text of these pages in the menus' language.
+Clay_String gui_german(Clay_String s);
+
 // A muted, letter-spaced heading over a group of rows.
 void section(const GuiTheme *t, const char *s);
 // Back on the left, the title in the middle, a keyboard hint on the right. True when Back was tapped.

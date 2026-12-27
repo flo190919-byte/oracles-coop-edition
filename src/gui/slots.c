@@ -3,15 +3,17 @@
 #include <stdio.h>
 
 void gui_when(int64_t time, int64_t now, char *out, size_t size) {
-  static const char *const days[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+  static const char *const days[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}, *const tage[7] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
+  static const char *const monate[12] = {"Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"};
   static const char *const months[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
   SDL_DateTime t, n, y;
-  if (!time || !SDL_TimeToDateTime(time, &t, true) || !SDL_TimeToDateTime(now, &n, true)) { snprintf(out, size, "Saved"); return; }
+  if (!time || !SDL_TimeToDateTime(time, &t, true) || !SDL_TimeToDateTime(now, &n, true)) { snprintf(out, size, TR("Gespeichert", "Saved")); return; }
   bool yesterday = SDL_TimeToDateTime(now - SDL_NS_PER_SECOND * 86400LL, &y, true) && y.year == t.year && y.month == t.month && y.day == t.day;
   int64_t age = now - time;
-  if (t.year == n.year && t.month == n.month && t.day == n.day) snprintf(out, size, "Today %02d:%02d:%02d", t.hour, t.minute, t.second);
-  else if (yesterday) snprintf(out, size, "Yesterday %02d:%02d:%02d", t.hour, t.minute, t.second);
-  else if (age >= 0 && age < SDL_NS_PER_SECOND * 86400LL * 6) snprintf(out, size, "%s %02d:%02d:%02d", days[t.day_of_week % 7], t.hour, t.minute, t.second);
+  if (t.year == n.year && t.month == n.month && t.day == n.day) snprintf(out, size, TR("Heute %02d:%02d:%02d", "Today %02d:%02d:%02d"), t.hour, t.minute, t.second);
+  else if (yesterday) snprintf(out, size, TR("Gestern %02d:%02d:%02d", "Yesterday %02d:%02d:%02d"), t.hour, t.minute, t.second);
+  else if (age >= 0 && age < SDL_NS_PER_SECOND * 86400LL * 6) snprintf(out, size, "%s %02d:%02d:%02d", (menu_english ? days : tage)[t.day_of_week % 7], t.hour, t.minute, t.second);
+  else if (!menu_english) snprintf(out, size, "%d. %s %02d:%02d", t.day, monate[(t.month - 1) % 12], t.hour, t.minute);
   else snprintf(out, size, "%s %d %02d:%02d", months[(t.month - 1) % 12], t.day, t.hour, t.minute);
 }
 

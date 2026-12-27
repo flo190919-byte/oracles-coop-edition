@@ -10,7 +10,7 @@ static uint8_t town(void) { return game_seasons ? 0xe8 : 0x58; }
 bool rescue_allowed(GB *gb) { return loadout_file_running(gb) && mem_rd(gb, wGlobalFlags + INTRO_DONE / 8) >> INTRO_DONE % 8 & 1; }
 
 // Where the game goes on after a death or from the save file: group, room, season, facing, y, x
-static void respawn_there(GB *gb) {
+void rescue_point(GB *gb) {
   const uint8_t at[] = {0, town(), 0, 2, 0x58, 0x58};
   memcpy(&gb->wram[0][wDeathRespawnBuffer_group & 0xfff], at, sizeof at);
 }
@@ -30,7 +30,7 @@ bool rescue_now(GB *gb) {
   uint8_t *link = &gb->wram[1][w1Link_enabled & 0xfff];
   link[4] = LINK_NORMAL;
   link[5] = link[0x0e] = link[0x0f] = 0;
-  respawn_there(gb);
+  rescue_point(gb);
   const uint8_t to[] = {0x80, town(), 0, 0x55, 1};              // group, room, transition, position, transition 2
   memcpy(&gb->wram[0][wWarpDestGroup & 0xfff], to, sizeof to);
   return true;
@@ -39,7 +39,7 @@ bool rescue_now(GB *gb) {
 int rescue_by_file(GB *gb) {
   int file = H8(hActiveFileSlot);
   if (!loadout_file_running(gb) || file >= FILES || gb->eram_size < 0x1000 + FILES * FILE_SIZE) return -1;
-  respawn_there(gb);
+  rescue_point(gb);
   uint8_t copy[FILE_SIZE];
   memcpy(copy, &gb->wram[0][BLOCK], sizeof copy);
   unsigned sum = 0;

@@ -87,7 +87,8 @@ extern const char gui_keys[KEYS + 1];
 #define GUI_KEY 100              // a tap on letter i: GUI_KEY + i
 #define GUI_CHOICE 1000          // a tap on choice k of row i: GUI_CHOICE + i * MULTI_CHOICES + k
 #define MULTI_CHOICES 6
-typedef enum { ROW_BUTTON, ROW_TOGGLE, ROW_CHOICE, ROW_PRESETS, ROW_CODE } MultiplayerRowKind;       // presets: choice marked is only applied when picked
+#define GUI_LANGUAGE 900         // the switch at the top right: + 0 German, + 1 English
+typedef enum { ROW_BUTTON, ROW_TOGGLE, ROW_CHOICE, ROW_PRESETS, ROW_CODE, ROW_TABS } MultiplayerRowKind;       // presets: choice marked is only applied when picked
 typedef struct {
   const char *label;
   char value[64];
@@ -95,6 +96,7 @@ typedef struct {
   MultiplayerRowKind kind;
   bool on;                      // a switch
   bool done;                    // what it is about is done: its value shines
+  uint8_t dim;                  // tabs: those of which nothing counts at the moment, a bit each
   int at, marked, choices;      // the choice that holds (-1: none), and the one a preset row is at
   const char *choice[MULTI_CHOICES];
   const char *section;          // the heading over it
@@ -112,6 +114,7 @@ typedef struct {
   char text[32], status[480], note[600];
   char lan_code[24], net_code[32];
   const char *net_name;         // what net_code is
+  bool on_language;             // the start page: the language switch is marked, not a row
   bool dashboard, home;         // the setup in two columns; the start page
   const char *note_title;       // what the note is about
   const char *fact;             // what `places` counts, when it is not what is mixed

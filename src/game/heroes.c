@@ -300,13 +300,16 @@ void heroes_watch(GB *gb) {
 // --- instead of Link --------------------------------------------------------------------------------
 
 static const GB *shown;
-static bool drawn;
+static bool drawn, was_drawn;           // was_drawn: when the picture that is shown now was made
 static bool hides(const GB *gb) { return drawn && gb == shown; }
 
 void heroes_frame(GB *gb) {
   const uint8_t *link = &gb->wram[1][w1Link_enabled & 0xfff];
+  was_drawn = drawn && gb == shown;
+  // Behind with this frame (much to load), the game shows the last picture again, from which we left Link out: then we go on drawing the hero.
+  if (gb == shown && drawn && !threads_parked(gb) && hero_chosen() != HERO_LINK && !W8(wOpenedMenuType) && link[0]) return;
   shown = gb;
   drawn = hero_chosen() != HERO_LINK && loadout_file_running(gb) && mem_rd(gb, wThreadStateBuffer + 14) == 2 && !W8(wOpenedMenuType) && link[0] && (!link[1] || link[1] == 8 || link[1] == 9);
   gb_hides_link = hides;
 }
-bool hero_is_drawn(void) { return drawn; }
+bool hero_is_drawn(void) { return drawn || was_drawn; }

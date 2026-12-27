@@ -33,8 +33,25 @@ static void chip(const char *s, UiColor c, bool full) {
   }
 }
 
-static bool head(const MultiplayerMenu *m) {
-  bool tapped = false;
+// DE | EN, always at the top right.
+static int language_switch(const MultiplayerMenu *m) {
+  int tapped = GUI_NONE;
+  CLAY({.id = CLAY_ID("Language"), .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(28))}, .padding = CLAY_PADDING_ALL(gui_px(2)), .childGap = gui_px(2), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
+        .backgroundColor = gui_rgba(WHITE, 24), .cornerRadius = corner(14), .border = m->on_language ? edge(t->paper, 255, 2) : edge(t->hi, 150, 1)}) {
+    for (int i = 0; i < 2; i++) {
+      Clay_ElementId id = CLAY_IDI("Tongue", i);
+      bool on = menu_english == (i == 1);
+      if (gui_tapped(id)) tapped = GUI_LANGUAGE + i;
+      CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(34)), CLAY_SIZING_GROW(0)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
+            .backgroundColor = on ? gui_rgb(t->hi) : gui_rgba(WHITE, Clay_PointerOver(id) && gui_mouse_hovering() ? 40 : 0), .cornerRadius = corner(12)})
+        text(i ? "EN" : "DE", 13, FONT_BOLD, on ? t->on_hi : t->soft);
+    }
+  }
+  return tapped;
+}
+
+static int head(const MultiplayerMenu *m) {
+  int tapped = GUI_NONE;
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(44))}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
     if (m->home) {
       text("Oracle of", 21, FONT_BOLD, t->paper);
@@ -44,7 +61,7 @@ static bool head(const MultiplayerMenu *m) {
       if (m->version) CLAY({.layout = {.padding = {gui_px(6), 0, gui_px(6), 0}}}) text(m->version, 12, FONT_TEXT, t->muted);
     } else {
       Clay_ElementId back = CLAY_ID("Back");
-      tapped = gui_tapped(back);
+      if (gui_tapped(back)) tapped = GUI_BACK;
       CLAY({.id = back, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(32))}, .padding = {gui_px(12), gui_px(14), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
             .backgroundColor = gui_rgba(WHITE, Clay_PointerOver(back) && gui_mouse_hovering() ? 40 : 18), .cornerRadius = corner(16)}) text(TR("< Zurück", "< Back"), 13, FONT_TEXT, t->soft);
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(4)), CLAY_SIZING_FIXED(1)}}}) {}
@@ -53,7 +70,9 @@ static bool head(const MultiplayerMenu *m) {
     spacer();
     for (int i = 0; i < 2; i++) chip(gui_str("%s: %s", i ? "Seasons" : "Ages", m->rom[i] ? TR("Bereit", "Ready") : TR("Fehlt", "Missing")).chars, m->rom[i] ? t->accent : t->error, m->rom[i]);
     chip(m->name, t->hi, true);
-    chip(m->pad[0] ? m->pad : TR("Kein Controller", "No controller"), m->pad[0] ? t->accent : t->muted, m->pad[0] != 0);
+    chip(m->pad[0] ? m->pad : "Controller", m->pad[0] ? t->accent : t->muted, m->pad[0] != 0);
+    int tongue = language_switch(m);
+    if (tongue != GUI_NONE) tapped = tongue;
   }
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(1)}}, .backgroundColor = gui_rgba(WHITE, 28)}) {}
   return tapped;
@@ -87,13 +106,31 @@ static int choices(const MultiplayerRow *r, int i, bool selected) {
   return tapped;
 }
 
+// The three parts of the setup. Those that count for nothing in this mode are grey and say so.
+static int tabs(const MultiplayerRow *r, int i, bool selected) {
+  int tapped = GUI_NONE;
+  CLAY({.id = CLAY_IDI("Multi", i), .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(38))}, .padding = CLAY_PADDING_ALL(gui_px(3)), .childGap = gui_px(4)},
+        .backgroundColor = gui_rgba(WHITE, 16), .cornerRadius = corner(11), .border = selected ? edge(t->paper, 255, 1.5f) : edge(WHITE, 40, 1)}) {
+    for (int k = 0; k < r->choices; k++) {
+      Clay_ElementId id = CLAY_IDI("Choice", i * MULTI_CHOICES + k);
+      bool on = k == r->at, dim = r->dim >> k & 1;
+      if (gui_tapped(id)) tapped = GUI_CHOICE + i * MULTI_CHOICES + k;
+      CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / (float)r->choices), CLAY_SIZING_GROW(0)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
+            .backgroundColor = on ? dim ? gui_rgb(t->line_strong) : gui_rgb(t->hi) : gui_rgba(WHITE, Clay_PointerOver(id) && gui_mouse_hovering() ? 40 : 0), .cornerRadius = corner(8)})
+        text(r->choice[k], 14, on ? FONT_BOLD : FONT_TEXT, on ? dim ? t->paper : t->on_hi : dim ? t->muted : t->paper);
+    }
+  }
+  return tapped;
+}
+
 // A row, or two beside each other. Returns what was tapped.
 static int one_row(MultiplayerMenu *m, int i, float height, bool marked) {
   MultiplayerRow *r = &m->row[i];
   Clay_ElementId id = CLAY_IDI("Multi", i);
   int tapped = GUI_NONE;
+  if (r->kind == ROW_TABS) { if ((tapped = tabs(r, i, marked && m->sel == i)) != GUI_NONE) m->sel = i; return tapped; }
   bool own_choices = r->kind == ROW_CHOICE || r->kind == ROW_PRESETS;
-  if (r->enabled && gui_hovered(id)) { m->sel = i; m->key = m->entering ? -1 : m->key; marked = true; }
+  if (r->enabled && gui_hovered(id)) { m->sel = i; m->on_language = false; m->key = m->entering ? -1 : m->key; marked = true; }
   bool selected = marked && m->sel == i;
   if (own_choices) { if (r->enabled && gui_tapped(id)) m->sel = i; }        // beside the choices: only marks it
   else if (r->enabled && gui_tapped(id)) { m->sel = i; tapped = i; }
@@ -116,7 +153,7 @@ static int one_row(MultiplayerMenu *m, int i, float height, bool marked) {
 
 static int rows(MultiplayerMenu *m, bool side, float height) {
   int tapped = GUI_NONE;
-  bool marked = !(m->entering && m->key >= 0);
+  bool marked = !(m->entering && m->key >= 0) && !m->on_language;
   for (int i = 0; i < m->rows;) {
     int n = 1;
     while (i + n < m->rows && m->row[i + n].line == m->row[i].line) n++;
@@ -234,12 +271,12 @@ int gui_multiplayer(MultiplayerMenu *m, const GuiFrame *f) {
   gui_begin(s);
   int tapped = GUI_NONE;
   float w = fminf(f->safe.w - 2 * gui_px(18), gui_px(m->entering ? 600 : m->dashboard ? 1000 : 880)), h = fminf(f->safe.h - 2 * gui_px(16), gui_px(m->entering ? 470 : m->dashboard ? 740 : 532));
-  // the nineteen lines of the setup take the height there is
-  float line = m->dashboard ? fminf(40, fmaxf(20, (h / gui_px(1000) * 1000 - 203) / 19 - 1)) : 44;
+  // the lines of the setup take the height there is, whatever part of it is open
+  float line = m->dashboard ? fminf(44, fmaxf(24, (h / gui_px(1000) * 1000 - 196) / 10 - 5)) : 44;
   if (!m->dashboard && m->rows && !m->row[0].section) line = fminf(44, fmaxf(30, (h / gui_px(1000) * 1000 - 118) / (float)(m->row[m->rows - 1].line + 1) - 7));
   CLAY({.id = CLAY_ID("Page"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}}) {
     CLAY({.id = CLAY_ID("Glass"), .layout = {.sizing = {CLAY_SIZING_FIXED(w), CLAY_SIZING_FIXED(h)}, .padding = {gui_px(18), gui_px(18), gui_px(10), gui_px(10)}, .childGap = gui_px(10), .layoutDirection = CLAY_TOP_TO_BOTTOM},
-          .backgroundColor = {15, 18, 28, 209}, .cornerRadius = corner(18), .border = edge(WHITE, 36, 1)}) {
+          .backgroundColor = {12, 15, 24, m->dashboard ? 246 : 226}, .cornerRadius = corner(18), .border = edge(WHITE, 36, 1)}) {
       if (m->entering) {
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(44))}, .childGap = gui_px(12), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
           Clay_ElementId back = CLAY_ID("Back");
@@ -256,10 +293,10 @@ int gui_multiplayer(MultiplayerMenu *m, const GuiFrame *f) {
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM}}) if ((c = rows(m, false, 38)) != GUI_NONE) tapped = c;
         if (m->note[0]) words(m->note, 12, t->muted);
       } else {
-        if (head(m)) tapped = GUI_BACK;
+        tapped = head(m);
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .childGap = gui_px(16)}}) {
           int c;
-          CLAY({.id = CLAY_ID("MultiList"), .layout = {.sizing = {CLAY_SIZING_PERCENT(m->dashboard ? 0.67f : 0.5f), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(m->dashboard ? 1 : 7)},
+          CLAY({.id = CLAY_ID("MultiList"), .layout = {.sizing = {CLAY_SIZING_PERCENT(m->dashboard ? 0.69f : 0.5f), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(m->dashboard ? 5 : 7), .padding = CLAY_PADDING_ALL(gui_px(m->dashboard ? 10 : 0))}, .backgroundColor = m->dashboard ? (Clay_Color){6, 8, 14, 170} : gui_clear(), .cornerRadius = corner(12),
                 .clip = {.vertical = true, .childOffset = Clay_GetScrollOffset()}}) if ((c = rows(m, false, line)) != GUI_NONE) tapped = c;
           CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(10)}}) {
             stage(m);

@@ -1,3 +1,4 @@
+#include "game/checkpoint.h"
 #include "game/rando.h"
 #include "game/game.h"
 #include "game/gen.h"
@@ -206,6 +207,7 @@ void b4VBlankFunction31_hook(GB *gb) {
 
 static void applyWarpDest_finish(GB *gb, uint16_t sp0_) {
   BASE(label_04_033);
+  checkpoint_warp(gb);
   rando_warp(gb);
   CYC(b_+20, b_+22); A = 0x0a;
   CYC(b_+22, b_+25); W8(wLinkForceState) = A;

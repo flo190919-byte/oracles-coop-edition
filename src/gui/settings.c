@@ -3,11 +3,12 @@
 
 static const char *const filter_labels[FILTERS] = {"Sharp", "Lines", "CRT", "xBRZ", "HQX"};
 static const char *const pad_style_labels[STYLES] = {"Auto", "Nintendo", "Xbox", "PlayStation"};
-static const char *const setting_labels[SET_ROWS] = {"Volume", "Low-health beep", "Screen", "Dual screen", "Swap screens", "Scale", "Widescreen", "Dim sides", "Colours", "Fullscreen",
+static const char *const setting_labels[SET_ROWS] = {"Language", "Volume", "Low-health beep", "Screen", "Dual screen", "Swap screens", "Scale", "Widescreen", "Dim sides", "Colours", "Fullscreen",
                                                      "Fast text", "Fast menus", "Fast-forward", "Quick swap", "Holdable items", "Extra item HUD", "Item HUD layout", "Vibration", "Controls", "Pad button names", "RetroAchievements", "Save sync", "Portable", "Version", "Copy error log", "Mods"};
 
 static const char *section_before(int r) {
   switch (r) {
+  case SET_LANGUAGE: return "Language";
   case SET_VOLUME: return "Sound";
   case SET_SCREEN: return "Picture";
   case SET_FAST_TEXT: return "Play";
@@ -100,6 +101,25 @@ static int volume_row(const GuiTheme *t, Clay_ElementId id, int volume, bool sel
   return hit;
 }
 
+// DE | EN: the one that holds is filled. True when the other was tapped.
+static bool language_row(const GuiTheme *t, Clay_ElementId id, bool sel) {
+  bool other = false;
+  ROW(t, id, sel) {
+    label(TR("Deutsch", "English"), TEXT, row_fg(t, sel, true));
+    spacer();
+    for (int i = 0; i < 2; i++) {
+      Clay_ElementId one = CLAY_IDI("SetLanguage", i);
+      bool on = menu_english == (i == 1);
+      if (gui_tapped(one) && !on) other = true;
+      CLAY({.id = one, .layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(52)), CLAY_SIZING_FIXED(gui_px(30))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
+            .backgroundColor = on ? gui_rgb(sel ? t->on_hi : t->accent) : gui_clear(), .cornerRadius = CLAY_CORNER_RADIUS(gui_hub() ? gui_px(8) : 0),
+            .border = {.color = gui_rgb(sel ? t->on_hi : t->line_strong), .width = CLAY_BORDER_OUTSIDE(1)}})
+        label(i ? "EN" : "DE", TEXT, on ? sel ? t->hi : t->ink : sel ? t->on_hi : t->muted);
+    }
+  }
+  return other;
+}
+
 void settings_rows(SettingsMenu *m, const Settings *s, const char *sync_label, const GuiTheme *t, bool focused, GuiSettingsTap *tap) {
   tap->row = GUI_NONE;
   tap->volume = -1;
@@ -109,6 +129,12 @@ void settings_rows(SettingsMenu *m, const Settings *s, const char *sync_label, c
     const char *sec = section_before(r);
     if (sec) section(t, sec);
     Clay_ElementId id = CLAY_IDI("Setting", r);
+    if (r == SET_LANGUAGE) {
+      bool row_tapped = pick(id, true, &sel, r);
+      if (language_row(t, id, focused && sel == r)) { sel = r; tap->row = r; tap->button = UI_ACCEPT; }
+      else if (row_tapped) { tap->row = r; tap->button = (UiButton)GUI_NONE; }
+      continue;
+    }
     if (r == SET_VOLUME) {
       // - and + step it as Left and Right do, a bar sets its level, the rest of the row just selects it
       bool row_tapped = pick(id, true, &sel, r);

@@ -41,7 +41,8 @@ enum {
   RANDO_TRADES = 1 << 16,       // the trading sequences of both games, the last sword at the end of each, and the pieces of heart that lie about
   RANDO_GOAL = 31 << 17,        // how many essences the finale takes: see rando_goal
   RANDO_RACE = 1 << 22,         // a race: no spoiler, no save states, no way round (race.h). It is part of the seed, so nobody can look its places up in a normal run
-  RANDO_OPTIONS = (1 << 23) - 1
+  RANDO_OWN = 1 << 23,          // no switch: in runs begun since 1.2.9 with RANDO_CROSS only what the other game does not know crosses over, and no way counts on the rest
+  RANDO_OPTIONS = (1 << 24) - 1
 };
 // The five bits of RANDO_GOAL: all eight of each world; 1 to 7 of each; 1 to 16 of both together; or the seed draws 4 to 14 of both together.
 enum { GOAL_ALL = 0, GOAL_EACH = 0, GOAL_TOTAL = 7, GOAL_RANDOM = 24, GOAL_SHIFT = 17 };                // GOAL_EACH + n, GOAL_TOTAL + n

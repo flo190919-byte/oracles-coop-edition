@@ -203,7 +203,7 @@ if(ORACLES_SDL OR ANDROID)
       DEPENDS ${ttf} ${CMAKE_SOURCE_DIR}/cmake/embed.cmake)
   endforeach()
   add_library(oraclesgui STATIC src/gui/gui.c src/gui/widgets.c src/gui/pause.c src/gui/achievements.c src/gui/slots.c src/gui/settings.c
-    src/gui/mods.c src/gui/home.c src/gui/controls.c src/gui/sync.c src/gui/multiplayer.c src/gui/hub.c src/gui/pad.c src/gui/vendor.c ${CMAKE_BINARY_DIR}/gui_vt323.c
+    src/gui/mods.c src/gui/home.c src/gui/controls.c src/gui/sync.c src/gui/multiplayer.c src/gui/hub.c src/gui/german.c src/gui/pad.c src/gui/vendor.c ${CMAKE_BINARY_DIR}/gui_vt323.c
     ${CMAKE_BINARY_DIR}/gui_poppins_medium.c ${CMAKE_BINARY_DIR}/gui_poppins_bold.c)
   target_include_directories(oraclesgui PUBLIC src third_party/clay PRIVATE third_party/stb)
   set_source_files_properties(src/gui/vendor.c PROPERTIES COMPILE_OPTIONS "-w")

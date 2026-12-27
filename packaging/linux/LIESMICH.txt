@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.7
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.9
 =======================================================
 
 START UNTER LINUX (x86_64)
@@ -37,7 +37,14 @@ rechts das von Seasons. Dem Programm liegt kein Bild aus den Spielen bei.
 Geht ein ROM nicht, steht rechts der Grund: Es muss das unveränderte Spiel aus
 USA oder Europa sein.
 
+SPRACHE / LANGUAGE
+Oben rechts im Start-Hub und ganz oben in den Einstellungen: DE | EN. Click EN
+for English menus. Mit Controller oder Tastatur: im Start-Hub ganz nach oben
+gehen, dann Links oder Rechts.
+
 RANDOMIZER EINRICHTEN
+Das Setup hat drei Reiter: Spiel & Lobby, Randomizer-Pool und Komfort & Regeln.
+Wechseln per Klick, mit Q/E, L/R oder den Pfeiltasten.
 Die Schnellauswahl stellt alle Schalter auf einmal: Standard, Chaos (alles
 gemischt) oder Koop-Sprint. Rechts steht, was die markierte Option macht, wie
 viele Fundorte gemischt sind und wie lange es ungefähr dauert.
@@ -105,9 +112,11 @@ rechts neben dem Item-Menü des Spiels. Geh mit dem Cursor über den rechten
 Rand hinaus, oder spring mit L oder R hin (Tastatur: Q oder E, bei sechs
 Item-Tasten Tab). B oder A nimmt das Item in die Hand, noch einmal legt es ab.
 Links führt zurück. Ohne Breitbild schaltet L oder R das Menü um.
-  In Holodrum: Tauschhaken, Somaria-Stab, Blasrohr
-  In Labrynna: Magnethandschuhe, Schleuder, Greifenmantel, Bumerang
-  In beiden:   Kraftarmband, Greifenfeder und Schaufel der anderen Welt
+  In Holodrum: Harfe der Zeiten, Tauschhaken, Somaria-Stab, Blasrohr
+  In Labrynna: Stab der Jahreszeiten, Magnethandschuhe, Schleuder,
+               Greifenmantel, magischer Bumerang
+Was beide Spiele kennen (Saatbeutel, Bomben, Flossen, Feder, Armband, Schaufel,
+einfacher Bumerang), bleibt in seiner Welt, außer mit "Gemeinsames Inventar".
 Der große Tauschhaken schießt weiter. In Labrynna gibt es keine Magnetsteine:
 Dort bewegen die Handschuhe liegende Dinge und kleine Gegner.
 Der Schalter gehört zum Seed und gilt für neue Durchgänge.
@@ -300,7 +309,18 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.2.7 (BUG FIXES)
+NEW IN 1.2.9 (BUG FIXES)
+  Satchel, bombs, flippers, feather, bracelet, shovel and boomerang stay in their
+    own world unless "Shared inventory" is on.
+  Co-op: players who are together get up at the same place after a game over.
+  Everybody needs 1.2.9.
+
+IN 1.2.8
+  Music: no more dropouts and stutter on 60 Hz displays.
+  Menus in German or English: DE | EN at the top right of the hub and in the
+    settings. The setup has three tabs (click, Q/E, L/R or arrow keys).
+
+IN 1.2.7 (BUG FIXES)
   Fixes for co-op (being stuck when another player beats a boss), quick
     reconnects, the reverse finale and characters that flickered when walking.
     No new features.

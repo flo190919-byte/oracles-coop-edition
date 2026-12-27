@@ -13,7 +13,7 @@ Clay_TextElementConfig *text_spaced(float points, UiColor c, float spacing) {
   return CLAY_TEXT_CONFIG({.textColor = gui_rgb(c), .fontId = gui_page_font(), .fontSize = gui_px(points * gui_page_font_size()), .letterSpacing = gui_px(spacing), .wrapMode = CLAY_TEXT_WRAP_NONE});
 }
 
-void label(const char *s, float points, UiColor c) { CLAY_TEXT(gui_str("%s", s), text_line(points, c)); }
+void label(const char *s, float points, UiColor c) { CLAY_TEXT(gui_german(gui_str("%s", s)), text_line(points, c)); }
 
 UiColor row_fg(const GuiTheme *t, bool selected, bool enabled) { return selected ? t->on_hi : enabled ? t->paper : t->muted; }
 UiColor row_dim(const GuiTheme *t, bool selected) { return selected ? t->on_hi : t->muted; }
@@ -22,7 +22,7 @@ void spacer(void) { CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING
 
 void tag(Clay_String s, UiColor c) {
   CLAY({.layout = {.padding = {gui_px(6), gui_px(6), gui_px(1), gui_px(1)}}, .border = {.color = gui_rgb(c), .width = CLAY_BORDER_OUTSIDE(1)}}) {
-    CLAY_TEXT(s, text_line(TAG, c));
+    CLAY_TEXT(gui_german(s), text_line(TAG, c));
   }
 }
 
@@ -44,10 +44,10 @@ void state_info(const GuiTheme *t, SDL_Texture *tex, float thumb_w, Clay_String 
   thumb(t, tex, selected, thumb_w);
   CLAY({.layout = {.layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(2)}}) {
     CLAY({.layout = {.childGap = gui_px(10), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
-      CLAY_TEXT(name, text_line(TEXT, row_fg(t, selected, enabled)));
+      CLAY_TEXT(gui_german(name), text_line(TEXT, row_fg(t, selected, enabled)));
       if (latest) tag(CLAY_STRING("Latest"), selected ? t->on_hi : t->accent);
     }
-    CLAY_TEXT(when, text_line(SMALL, row_dim(t, selected)));
+    CLAY_TEXT(gui_german(when), text_line(SMALL, row_dim(t, selected)));
   }
 }
 
@@ -65,7 +65,7 @@ int64_t now_time(void) {
 
 Clay_String file_str(const UiFileInfo *fi) {
   if (!fi->valid) return CLAY_STRING("Empty");
-  return gui_str("%s  %d hearts  %d/8 essences", fi->name[0] ? fi->name : "?", fi->max_health / 4, fi->essence_count);
+  return gui_str(TR("%s  %d Herzen  %d/8 Essenzen", "%s  %d hearts  %d/8 essences"), fi->name[0] ? fi->name : "?", fi->max_health / 4, fi->essence_count);
 }
 
 Clay_ElementDeclaration row_box(const GuiTheme *t, Clay_ElementId id, bool selected, float min_h) {
@@ -86,14 +86,14 @@ void row_cursor(const GuiTheme *t, bool selected) {
 void row(const GuiTheme *t, Row r) {
   UiColor value = row_dim(t, r.selected);
   ROW(t, r.id, r.selected) {
-    CLAY_TEXT(r.label, text_line(TEXT, row_fg(t, r.selected, r.enabled)));
+    CLAY_TEXT(gui_german(r.label), text_line(TEXT, row_fg(t, r.selected, r.enabled)));
     if (r.tag.length) tag(r.tag, r.selected ? t->on_hi : t->accent);
     spacer();
     if (r.toggle) {
       value = r.selected ? t->on_hi : r.toggle == 1 ? t->accent : t->muted;
       mark(r.toggle == 1, value);
     }
-    if (r.value.length) CLAY_TEXT(r.value, text_line(TEXT, value));
+    if (r.value.length) CLAY_TEXT(gui_german(r.value), text_line(TEXT, value));
   }
 }
 
@@ -120,7 +120,7 @@ bool list_row(const GuiTheme *t, Row r, int *sel, int i) {
 
 void section(const GuiTheme *t, const char *s) {
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .padding = {gui_px(14), gui_px(14), gui_px(18), gui_px(6)}}}) {
-    CLAY_TEXT(gui_str("%s", s), text_spaced(SMALL, t->muted, 1));
+    CLAY_TEXT(gui_german(gui_str("%s", s)), text_spaced(SMALL, t->muted, 1));
   }
 }
 
@@ -138,7 +138,7 @@ bool header(const GuiTheme *t, const char *title, const char *hint) {
       }
     }
     spacer();
-    CLAY_TEXT(gui_str("%s", title), text_spaced(SMALL, t->soft, 2));
+    CLAY_TEXT(gui_german(gui_str("%s", title)), text_spaced(SMALL, t->soft, 2));
     spacer();
     CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(side)}, .childAlignment = {.x = CLAY_ALIGN_X_RIGHT}}}) {
       if (hint) label(hint, TAG, t->muted);
@@ -180,12 +180,13 @@ const char *hint_ok(const GuiFrame *f) { return f->ok_key ? f->ok_key : "Enter";
 const char *hint_back(const GuiFrame *f) { return f->back_key ? f->back_key : "Esc"; }
 
 const char *hint_of(const GuiFrame *f, const char *ok_verb, const char *back_verb) {
-  return gui_str("%s %s   %s %s", hint_ok(f), ok_verb, hint_back(f), back_verb).chars;
+  Clay_String ok = gui_german(gui_str("%s", ok_verb)), back = gui_german(gui_str("%s", back_verb));
+  return gui_str("%s %.*s   %s %.*s", hint_ok(f), (int)ok.length, ok.chars, hint_back(f), (int)back.length, back.chars).chars;
 }
 
 void paragraph(Clay_String s, float points, UiColor c, float top, float bottom) {
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .padding = {gui_px(14), gui_px(14), gui_px(top), gui_px(bottom)}}}) {
-    CLAY_TEXT(s, gui_text(points, c));
+    CLAY_TEXT(gui_german(s), gui_text(points, c));
   }
 }
 
@@ -207,7 +208,7 @@ Clay_ElementDeclaration column_box(void) {
   if (gui_hub()) return (Clay_ElementDeclaration){          // the glass, as the hub has it
       .layout = {.sizing = {CLAY_SIZING_GROW(0, gui_px(COLUMN_W + 80)), CLAY_SIZING_GROW(0)},
                  .padding = {gui_px(20), gui_px(20), gui_px(8), gui_px(12)}, .layoutDirection = CLAY_TOP_TO_BOTTOM},
-      .backgroundColor = {15, 18, 28, 209}, .cornerRadius = CLAY_CORNER_RADIUS(gui_px(16))};
+      .backgroundColor = {12, 15, 24, 236}, .cornerRadius = CLAY_CORNER_RADIUS(gui_px(16))};
   return (Clay_ElementDeclaration){
       .layout = {.sizing = {CLAY_SIZING_GROW(0, gui_px(COLUMN_W)), CLAY_SIZING_GROW(0)},
                  .padding = {gui_px(SIDE_PAD), gui_px(SIDE_PAD), gui_px(8), gui_px(12)},

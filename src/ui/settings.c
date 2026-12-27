@@ -115,6 +115,7 @@ int settings_format(const Settings *s, char *out, size_t size) {
 void settings_menu_open(SettingsMenu *m, bool phone) {
   m->sel = SET_VOLUME;
   m->phone = phone;
+  m->other_language = false;
 }
 
 bool settings_row_shown(const SettingsMenu *m, const Settings *s, SettingsRow r) {
@@ -145,6 +146,7 @@ MenuAction settings_press(SettingsMenu *m, Settings *s, UiButton b, SettingsRow 
   default: break;
   }
   switch (m->sel) {
+  case SET_LANGUAGE: m->other_language = dir != 0; break;
   case SET_VOLUME: s->volume = s->volume + dir < 0 ? 0 : s->volume + dir > 10 ? 10 : s->volume + dir; break;
   case SET_LOW_HEALTH_BEEP: if (dir) s->low_health_beep = !s->low_health_beep; break;
   case SET_SCREEN: s->filter = (ScreenFilter)((s->filter + dir + FILTERS) % FILTERS); break;

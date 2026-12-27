@@ -1,4 +1,5 @@
 #include "game/rando.h"
+#include "game/checkpoint.h"
 #include "game/coop_world.h"
 #include "game/game.h"
 #include "game/gen.h"
@@ -324,6 +325,8 @@ static int rank_of(int g, const Check *c) {
 static int flags_of(int g, const Check *c) { return !g && c->group == 6 && c->room == 0x10 && R.run.options & RANDO_RULES ? c->flags | NEEDS_KEYS : c->flags; }
 
 // The simple tools do the same in both worlds: with cross items the other one's will do, though not as the better version.
+// Before RANDO_OWN the things both worlds have crossed over, too, and the runs begun then need them.
+static bool borrows(void) { return (R.run.options & (RANDO_CROSS | RANDO_OWN)) == RANDO_CROSS; }
 static bool carried_over(int id) { return id == 0x06 || id == 0x15 || id == 0x16 || id == 0x17; }
 // Bombs are no key item of the original order, but where they stand in for a sword they have to be placed like one.
 // With little else mixed there may be no room for them among the places that take key items: then they count for nothing.
@@ -367,7 +370,7 @@ static bool a_way(const Have *h, int pair, int world, int list) {
       if (!(swordless_ways[w] >> b & 1)) continue;
       uint8_t id = swordless_kinds[b].id, count = swordless_kinds[b].count;
       if (id == 0x06 && count > 1 && !world) { all = false; break; }            // Ages has no better one of its own
-      all &= carried(h, pair + world, id) >= count || (R.run.options & RANDO_CROSS && count == 1 && carried_over(id) && h->n[pair + (world ^ 1)][id]);
+      all &= carried(h, pair + world, id) >= count || (borrows() && count == 1 && carried_over(id) && h->n[pair + (world ^ 1)][id]);
     }
     if (all) return true;
   }
@@ -437,7 +440,7 @@ static bool reachable(const Have *h, int place) {
       if (have) continue;
       return false;
     }
-    if (!(R.run.options & RANDO_CROSS) || count > 1 || !carried_over(kind) || !h->n[world ^ 1][kind]) return false;
+    if (!borrows() || count > 1 || !carried_over(kind) || !h->n[world ^ 1][kind]) return false;
   }
   return true;
 }
@@ -654,7 +657,7 @@ bool rando_start(const RandoRun *run, const char *dir) {
   return true;
 }
 
-uint32_t rando_new_options(uint32_t options) { return (options & ~(uint32_t)(RANDO_SWORDS | RANDO_TOOLS)) | RANDO_RULES | (options & RANDO_SWORD ? 0u : (uint32_t)(RANDO_SWORDS | RANDO_TOOLS)); }
+uint32_t rando_new_options(uint32_t options) { return (options & ~(uint32_t)(RANDO_SWORDS | RANDO_TOOLS | RANDO_OWN)) | RANDO_RULES | (options & RANDO_CROSS ? (uint32_t)RANDO_OWN : 0u) | (options & RANDO_SWORD ? 0u : (uint32_t)(RANDO_SWORDS | RANDO_TOOLS)); }
 void rando_stop(void) { memset(&R, 0, sizeof R); message[0] = 0; flutes_stop(); }
 bool rando_on(void) { return R.on; }
 const RandoRun *rando_run(void) { return &R.run; }
@@ -1775,7 +1778,7 @@ const char *rando_message(void) {
 // An event: E_ITEM, the run's id (4 bytes), how many, then two bytes each: the place, and the finder in the
 // top two bits. E_SETUP: mode | damage - 1 at bit 2 | fast enemies at 4 |
 // the ninth and tenth option at 5 | the world to begin in at 7, players | the twelfth and thirteenth option at 2 | bosses shared at 4 | the eleventh option at 5 |
-// the opening scenes kept at 7, options, seed; the fourteenth and all later options at 7 of its first ten letters, and at 7 of the next the third bit of the mode, of the four after it the rules. E_HINT: the run's id, how many, then three bytes each: the place, who read it, and the statue.
+// the opening scenes kept at 7, options, seed; the fourteenth and all later options at 7 of its first ten letters, and at 7 of the next the third bit of the mode, of the four after it the rules, of the last RANDO_OWN. E_HINT: the run's id, how many, then three bytes each: the place, who read it, and the statue.
 enum { FIRST_MORE = 13, MORE_OPTIONS = 10 };
 static void send_found(void) {
   while (R.sent < R.founds) {
@@ -1812,6 +1815,7 @@ void rando_net(uint32_t with) {
     if (e[0] == E_RACE) race_event(e, from);
     if (e[0] == E_HEARTS) rules_hearts_event(e, from);
     if (e[0] == E_RUSH) rush_event(e, from);
+    if (e[0] == E_CHECKPOINT) checkpoint_event(e, from);
     if (e[0] == E_FINALE && (!R.on || R.run.mode == RANDO_SHARED)) for (int g = 0; g < 2; g++) if (e[1] >> g & 1) finale_won_now(g);
     if (e[0] == E_SETUP) {
       RandoRun r = {.mode = (RandoMode)((e[1] & 3) | e[14] >> 7 << 2), .players = e[2] & 3, .keep_intro = e[2] >> 7, .shared_bosses = e[2] >> 4 & 1, .no_boss_bar = e[2] >> 6 & 1, .player = 1, .options = e[3] | (uint32_t)(e[1] >> 5 & 3) << 8 | (uint32_t)(e[2] >> 5 & 1) << 10 | (uint32_t)(e[2] >> 2 & 1) << 11 | (uint32_t)(e[2] >> 3 & 1) << 12, .start = e[1] >> 7,
@@ -1820,6 +1824,7 @@ void rando_net(uint32_t with) {
       char text[RANDO_SEED_MAX + 1] = {0};
       memcpy(text, e + 4, RANDO_SEED_MAX);
       for (int i = 0; i < MORE_OPTIONS; i++) r.options |= (uint32_t)(e[4 + i] >> 7) << (FIRST_MORE + i);
+      r.options |= (uint32_t)(e[NET_EVENT_BYTES - 1] >> 7) << (FIRST_MORE + MORE_OPTIONS);
       for (int i = 0; i < RANDO_SEED_MAX; i++) text[i] &= 0x7f;
       if (r.mode != RANDO_OFF && (r.mode == RANDO_SOLO || !sensible(&r) || !rando_clean_seed(text, r.seed))) continue;
       invited.pending = true;
@@ -1853,6 +1858,7 @@ bool rando_invite(const RandoRun *run) {
   memcpy(e + 4, run->seed, RANDO_SEED_MAX);
   for (int i = 0; i < MORE_OPTIONS; i++) e[4 + i] |= (uint8_t)((run->options >> (FIRST_MORE + i) & 1) << 7);
   e[4 + MORE_OPTIONS] |= (uint8_t)(run->mode >> 2 << 7);
+  e[NET_EVENT_BYTES - 1] |= (uint8_t)((run->options >> (FIRST_MORE + MORE_OPTIONS) & 1) << 7);
   for (int i = 0; i < 4; i++) e[5 + MORE_OPTIONS + i] |= (uint8_t)((run->rules >> i & 1) << 7);
   return net_send_event(e);
 }

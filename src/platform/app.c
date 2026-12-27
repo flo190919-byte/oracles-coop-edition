@@ -56,6 +56,7 @@
 #include "game/finale.h"
 #include "game/pictures.h"
 #include "game/rescue.h"
+#include "game/checkpoint.h"
 #include "game/texts.h"
 #include "game/progress.h"
 #include "net/net.h"
@@ -1432,7 +1433,7 @@ static void map_said(int on) {
     char where[40];
     snprintf(where, sizeof where, "%s", TR("im Menü", "in the menu"));
     if (q->in_game) place_text(q, where, sizeof where);
-    n += (size_t)snprintf(line + n, sizeof line - n, "%s%s: %s", n ? "   " : "", coop_name(p, true), where);
+    n += (size_t)snprintf(line + n, sizeof line - n, "%s%s: %s", n ? "   " : "", coop_name(p, !menu_english), where);
   }
   if (n) show_status(line);
 }
@@ -2112,28 +2113,28 @@ static void joining_tick(const NetInfo *n, uint64_t now) {
   if (why[0]) net_give_up(why);
 }
 
-// The pages speak as the game does; before there is one, as the last one did, or the system.
-static void menu_language(GB *gb) {
+// The menus' language: what was chosen last with the DE | EN switch, else German on a German system and English on any other.
+static void menu_language_path(char *path, size_t size) { snprintf(path, size, "%slanguage.txt", app_cache); }
+static void menu_language_set(bool english) {
   char path[1100];
-  snprintf(path, sizeof path, "%slanguage.txt", app_cache);
-  if (gb) {
-    bool english = W8(wActiveLanguage) != 2;
-    if (english == menu_english) return;
-    menu_english = english;
-    FILE *f = fopen(path, "w");
-    if (f) { fputs(english ? "en\n" : "de\n", f); fclose(f); }
-    return;
-  }
-  char was[8] = "";
+  menu_english = english;
+  menu_language_path(path, sizeof path);
+  FILE *f = fopen(path, "w");
+  if (f) { fputs(english ? "en\n" : "de\n", f); fclose(f); }
+}
+static void menu_language_load(void) {
+  char path[1100], was[8] = "";
+  menu_language_path(path, sizeof path);
   FILE *f = fopen(path, "r");
   if (f) { if (!fgets(was, sizeof was, f)) was[0] = 0; fclose(f); }
-  if (!was[0]) {
+  if (strncmp(was, "de", 2) && strncmp(was, "en", 2)) {
+    was[0] = 0;
     int n = 0;
     SDL_Locale **all = SDL_GetPreferredLocales(&n);
-    if (all && n && all[0]->language) snprintf(was, sizeof was, "%.2s", all[0]->language);
+    if (all && n && all[0]->language) snprintf(was, sizeof was, "%.3s", all[0]->language);
     SDL_free(all);
   }
-  menu_english = was[0] && strncmp(was, "de", 2) != 0;
+  menu_english = strcmp(was, "de") && strncmp(was, "de\n", 3) && strncmp(was, "de\r", 3);
 }
 
 static void multiplayer_tick(void) {
@@ -2178,7 +2179,7 @@ static void multiplayer_tick(void) {
     there[p] = r->there;
     came |= r->there;
     if (r->there) hello[p] = now + 2500;
-    else if (p != 1 && n->status != NET_OFF && n->status != NET_FAILED) snprintf(msg, sizeof msg, TR("%s ist weg", "%s is gone"), coop_name(p, true));
+    else if (p != 1 && n->status != NET_OFF && n->status != NET_FAILED) snprintf(msg, sizeof msg, TR("%s ist weg", "%s is gone"), coop_name(p, !menu_english));
   }
   // who came is told once his name is here, which is with his first packets
   for (int p = 1; p <= NET_PLAYERS && !msg[0]; p++) {
@@ -2187,7 +2188,7 @@ static void multiplayer_tick(void) {
     if (!gRemote[p].now.name[0] && now < hello[p]) continue;
     names_tick();
     hello[p] = 0;
-    snprintf(msg, sizeof msg, p == 1 ? TR("Verbunden mit %s", "Connected to %s") : TR("%s ist da", "%s is here"), coop_name(p, true));
+    snprintf(msg, sizeof msg, p == 1 ? TR("Verbunden mit %s", "Connected to %s") : TR("%s ist da", "%s is here"), coop_name(p, !menu_english));
   }
   if (msg[0]) { show_status(msg); fprintf(stderr, "multiplayer: %s\n", msg); }
   PlayerState s;
@@ -2484,12 +2485,13 @@ static void coop_frame(GB *gb) {
   if (rivals() || !coop_hook_frame(gb, &coop_local, SDL_GetTicks())) coop_push(gb, &coop_local, SDL_GetTicks());
   if (worlds_shared()) coop_world_frame(gb, &coop_local); else { coop_world_reset(); features.treasure_given = NULL; }
   coop_share_frame(gb, SDL_GetTicks());
+  checkpoint_frame(gb, &coop_local, worlds_shared(), SDL_GetTicks());
   coop_boss_frame(gb, &coop_local, gDifficulty.shared_bosses && !rivals());
   int who = coop_share_pinged();
   if (who && !(gPing[who].at.seasons == coop_local.seasons && gPing[who].at.group == coop_local.group && gPing[who].at.room == coop_local.room)) {
     char where[40], line[80];
     place_text(&gPing[who].at, where, sizeof where);
-    snprintf(line, sizeof line, TR("%s ruft: %s (Karte zeigt wo)", "%s calls: %s (see the map)"), coop_name(who, true), where);
+    snprintf(line, sizeof line, TR("%s ruft: %s (Karte zeigt wo)", "%s calls: %s (see the map)"), coop_name(who, !menu_english), where);
     show_status(line);
   }
   const char *gift = coop_share_message();
@@ -2972,6 +2974,7 @@ static bool run_settings_page(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *t
       WidescreenMode was_wide = settings.widescreen;
       bool was_full = settings.fullscreen, was_portable = settings.portable;
       MenuAction a = settings_press(&m, &settings, b, &row);
+      if (m.other_language) { m.other_language = false; menu_language_set(!menu_english); }
       if (settings.portable != was_portable) portable_switched();
       if (a == MENU_BACK) { settings_store(); return true; }
       if (a == MENU_PICK && row == SET_MODS && !run_mods(win, ren, tex, game_rgb)) return false;
@@ -3491,6 +3494,7 @@ static bool run_home(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, const
         WidescreenMode was_wide = settings.widescreen;
         bool was_full = settings.fullscreen, was_portable = settings.portable;
         MenuAction sa = settings_press(&settings_menu, &settings, r.button, &row);
+        if (settings_menu.other_language) { settings_menu.other_language = false; menu_language_set(!menu_english); }
         if (settings.portable != was_portable) portable_switched();
         if (sa == MENU_PICK && row == SET_MODS && !run_mods(win, ren, tex, NULL)) return false;
         if (sa == MENU_PICK && row == SET_CONTROLS && !run_controls(win, ren, tex, NULL)) return false;
@@ -3844,7 +3848,7 @@ static bool run_cheats(GB *gb, SDL_Window *win, SDL_Renderer *ren, SDL_Texture *
 static struct { MultiplayerMenu m; int tap; } multi_ui;
 static void multi_layer(const GuiFrame *f) { multi_ui.tap = gui_multiplayer(&multi_ui.m, f); }
 enum { MULTI_SETUP, MULTI_JOIN, MULTI_COPY_LAN, MULTI_COPY_NET, MULTI_STOP, MULTI_CONNECT, MULTI_PASTE, MULTI_NAME, MULTI_ANSWER, MULTI_READY, MULTI_GIFT, GIFT_TO, GIFT_AMOUNT, GIFT_RUPEES, GIFT_NONE,
-       SETUP_PRESET, SETUP_MODE, SETUP_PLAYERS, SETUP_WORLD, SETUP_SEED, SETUP_DICE, SETUP_UPNP, SETUP_CODE,
+       SETUP_PRESET, SETUP_TABS, SETUP_MODE, SETUP_PLAYERS, SETUP_WORLD, SETUP_SEED, SETUP_DICE, SETUP_UPNP, SETUP_CODE,
        SETUP_CHESTS, SETUP_DUNGEONS, SETUP_SHOPS, SETUP_GIFTS, SETUP_BOSSES, SETUP_GASHA, SETUP_ENTRANCES, SETUP_BOSS_SWAP, SETUP_CROSS, SETUP_BAG, SETUP_SHARED, SETUP_FLUTES, SETUP_BAR,
        SETUP_SWORD, SETUP_INTRO, SETUP_DAMAGE, SETUP_SPEED, SETUP_TRADES, SETUP_RACE, SETUP_GOAL, SETUP_GOAL_N, SETUP_HERO, SETUP_HEARTS, SETUP_CHAOS, SETUP_MUSIC, SETUP_COPY, SETUP_PASTE, SETUP_START, SETUP_AGAIN,
        SEED_OK, SEED_RANDOM, NAME_OK, NAME_LINK, ANSWER_OK, START_ROM, START_NORMAL, START_RANDO, START_NEW, START_FILES, START_QUIT, MULTI_HERO, START_MODS, START_DAILY, START_FEATS, MODS_FOLDER, MODS_TRACKER, RING_ALL, RING_NOTHING, HERO_PICK, MOD_PICK = HERO_PICK + HEROES, GIFT_RING = MOD_PICK + MODS_MAX, FEAT_PICK = GIFT_RING + 64, RING_SLOT = FEAT_PICK + FEATS, RING_PICK = RING_SLOT + RING_BOX, ROW_ACTIONS = RING_PICK + RINGS_ALL };        // GIFT_RING: and the ring's number
@@ -3852,6 +3856,7 @@ enum { PAGE_MULTI, PAGE_CODE, PAGE_SETUP, PAGE_SEED, PAGE_START, PAGE_NAME, PAGE
 static struct { int to, step, armed; } gift = {.armed = -1};     // to: a player's number; armed: the present that goes with the next press
 static int hero_from;                   // the page before that of the characters
 static int name_from, name_then;        // where the name was asked for, and what was to be done there
+static int setup_tab;                    // the part of the setup that is open: game, pool, rules
 static int multi_page, multi_first = PAGE_MULTI;     // multi_first: where the next visit begins
 static bool last_run_load(const char *cache, RandoRun *run);
 
@@ -3876,6 +3881,8 @@ static const struct { const char *label[2], *about[2]; } row_text[ROW_ACTIONS] =
   [GIFT_RUPEES] = {{"Rubine schenken", "Give rupees"}, {"Zum Verschenken zweimal auswählen. Was beim anderen nicht mehr in den Beutel passt, kommt zurück.", "Select it twice to give them. What does not fit the other's wallet comes back."}},
   [GIFT_NONE] = {{"Keine geschätzten Ringe", "No appraised rings"}, {"Vasu schätzt deine Ringe in seinem Laden. Danach kannst du sie hier verschenken.", "Vasu appraises your rings in his shop. After that you can give them away here."}},
   [SETUP_PRESET] = {{"Schnellauswahl", "Presets"}, {"", ""}},
+  [SETUP_TABS] = {{"Bereiche", "Parts"}, {"Spiel & Lobby: Modus, Welt, Spieler, Seed und Codes. Randomizer-Pool: was gemischt wird. Komfort & Regeln: Schwierigkeit, Musik und Anzeige. Links/Rechts, L/R oder Q/E wechseln.",
+    "Game & lobby: mode, world, players, seed and codes. Randomizer pool: what is mixed. Comfort & rules: difficulty, music and display. Left/Right, L/R or Q/E change between them."}},
   [SETUP_MODE] = {{"Modus", "Mode"}, {"", ""}},
   [SETUP_PLAYERS] = {{"Spieler", "Players"}, {"Wie viele mitspielen, du eingeschlossen. Ab zwei Spielern öffnest du zuerst eine Lobby und siehst, wer da ist.", "How many play, you included. From two on you first open a lobby and see who is there."}},
   [SETUP_WORLD] = {{"Startwelt", "First world"}, {"Ages beginnt in Labrynna bei Lynna-Stadt, Seasons in Holodrum bei Horon-Dorf. Gilt, solange es noch keinen Spielstand gibt. Nayru und Din in Vasus Ringladen (oder F5) bringen dich in die andere Welt.",
@@ -3902,10 +3909,10 @@ static const struct { const char *label[2], *about[2]; } row_text[ROW_ACTIONS] =
     "Any dungeon can lie behind each of the 16 entrances, one of the other world, too. The way out leads to the entrance you took. There is always an order that works."}},
   [SETUP_BOSS_SWAP] = {{"Endbosse", "Dungeon bosses"}, {"Tauscht Bosse innerhalb eines Spiels. Ages: Pumpkin Head (D1), Shadow Hag (D3), Eyesoar (D4) und Ramrock (D8). Seasons: Aquamentus (D1), Mothula (D3), Gohma (D4), Manhandla (D6), Gleeok (D7) und Medusa Head (D8). Bosse, die ihren Raum brauchen, bleiben.",
     "Swaps bosses within a game. Ages: Pumpkin Head (D1), Shadow Hag (D3), Eyesoar (D4) and Ramrock (D8). Seasons: Aquamentus (D1), Mothula (D3), Gohma (D4), Manhandla (D6), Gleeok (D7) and Medusa Head (D8). Bosses that need their room stay."}},
-  [SETUP_CROSS] = {{"Cross-Items nutzbar", "Cross-world items"}, {"Funde der einen Welt lassen sich in der anderen benutzen: Tauschhaken, Somaria-Stab und Blasrohr in Holodrum; Magnethandschuhe, Schleuder und Greifenmantel in Labrynna. Sie stehen rechts neben dem Item-Menü. Auch die Logik rechnet damit: Feder, Armband, Schaufel und Bumerang reichen aus einer Welt.",
-    "What you found in one world works in the other: Switch Hook, Cane of Somaria and Seed Shooter in Holodrum; Magnetic Gloves, Slingshot and Roc's Cape in Labrynna. They are to the right of the item menu. The logic counts on it: one Feather, Bracelet, Shovel and Boomerang is enough for both."}},
-  [SETUP_BAG] = {{"Gemeinsames Inventar", "Shared inventory"}, {"Was beide Spiele kennen, findest du nur einmal und hast es in beiden Welten: Saatbeutel, Bomben, Flossen, Feder, Armband, Schaufel, Bumerang. Zweite Funde sind die bessere Stufe. Schwert, Schlüssel und Lieder bleiben je Welt. Macht es leichter.",
-    "What both games know you find once and have in both worlds: satchel, bombs, flippers, feather, bracelet, shovel, boomerang. A second find is the better version. Sword, keys and tunes stay with their world. Makes it easier."}},
+  [SETUP_CROSS] = {{"Cross-Items nutzbar", "Cross-world items"}, {"Funde der einen Welt lassen sich in der anderen benutzen: Tauschhaken, Somaria-Stab und Blasrohr in Holodrum; Magnethandschuhe, Schleuder und Greifenmantel in Labrynna. Dazu der magische Bumerang, die Harfe und der Jahreszeitenstab. Sie stehen rechts neben dem Item-Menü. Was beide Welten kennen, bleibt in seiner Welt.",
+    "What you found in one world works in the other: Switch Hook, Cane of Somaria and Seed Shooter in Holodrum; Magnetic Gloves, Slingshot and Roc's Cape in Labrynna. So do the Magic Boomerang, the harp and the Rod of Seasons. They are to the right of the item menu. What both worlds have stays in its own."}},
+  [SETUP_BAG] = {{"Gemeinsames Inventar", "Shared inventory"}, {"Was beide Spiele kennen, findest du nur einmal und hast es in beiden Welten: Saatbeutel, Bomben, Flossen, Feder, Armband, Schaufel, Bumerang. Zweite Funde sind die bessere Stufe. Schwert, Schlüssel und Lieder bleiben je Welt. Aus: Jede Welt braucht ihre eigenen.",
+    "What both games know you find once and have in both worlds: satchel, bombs, flippers, feather, bracelet, shovel, boomerang. A second find is the better version. Sword, keys and tunes stay with their world. Off: each world needs its own."}},
   [SETUP_SHARED] = {{"Gemeinsame Bosskämpfe", "Shared boss HP"}, {"Stehen 2 oder 3 Spieler im selben Bossraum, teilen sie sich einen Lebensbalken: 1,75-fach zu zweit, 2,5-fach zu dritt. Jeder Treffer zählt für alle, und fällt der Boss, bekommt jeder Herzcontainer und Essenz. Gilt für Zwischen-, Dungeon- und Endbosse, auch im normalen Koop.",
     "When 2 or 3 players stand in the same boss room they share one health bar: 1.75 times for two, 2.5 times for three. Every hit counts for all, and when the boss falls everybody gets the heart container and the essence. For minibosses, bosses and last bosses, in normal co-op, too."}},
   [SETUP_FLUTES] = {{"Begleiter-Flöten", "Companion flutes"}, {"Einzeln im Pool: Die Flöten von Ricky, Dimitri und Moosh sind drei gemischte Funde und gelten in beiden Welten. Im Item-Menü wechselt Select auf der Flöte zwischen den gefundenen Begleitern. Standard: wie im Original.",
@@ -4166,6 +4173,7 @@ static void code_paste(void) {
 
 // Choice k of a row, or a switch turned over.
 static void setup_pick(int what, int k) {
+  if (what == SETUP_TABS) { setup_tab = k; return; }
   switch (what) {
   case SETUP_PRESET:
     preset_at = k;
@@ -4358,7 +4366,7 @@ static void gift_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
   int n = 0, at = 0, rupees, rings_n = 0;
   uint64_t rings;
   for (int p; n < NET_PLAYERS - 1 && (p = gift_player(n)); n++) {
-    snprintf(names[n], sizeof names[n], "%s", coop_name(p, true));
+    snprintf(names[n], sizeof names[n], "%s", coop_name(p, !menu_english));
     shown[n] = names[n];
     if (p == gift.to) at = n;
   }
@@ -4381,7 +4389,7 @@ static void gift_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
   }
   if (!rings_n) { r = add_row(m, action, GIFT_NONE, false); r->section = TR("RINGE", "RINGS"); r->enabled = false; }
   if (!n) snprintf(m->status, sizeof m->status, TR("Gerade ist kein Mitspieler verbunden.", "No other player is connected."));
-  else if (gift.to && !gRemote[gift.to].now.in_game) snprintf(m->status, sizeof m->status, TR("%s ist gerade nicht im Spiel. Sobald sein Spiel läuft, kannst du schenken.", "%s is not in the game. You can give once his game runs."), coop_name(gift.to, true));
+  else if (gift.to && !gRemote[gift.to].now.in_game) snprintf(m->status, sizeof m->status, TR("%s ist gerade nicht im Spiel. Sobald sein Spiel läuft, kannst du schenken.", "%s is not in the game. You can give once his game runs."), coop_name(gift.to, !menu_english));
   else if (!ready) snprintf(m->status, sizeof m->status, TR("Gerade geht es nicht. Schließe das Menü, und versuche es, wenn Link frei herumläuft.", "Not now. Close the menu and try again when Link can walk about."));
 }
 
@@ -4393,8 +4401,8 @@ static void gift_go(int what) {
   int amount = (gift.step + 1) * GIFT_STEP;
   bool ok = what == GIFT_RUPEES ? coop_give_rupees(paused_game.gb, gift.to, amount) : coop_give_ring(paused_game.gb, gift.to, what - GIFT_RING);
   if (!ok) snprintf(line, sizeof line, TR("Das Geschenk ging nicht hinaus", "The present could not be sent"));
-  else if (what == GIFT_RUPEES) snprintf(line, sizeof line, TR("%d Rubine an %s geschickt", "%d rupees sent to %s"), amount, coop_name(gift.to, true));
-  else snprintf(line, sizeof line, TR("%s an %s geschickt", "%s sent to %s"), coop_ring_name(what - GIFT_RING, true), coop_name(gift.to, true));
+  else if (what == GIFT_RUPEES) snprintf(line, sizeof line, TR("%d Rubine an %s geschickt", "%d rupees sent to %s"), amount, coop_name(gift.to, !menu_english));
+  else snprintf(line, sizeof line, TR("%s an %s geschickt", "%s sent to %s"), coop_ring_name(what - GIFT_RING, !menu_english), coop_name(gift.to, !menu_english));
   show_status(line);
   fprintf(stderr, "multiplayer: gift: %s\n", line);
 }
@@ -4422,7 +4430,7 @@ static void lobby_fill(MultiplayerMenu *m, bool wide) {
       snprintf(q->doing, sizeof q->doing, p == 1 ? TR("Du, Host", "You, host") : TR("Du", "You"));
       q->ready = guest() && !playing ? im_ready : true;
     } else if (q->there) {
-      snprintf(q->name, sizeof q->name, "%s", coop_name(p, true));
+      snprintf(q->name, sizeof q->name, "%s", coop_name(p, !menu_english));
       size_t at = (size_t)snprintf(q->doing, sizeof q->doing, "%s", !s->in_game ? p == 1 ? TR("Host, im Hub", "Host, in the hub") : TR("im Hub", "in the hub") : playing && coop_together(&coop_local, p) ? TR("in deinem Raum", "in your room") : s->seasons ? "in Seasons" : "in Ages");
       if (n->ping_ms[p] >= 0) snprintf(q->doing + at, sizeof q->doing - at, ", %d ms", n->ping_ms[p]);
       q->ready = s->in_game || s->ready || p == 1;
@@ -4449,7 +4457,7 @@ static void lobby_fill(MultiplayerMenu *m, bool wide) {
     int secs = (int)((now - joining.since) / 1000);
     const Meeting *meet = meeting();
     m->badge = BADGE_WAIT;
-    m->badge_text = "Verbinde...";
+    m->badge_text = TR("Verbinde...", "Connecting...");
     if (!joining.code[0] || !joining.first) snprintf(m->status, sizeof m->status, TR("Verbinde seit %d s.", "Connecting for %d s."), secs);
     else if (meet->stage == MEET_NO_BOARD) {
       snprintf(m->status, sizeof m->status, TR("Der Treffpunkt im Internet ist nicht erreichbar. Gib dem Host deinen Antwort-Code, er tippt ihn unter Antwort-Code eingeben ein. (%d s)", "The meeting place on the internet can't be reached. Give the host your answer code, he types it in under Enter answer code. (%d s)"), secs);
@@ -4458,7 +4466,7 @@ static void lobby_fill(MultiplayerMenu *m, bool wide) {
   } else if (n->status == NET_CONNECTED) {
     m->badge = BADGE_ON;
     m->badge_text = TR("Verbunden", "Connected");
-    if (start.open) snprintf(m->status, sizeof m->status, TR("Es geht los, sobald %s das Spiel startet.", "It begins as soon as %s starts the game."), coop_name(1, true));
+    if (start.open) snprintf(m->status, sizeof m->status, TR("Es geht los, sobald %s das Spiel startet.", "It begins as soon as %s starts the game."), coop_name(1, !menu_english));
   } else if (n->status == NET_FAILED) {
     m->badge = BADGE_BAD;
     m->badge_text = TR("Fehler", "Error");
@@ -4482,6 +4490,7 @@ static void run_length(const RandoRun *q, int places, int damage, bool fast, cha
   snprintf(out, size, TR("%d bis %d Std.", "%d to %d h"), (int)SDL_roundf(h * 0.85f), (int)SDL_ceilf(h * 1.2f));
 }
 
+enum { SETUP_PARTS = 3 };
 static void setup_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
   static const char *const worlds_[] = {"Ages", "Seasons"}, *const counts[] = {"1", "2", "3"}, *const times[] = {"1x", "2x", "3x", "4x"}, *const speeds_[2][2] = {{"Normal", "Schnell"}, {"Normal", "Fast"}};
   const char *const *speeds = speeds_[menu_english];
@@ -4495,15 +4504,19 @@ static void setup_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
   int damage = theirs ? gDifficulty.damage : setup.damage, places = rando ? rando_count(theirs ? now.options : rando_new_options(now.options)) : 0;
   bool fast = theirs ? gDifficulty.fast : setup.fast;
   m->dashboard = true;
-  m->hint = TR("Hoch/Runter: Zeile    Links/Rechts: ändern oder Spalte    Enter/A: auswählen    Esc/B: zurück", "Up/Down: row    Left/Right: change or column    Enter/A: select    Esc/B: back");
+  m->hint = TR("Hoch/Runter: Zeile    Links/Rechts: ändern oder Spalte    Q/E oder L/R: Reiter    Enter/A: auswählen    Esc/B: zurück", "Up/Down: row    Left/Right: change or column    Q/E or L/R: tab    Enter/A: select    Esc/B: back");
   const char *names[PRESETS];
   int same = -1;
   for (int k = 0; k < PRESETS; k++) { names[k] = presets[k].name[menu_english]; if (rando && (now.options & RANDO_ALL) == presets[k].options && !(now.options & RANDO_TRADES) == (k != PRESET_CHAOS) && (!presets[k].shared || now.mode == RANDO_SHARED)) same = k; }
   MultiplayerRow *r = add_choice(m, action, SETUP_PRESET, false, PRESETS, names, same);
   r->kind = ROW_PRESETS;
   r->marked = preset_at;
+  const char *const parts[SETUP_PARTS] = {TR("Spiel & Lobby", "Game & Lobby"), rando ? "Randomizer-Pool" : TR("Randomizer-Pool (aus)", "Randomizer-Pool (off)"), TR("Komfort & Regeln", "Comfort & Rules")};
+  r = add_choice(m, action, SETUP_TABS, false, SETUP_PARTS, parts, setup_tab);
+  r->kind = ROW_TABS;
+  r->dim = rando ? 0 : 1 << 1;
+  int from[SETUP_PARTS + 1] = {m->rows};          // the first row of each part
   r = add_choice(m, action, SETUP_MODE, false, 6, short_modes, now.mode);
-  r->section = TR("SPIEL & LOBBY", "GAME & LOBBY");
   add_choice(m, action, SETUP_WORLD, false, 2, worlds_, rush ? 1 : now.start)->enabled = !rush;
   add_choice(m, action, SETUP_PLAYERS, true, 3, counts, (theirs && now.mode == RANDO_OFF ? NET_PLAYERS : now.players) - 1);
   r = add_row(m, action, SETUP_SEED, false);
@@ -4535,12 +4548,13 @@ static void setup_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
     r->enabled = false;
     snprintf(r->value, sizeof r->value, "%s", now.players > 1 ? TR("kommt mit dem Öffnen der Lobby", "comes with the lobby") : TR("ab 2 Spielern", "from 2 players on"));
   }
+  from[1] = m->rows;
   for (int what = SETUP_CHESTS; what <= SETUP_BOSS_SWAP; what++) {
     uint32_t bits = setup_bits(what);
     r = add_switch(m, action, what, (what - SETUP_CHESTS) & 1, rando && (now.options & bits) == bits);
     if (rando && now.options & bits && !r->on) snprintf(r->value, sizeof r->value, TR("teilweise", "partly"));
     r->enabled = rando;
-    if (what == SETUP_CHESTS) r->section = TR("RANDOMIZER-POOL", "RANDOMIZER POOL");
+    if (what == SETUP_CHESTS && !rando) r->section = rush ? TR("AUS: IM BOSS-RUSH IST NICHTS GEMISCHT", "OFF: NOTHING IS MIXED IN THE BOSS RUSH") : TR("AUS: IM MODUS NORMAL IST NICHTS GEMISCHT", "OFF: NOTHING IS MIXED IN THE NORMAL MODE");
   }
   r = add_switch(m, action, SETUP_CROSS, false, rando && now.options & RANDO_CROSS);
   r->enabled = rando;
@@ -4558,8 +4572,8 @@ static void setup_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
   else if (kind == GOAL_IS_ALL) snprintf(r->value, sizeof r->value, "%s", TR("8 pro Welt", "8 per world"));
   else snprintf(r->value, sizeof r->value, kind == GOAL_IS_EACH ? TR("<  %d von 8  >", "<  %d of 8  >") : TR("<  %d von 16  >", "<  %d of 16  >"), goal_number(now.options));
   add_choice(m, action, SETUP_FLUTES, true, 2, flutes, rando && now.options & RANDO_FLUTES)->enabled = rando;
+  from[2] = m->rows;
   r = add_switch(m, action, SETUP_SWORD, false, rando && now.options & RANDO_SWORD);
-  r->section = TR("KOMFORT & SCHWIERIGKEIT", "COMFORT & DIFFICULTY");
   r->enabled = rando;
   add_switch(m, action, SETUP_INTRO, true, rando && intro)->enabled = rando;
   add_switch(m, action, SETUP_HERO, false, rules & RULE_HERO);
@@ -4570,9 +4584,17 @@ static void setup_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
   add_choice(m, action, SETUP_SPEED, true, 2, speeds, fast);
   add_switch(m, action, SETUP_SHARED, false, theirs ? gDifficulty.shared_bosses : setup.shared_bosses);
   add_switch(m, action, SETUP_BAR, true, theirs ? gDifficulty.boss_bar : setup.boss_bar);
+  from[SETUP_PARTS] = m->rows;
+  int first = from[setup_tab], count = from[setup_tab + 1] - first, up = m->row[first].line - m->row[from[0]].line;
+  for (int i = 0; i < count; i++) {               // only the part that is open
+    m->row[from[0] + i] = m->row[first + i];
+    m->row[from[0] + i].line -= up;
+    action[from[0] + i] = action[first + i];
+  }
+  m->rows = from[0] + count;
   if (theirs) {
-    for (int i = 0; i < m->rows; i++) if (action[i] != MULTI_NAME && action[i] != MULTI_HERO) m->row[i].enabled = false;
-    snprintf(m->status, sizeof m->status, TR("%s legt den Spielmodus fest. Dein Spiel stellt sich von selbst um.", "%s decides on the mode. Your game follows by itself."), coop_name(1, true));
+    for (int i = 0; i < m->rows; i++) if (action[i] != MULTI_NAME && action[i] != MULTI_HERO && action[i] != SETUP_TABS) m->row[i].enabled = false;
+    snprintf(m->status, sizeof m->status, TR("%s legt den Spielmodus fest. Dein Spiel stellt sich von selbst um.", "%s decides on the mode. Your game follows by itself."), coop_name(1, !menu_english));
   } else {
     last_run_load(app_cache, &last);
     if (!start.open && !rando_on() && last.mode != RANDO_OFF) {
@@ -4636,7 +4658,7 @@ static void multi_refresh(int action[MULTI_ROWS]) {
     add_row(m, action, MULTI_PASTE, true);
     snprintf(m->note, sizeof m->note, TR("Eine Adresse wie 192.168.0.5 geht auch. Spielmodus, Seed und Optionen kommen vom Host.", "An address like 192.168.0.5 works, too. Mode, seed and options come from the host."));
   } else if (multi_page == PAGE_START) {
-    m->hint = TR("Hoch/Runter: wählen    Enter/A: auswählen    F11: Vollbild", "Up/Down: choose    Enter/A: select    F11: full screen");
+    m->hint = TR("Hoch/Runter: wählen    Enter/A: auswählen    Ganz oben: Sprache    F11: Vollbild", "Up/Down: choose    Enter/A: select    At the top: language    F11: full screen");
     lobby_fill(m, false);
     start_rows(m, action);
   } else if (multi_page == PAGE_HERO) {
@@ -4758,6 +4780,12 @@ static void multi_refresh(int action[MULTI_ROWS]) {
       else snprintf(m->note, sizeof m->note, TR("Alle sind da und bereit. Los geht's!", "All are here and ready. Here we go!"));
     }
   }
+  if (m->on_language) {
+    m->hero = NULL;
+    m->note_title = "Sprache / Language";
+    snprintf(m->note, sizeof m->note, "%s", TR("Die Sprache aller Menüs. Links, Rechts oder Enter wechselt zwischen Deutsch und Englisch, ein Klick auf DE oder EN auch. Die Sprache im Spiel selbst stellst du beim Spielstand ein.",
+                                                "The language of all menus. Left, Right or Enter changes between German and English, and so does a click on DE or EN. The language of the game itself is chosen with the save."));
+  }
   page_was = multi_page;
   rows_was = m->rows;
   memcpy(action_was, action, sizeof *action * (size_t)m->rows);
@@ -4785,7 +4813,7 @@ static void multi_side(MultiplayerMenu *m, int what, int by) {
   const MultiplayerRow *r = &m->row[m->sel];
   if (r->kind == ROW_PRESETS) { preset_at = (preset_at + by + PRESETS) % PRESETS; return; }
   if (what == MULTI_HERO && multi_page != PAGE_SETUP) { hero_step(by); return; }          // there he has neighbours in his line
-  if (r->kind == ROW_CHOICE) { setup_pick(what, (r->at + by + r->choices) % r->choices); return; }
+  if (r->kind == ROW_CHOICE || r->kind == ROW_TABS) { setup_pick(what, (r->at + by + r->choices) % r->choices); return; }
   if (what == SETUP_GOAL_N) { goal_set(goal_kind(setup.options), goal_number(setup.options) + by); return; }
   int next = m->sel + by;
   if (next >= 0 && next < m->rows && m->row[next].line == r->line && m->row[next].enabled) m->sel = next;
@@ -4835,6 +4863,7 @@ static void multi_go(SDL_Window *win, int page) {
   m->entering = page == PAGE_CODE || page == PAGE_SEED || page == PAGE_NAME || page == PAGE_ANSWER;
   m->key = m->entering ? 0 : -1;
   m->sel = 0;
+  m->on_language = false;
   m->text[0] = 0;
   if (page == PAGE_CODE) snprintf(m->status, sizeof m->status, TR("Tippe den Lobby-Code des Hosts ein, wähle ihn mit dem Steuerkreuz oder füge ihn ein.", "Type the host's lobby code, pick it with the d-pad, or paste it."));
   if (page == PAGE_ANSWER) snprintf(m->status, sizeof m->status, TR("Tippe den Antwort-Code ein, den dein Mitspieler auf seinem Bildschirm sieht.", "Type the answer code the other player sees on his screen."));
@@ -4940,6 +4969,16 @@ static bool run_multiplayer(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex
         enter = done_typing;
       } else {
         if (ev.type == SDL_EVENT_KEY_DOWN && ev.key.scancode == SDL_SCANCODE_F6 && !ev.key.repeat && !start.open) { done = true; break; }
+        if (multi_page == PAGE_SETUP) {
+          int by = ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat ? (ev.key.scancode == SDL_SCANCODE_E) - (ev.key.scancode == SDL_SCANCODE_Q)
+                 : ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN ? (ev.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) - (ev.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) : 0;
+          if (by) {
+            setup_tab = (setup_tab + by + SETUP_PARTS) % SETUP_PARTS;
+            multi_mark(action, SETUP_TABS);
+            multi_refresh(action);
+            continue;
+          }
+        }
         if (!menu_button(&ev, &b)) continue;
       }
       if (m->entering && m->key >= 0 && enter) { m->key = -1; m->sel = 0; }
@@ -4954,6 +4993,17 @@ static bool run_multiplayer(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex
         continue;
       }
       if (m->entering && ((b == UI_UP && m->row[m->sel].line == 0) || (b == UI_DOWN && m->row[m->sel].line == m->row[m->rows - 1].line))) { m->key = b == UI_UP ? KEYS - KEY_COLUMNS : 0; continue; }
+      // on the start page the language switch is between the last row and the first
+      if (multi_page == PAGE_START && m->rows) {
+        int last = m->row[m->rows - 1].line, line = m->row[m->sel].line;
+        if (m->on_language) {
+          if (b == UI_UP || b == UI_DOWN || b == UI_BACK) { m->on_language = false; m->sel = b == UI_DOWN ? 0 : m->rows - 1; }
+          else menu_language_set(!menu_english);
+          multi_refresh(action);
+          continue;
+        }
+        if ((b == UI_UP && !line) || (b == UI_DOWN && line == last)) { m->on_language = true; continue; }
+      }
       int what = m->rows ? action[m->sel] : -1;
       if (b != UI_ACCEPT) gift.armed = -1;
       if (b == UI_UP || b == UI_DOWN) {
@@ -4980,7 +5030,7 @@ static bool run_multiplayer(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex
           continue;
         }
         switch (what) {
-        case MULTI_SETUP: case START_NEW: multi_go(win, PAGE_SETUP); break;
+        case MULTI_SETUP: case START_NEW: setup_tab = 0; multi_go(win, PAGE_SETUP); break;
         case MULTI_NAME: name_from = multi_page; name_then = MULTI_NAME; multi_go(win, PAGE_NAME); break;
         case NAME_OK: case NAME_LINK:
           snprintf(own.typed, sizeof own.typed, "%s", what == NAME_OK ? m->text : "");
@@ -5082,7 +5132,7 @@ static bool run_multiplayer(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex
             break;
           }
           const MultiplayerRow *r = &m->row[m->sel];
-          if (r->kind == ROW_CHOICE) setup_pick(what, (r->at + 1) % r->choices);
+          if (r->kind == ROW_CHOICE || r->kind == ROW_TABS) setup_pick(what, (r->at + 1) % r->choices);
           else setup_pick(what, r->kind == ROW_PRESETS ? preset_at : 0);
         }
         }
@@ -5099,8 +5149,9 @@ static bool run_multiplayer(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex
       int i = (multi_ui.tap - GUI_CHOICE) / MULTI_CHOICES;
       if (i < m->rows) setup_pick(action[i], (multi_ui.tap - GUI_CHOICE) % MULTI_CHOICES);
     }
+    else if (multi_ui.tap >= GUI_LANGUAGE) menu_language_set(multi_ui.tap == GUI_LANGUAGE + 1);
     else if (multi_ui.tap >= GUI_KEY) { m->key = multi_ui.tap - GUI_KEY; multi_key(m->key); }
-    else if (multi_ui.tap >= 0) { m->key = -1; push_button(UI_ACCEPT); }
+    else if (multi_ui.tap >= 0) { m->key = -1; m->on_language = false; push_button(UI_ACCEPT); }
     oracles_frame_wait();
   }
   multi_go(win, PAGE_MULTI);
@@ -5288,6 +5339,25 @@ static bool game_slot_load_other(GameSlot *s, const GameStart *gs) {
   if (!gs->fresh) latest_start(&other);
   if (only_title(&other)) other.start_file = LAUNCH_TITLE;
   return game_slot_load(s, &other);
+}
+
+// One frame's sound, on its way to the device. A display at 60 Hz runs the Game Boy hardly faster than its sound is
+// played, so an empty queue would stay empty and every frame that comes a little late would be a hole in the music:
+// a queue that ran dry (another world, a pause, a long load) starts over with a short silence, and one that is low
+// is played slightly slower, which nobody hears, until it is full again.
+enum { AUDIO_START_FRAMES = APU_SAMPLE_RATE * 7 / 100, AUDIO_FADE_FRAMES = APU_SAMPLE_RATE / 200 };
+static void sound_out(SDL_AudioStream *audio, int16_t *samples, uint32_t n) {
+  if (!n) return;
+  int queued = SDL_GetAudioStreamQueued(audio);
+  if (queued < APU_SAMPLE_RATE / 300 * 4) {              // the resampler may keep a few back
+    static const int16_t silence[AUDIO_START_FRAMES * 2];
+    SDL_PutAudioStreamData(audio, silence, sizeof silence);
+    queued += (int)sizeof silence;
+    for (uint32_t i = 0; i < n && i < AUDIO_FADE_FRAMES; i++) for (int side = 0; side < 2; side++) samples[i * 2 + side] = (int16_t)(samples[i * 2 + side] * (int)i / AUDIO_FADE_FRAMES);
+  }
+  float low = 1.0f - (float)queued / AUDIO_TARGET_BYTES;
+  SDL_SetAudioStreamFrequencyRatio(audio, low > 0 ? 1.0f - 0.03f * low : 1.0f);
+  SDL_PutAudioStreamData(audio, samples, (int)n * 4);
 }
 
 // Makes a game the one that runs, is drawn and is heard, between two frames. The widescreen thread
@@ -5580,6 +5650,9 @@ static void world_fill(bool seasons) {  // seasons: the world the things are fro
     if (id == X_ROD) have |= p.seasons != 0;
     // with the bag for both, this world has it, too: only a better version it does not know is of any use
     if (rando_bag((uint8_t)id) && !(id == X_BRACELET ? !seasons : seasons && (id == X_FEATHER || id == X_BOOMERANG))) continue;
+    // what this world has itself is to be found here: no bracelet, no shovel, and the feather and the boomerang only as what this game lacks
+    bool own = !rush_on() && rando_run()->options & RANDO_OWN, common = id == X_BRACELET || id == X_SHOVEL || id == X_FEATHER || id == X_BOOMERANG;
+    if (own && (id == X_BRACELET || id == X_SHOVEL || (common && !seasons))) continue;
     if (!have) continue;
     WorldItem *q = &w->item[w->n];
     if (id == X_HOOK) level = p.hook;
@@ -5589,11 +5662,12 @@ static void world_fill(bool seasons) {  // seasons: the world the things are fro
     if (id == X_BOOMERANG) level = p.boomerang;
     if (got > level) level = got;       // found, but Link has not been there for it yet
     level = level > 2 ? 2 : level < 1 ? 1 : level;
-    if (rando_bag((uint8_t)id) && level < 2) continue;
+    if ((own ? common : rando_bag((uint8_t)id)) && level < 2) continue;
     q->item = (uint8_t)id;
     q->levels = two_of(id, seasons);
     q->level = (uint8_t)(q->levels ? level : 1);
     q->name = world_things[seasons][i].name[menu_english];
+    if (id == X_BOOMERANG && level > 1) q->name = TR("Magischer Bumerang", "Magic Boomerang");
     if (id == X_FEATHER && q->levels && level > 1) q->name = TR("Greifenmantel", "Roc's Cape");
     q->about = world_things[seasons][i].about[menu_english];
     q->picture = picture_in_hand(seasons, id, q->level);
@@ -5752,6 +5826,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
   screen_white = 0;
   coop_boss_clear();
   cross_load();
+  checkpoint_clear();
   world_ui.open = world_ui.panel = gCrossPanel = false;
   _Static_assert(sizeof LANGUAGE_MARK <= sizeof straight_on.eram, "the mark and the language");
   if (straight_on.on && world_create(&worlds[0], straight_on.eram)) fprintf(stderr, "world: a new file for %s\n", worlds[0].game);
@@ -6051,7 +6126,6 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
     }
 
     if (threads_parked(gb) && loadout_file_running(gb)) {
-      menu_language(gb);
       uint8_t *name = &W8(wLinkName);
       if (cur->rename && own.letters[0]) { memcpy(name, own.letters, 5); name[5] = 0; }
       else if (name[0]) memcpy(own.letters, name, 5);
@@ -6267,7 +6341,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
       fprintf(stderr, "world: gave Link's things to %s at frame %llu\n", cur->game, (unsigned long long)frames);
     }
     uint32_t n = apu_read_samples(&gb->apu, samples, APU_RING);
-    if (audio && mode == MODE_PLAY) SDL_PutAudioStreamData(audio, samples, n * 4);
+    if (audio && mode == MODE_PLAY && ff_ratio == 1) sound_out(audio, samples, n);
     framebuffer_to_rgb(display_frame.framebuffer, rgb);
     strip_shown = cross_on() && bag_page(gb) && (!world_ui.panel || world_ui.page.n);
     strip_seasons = world_ui.panel ? ages : !ages != world_ui.open;
@@ -6734,7 +6808,7 @@ int main(int argc, char **argv) {
   if (!max_frames) titles_load(cache);
   if (settings.widescreen && !file_exists(window_size)) fit_window_to_picture(win);
 
-  menu_language(NULL);
+  menu_language_load();
   setup_load();
   typed_load();
   char heroes_path[1300];

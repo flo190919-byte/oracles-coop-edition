@@ -185,6 +185,7 @@ static void nothing_asks_for_a_sword_before_it_is_there(void) {
     ASSERT_EQ(early, 3 * worlds / 2);
   }
   ASSERT_EQ(rando_new_options(RANDO_ALL) & (RANDO_SWORDS | RANDO_TOOLS), 0);
+  ASSERT(rando_new_options(RANDO_CROSS) & RANDO_OWN && !(rando_new_options(RANDO_ALL | RANDO_OWN) & RANDO_OWN));
   RandoRun r = run_of(RANDO_SOLO, 1, 1, 16367, "ALT143");
   ASSERT(rando_start(&r, DIR));
   ASSERT_EQ(rando_id(), 1612735878u);

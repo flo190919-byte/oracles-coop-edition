@@ -51,13 +51,14 @@ typedef struct {
 
 enum { FF_SPEED_MIN = 2, FF_SPEED_MAX = 8, FF_SPEEDS = FF_SPEED_MAX - FF_SPEED_MIN + 1 };
 
-typedef enum { SET_VOLUME, SET_LOW_HEALTH_BEEP, SET_SCREEN, SET_DUAL_SCREEN, SET_SWAP_SCREENS, SET_SCALE, SET_WIDESCREEN, SET_DIM_SIDES, SET_COLOURS, SET_FULLSCREEN, SET_FAST_TEXT, SET_FAST_MENUS, SET_FF_SPEED, SET_QUICK_SWAP, SET_HOLDABLE_ITEMS, SET_EXTRA_ITEM_HUD, SET_ITEM_HUD_LAYOUT, SET_HAPTICS, SET_CONTROLS, SET_PAD_STYLE, SET_ACHIEVEMENTS, SET_SYNC, SET_PORTABLE, SET_VERSION, SET_ERROR_LOG, SET_MODS, SET_ROWS } SettingsRow;
+typedef enum { SET_LANGUAGE, SET_VOLUME, SET_LOW_HEALTH_BEEP, SET_SCREEN, SET_DUAL_SCREEN, SET_SWAP_SCREENS, SET_SCALE, SET_WIDESCREEN, SET_DIM_SIDES, SET_COLOURS, SET_FULLSCREEN, SET_FAST_TEXT, SET_FAST_MENUS, SET_FF_SPEED, SET_QUICK_SWAP, SET_HOLDABLE_ITEMS, SET_EXTRA_ITEM_HUD, SET_ITEM_HUD_LAYOUT, SET_HAPTICS, SET_CONTROLS, SET_PAD_STYLE, SET_ACHIEVEMENTS, SET_SYNC, SET_PORTABLE, SET_VERSION, SET_ERROR_LOG, SET_MODS, SET_ROWS } SettingsRow;
 
 typedef struct {
   SettingsRow sel;
   bool phone;                   // Android: Vibration is shown (nothing else vibrates); Fullscreen
                                 // and Portable are not (the app always fills the screen, and has
                                 // no folder of its own to keep data in)
+  bool other_language;          // the language row was changed: the app does it, and takes it back
 } SettingsMenu;
 
 void settings_default(Settings *s);

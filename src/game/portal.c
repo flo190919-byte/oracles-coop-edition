@@ -1,4 +1,5 @@
 #include "game/portal.h"
+#include "game/rescue.h"
 #include "game/coop.h"
 #include "game/game.h"
 #include "game/loadout.h"
@@ -142,5 +143,6 @@ bool portal_arrive(GB *gb) {
   w[3] = (uint8_t)(BESIDE + (gPlayer > 1 ? gPlayer - 1 : 0));          // side by side, for those who come together
   w[4] = 1;
   asked = false;
+  rescue_point(gb);                     // and not where he was last in this world, however long ago
   return true;
 }

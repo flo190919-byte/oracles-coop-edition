@@ -9,7 +9,7 @@ static void not_installed(Home *h, const GuiTheme *t, int *button) {
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(12),
                    .padding = {gui_px(14), gui_px(14), gui_px(40), gui_px(24)}}}) {
     label("Not installed", TEXT, t->soft);
-    CLAY_TEXT(gui_str("Pick your own Oracle of %s ROM (.gbc, or a .zip with one inside). The app keeps only what it needs and ships no game data.",
+    CLAY_TEXT(gui_str(TR("Wähle dein eigenes ROM von Oracle of %s (.gbc oder ein .zip damit). Das Programm behält nur, was es braucht, und bringt keine Spieldaten mit.", "Pick your own Oracle of %s ROM (.gbc, or a .zip with one inside). The app keeps only what it needs and ships no game data."),
                       h->l.game == UI_GAME_AGES ? "Ages" : "Seasons"),
               gui_text(SMALL, t->muted));
   }
@@ -25,11 +25,11 @@ static void files_page(Home *h, const GuiTheme *t, int *button) {
     if (pick(id, true, &h->file, i)) *button = UI_ACCEPT;
     bool sel = h->file == i;
     ROW(t, id, sel) {
-      CLAY_TEXT(gui_str("%d  %s", i + 1, fi->valid ? (fi->name[0] ? fi->name : "?") : "Empty"), text_line(TEXT, row_fg(t, sel, fi->valid)));
+      CLAY_TEXT(gui_str("%d  %s", i + 1, fi->valid ? (fi->name[0] ? fi->name : "?") : TR("Leer", "Empty")), text_line(TEXT, row_fg(t, sel, fi->valid)));
       spacer();
       if (fi->valid) {
-        CLAY_TEXT(gui_str("%d hearts", fi->max_health / 4), text_line(SMALL, row_dim(t, sel)));
-        CLAY_TEXT(gui_str("%d/8 essences", fi->essence_count), text_line(SMALL, row_dim(t, sel)));
+        CLAY_TEXT(gui_str(TR("%d Herzen", "%d hearts"), fi->max_health / 4), text_line(SMALL, row_dim(t, sel)));
+        CLAY_TEXT(gui_str(TR("%d/8 Essenzen", "%d/8 essences"), fi->essence_count), text_line(SMALL, row_dim(t, sel)));
       }
     }
   }
@@ -83,7 +83,7 @@ static void game_rows(Home *h, const GuiTheme *t, int *button) {
     if (r == HOME_FILES) {
       int used = 0;
       for (int k = 0; k < UI_FILES; k++) used += g->files[k].valid;
-      value = gui_str("%d of %d  >", used, UI_FILES);
+      value = gui_str(TR("%d von %d  >", "%d of %d  >"), used, UI_FILES);
     }
     if (list_row(t, (Row){.id = CLAY_IDI("Home", r), .label = gui_str("%s", home_labels[r]), .value = value, .enabled = true}, &sel, r))
       *button = UI_ACCEPT;
@@ -114,7 +114,7 @@ int gui_home(Home *h, const GuiTheme *t, const GuiFrame *f, SettingsMenu *sm, co
         tap_row(t, (Row){.id = CLAY_ID("Update"), .label = gui_str("Version %s", s->update), .tag = CLAY_STRING("New"),
                          .value = CLAY_STRING("Download  >"), .enabled = true}))
       button = GUI_UPDATE;
-    const char *hint = h->l.settings_tab ? hint_of(f, "change", "back") : gui_str("%s play   Left/Right switch game   %s quit", hint_ok(f), hint_back(f)).chars;
+    const char *hint = h->l.settings_tab ? hint_of(f, "change", "back") : gui_str(TR("%s spielen   Links/Rechts anderes Spiel   %s beenden", "%s play   Left/Right switch game   %s quit"), hint_ok(f), hint_back(f)).chars;
     hint_line(t, f, hint);
   }
   return button;

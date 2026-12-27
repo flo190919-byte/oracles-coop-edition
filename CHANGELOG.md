@@ -7,6 +7,38 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.2.9 – Bug Fixes (2026-12-27)
+
+Alle Mitspieler brauchen 1.2.9. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Randomizer
+- **Basis-Items bleiben in ihrer Welt**: Saatbeutel, Bomben, Flossen, Greifenfeder, Kraftarmband, Schaufel und einfacher Bumerang gelten nur noch dort, wo sie hingehören. Für beide Welten gelten sie nur mit `Gemeinsames Inventar`. Bisher standen Greifenfeder, Kraftarmband, Schaufel und einfacher Bumerang der anderen Welt auch im Cross-Menü.
+- **Cross-Menü**: Es zeigt nur noch, was das jeweilige Spiel nicht kennt. In Holodrum sind das Harfe der Zeiten, Tauschhaken, Somaria-Stab und Blasrohr, in Labrynna Stab der Jahreszeiten, Magnethandschuhe, Schleuder, Greifenmantel und magischer Bumerang. Ist `Cross-Items nutzbar` aus, bleibt das Menü zu.
+- **Logik**: Neue Seeds verlassen sich nicht mehr darauf, dass ein Basis-Item in beiden Welten hilft. Mit eingeschalteten Cross-Items verteilt derselbe Seed die Funde deshalb anders als in 1.2.8, auch beim Daily Seed. Schon begonnene Durchgänge mit Cross-Items behalten die alte Regel, damit sie lösbar bleiben.
+
+#### Koop
+- **Gleicher Ort nach dem Game Over**: Wer gemeinsam im selben Raum oder Dungeon ist, hat jetzt denselben, neuesten Wiederbelebungspunkt. Bisher hatte jeder seinen eigenen, und einer landete manchmal beim Maku-Baum. Wer allein woanders unterwegs ist, behält seinen eigenen Punkt. In Multiworld und Gegeneinander bleibt er getrennt.
+- **Höhlen mit Treppe im Boden**: Im Koop merkt sich das Spiel auch diese Eingänge. Im Original fehlen sie.
+- **Reise zwischen den Welten**: Nach einer Reise zu Vasu geht es nach einem Game Over vor seinem Laden weiter, nicht mehr dort, wo man in dieser Welt zuletzt war.
+
+### v1.2.8 (2026-12-27)
+
+Spielstände, Seeds, Setup-Codes und angefangene Durchgänge laufen unverändert weiter.
+
+#### Musik
+- **Aussetzer und Stottern behoben**: Der Tonpuffer lief auf Bildschirmen mit 60 Hz immer wieder leer, vor allem nach einem Weltwechsel, einer Pause oder einem kurzen Ruckler. Das war als Knacken, Stottern oder kurze Stille zu hören. Er füllt sich jetzt sofort wieder auf und bleibt gefüllt.
+- **Musik-Shuffle**: Ein Stück aus den Seitenansicht-Höhlen besteht zum größten Teil aus Pausen. Landete es in einem Dungeon oder Dorf, klang es wie abgebrochene Musik. Es wird nicht mehr verteilt. Dadurch kann in einem laufenden Durchgang an einigen Orten ein anderes Lied spielen als bisher.
+
+#### Sprache
+- **Schalter `DE | EN`**: oben rechts im Start-Hub, im Setup und im Mehrspieler-Menü, dazu ganz oben in den Einstellungen. Mit der Maus anklicken oder im Start-Hub mit Tastatur und Controller ganz nach oben gehen. Alle Menüs wechseln sofort, und die Wahl bleibt gespeichert.
+- **Erster Start**: Auf einem deutschen System sind die Menüs deutsch, auf jedem anderen englisch. Bisher folgten sie der Sprache des Spielstands.
+- **Mehr auf Deutsch**: Einstellungen, Steuerung und die Seite mit den Spielständen gab es bisher nur auf Englisch.
+
+#### Setup-Menü
+- **Drei Reiter**: `Spiel & Lobby`, `Randomizer-Pool` und `Komfort & Regeln`, per Klick, mit Q/E, L/R oder den Pfeiltasten. Alle Optionen sind noch da.
+- **Klarer, was zählt**: In den Modi Normal und Boss-Rush ist der Randomizer-Pool ausgegraut und als aus markiert.
+- **Besser lesbar**: Der Hintergrund hinter den Optionen ist dunkler.
+
 ### v1.2.7 – Bug Fixes (2026-12-27)
 
 Noch eine reine Fehlersuche, ohne neue Funktionen. Spielstände, Seeds und angefangene Durchgänge laufen unverändert weiter. Mit 1.2.6 kann man sich noch verbinden, die Korrekturen im Koop wirken aber nur bei dem, der 1.2.7 hat.
@@ -19,6 +51,7 @@ Noch eine reine Fehlersuche, ohne neue Funktionen. Spielstände, Seeds und angef
 
 #### Figuren
 - **Flackern beim Laufen**: Schatten-Link und alle anderen Figuren außer Link sprangen beim Hoch- und Runterlaufen bei jedem Schritt für ein Bild 8 Pixel zur Seite. Jetzt laufen sie in alle Richtungen ruhig.
+- **Kurz unsichtbar**: Beim Hochheben, beim Öffnen des Menüs und wenn das Spiel kurz nachladen musste, verschwanden sie manchmal für ein bis zwei Bilder. Jetzt bleiben sie zu sehen.
 
 #### Umgekehrtes Finale
 - **Onox und du fallen gleichzeitig**: Mit einer Bösewicht-Figur zählte der Sieg, obwohl du im selben Augenblick gestorben warst. Die Szene mit Din brach ab, Onox war verschwunden, und das Ende von Seasons war nicht mehr zu erreichen. Jetzt geht dein Tod vor und der Kampf beginnt von vorn.
@@ -308,6 +341,38 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
 
+### v1.2.9 – Bug Fixes (2026-12-27)
+
+All players need 1.2.9. Saves, runs already begun and setup codes stay valid.
+
+#### Randomizer
+- **Common items stay in their world**: satchel, bombs, flippers, Roc's Feather, Power Bracelet, shovel and the plain boomerang only count where they belong. They count for both worlds only with `Shared inventory`. Until now the other world's feather, bracelet, shovel and plain boomerang were in the cross-world menu, too.
+- **Cross-world menu**: it only shows what the game at hand does not know. In Holodrum that is the Harp of Ages, Switch Hook, Cane of Somaria and Seed Shooter, in Labrynna the Rod of Seasons, Magnetic Gloves, Slingshot, Roc's Cape and Magic Boomerang. With `Cross-world items` off the menu stays shut.
+- **Logic**: new seeds no longer count on a common item helping in both worlds. So with cross-world items on, the same seed places the finds differently from 1.2.8, the daily seed included. Runs already begun with cross-world items keep the old rule, so they can still be finished.
+
+#### Co-op
+- **The same place after a game over**: players who are together in a room or a dungeon now have the same, newest place to get up again. Until now each had his own, and one of them sometimes woke up at the Maku Tree. Whoever is elsewhere on his own keeps his own place. In Multiworld and Versus race it stays separate.
+- **Caves with stairs in the ground**: in co-op the game now remembers these ways in, too. The original does not.
+- **Travel between the worlds**: after a trip to Vasu, a game over leads to the front of his shop and no longer to wherever you were last in that world.
+
+### v1.2.8 (2026-12-27)
+
+Saves, seeds, setup codes and runs already begun go on unchanged.
+
+#### Music
+- **Dropouts and stutter fixed**: on 60 Hz displays the sound buffer kept running empty, mostly after a change of world, a pause or a short hitch. You heard it as crackling, stutter or short silence. It now fills up again at once and stays full.
+- **Music shuffle**: one tune from the side-view caves consists mostly of rests. In a dungeon or a village it sounded like music that had broken off. It is no longer handed out. In a run already begun, some places may play another tune than before.
+
+#### Language
+- **`DE | EN` switch**: at the top right of the start hub, the setup and the multiplayer menu, and first in the settings. Click it, or go all the way up in the start hub with the keyboard or a controller. All menus change at once, and the choice is kept.
+- **First start**: the menus are German on a German system and English on any other. Until now they followed the language of the save.
+- **More in German**: the settings, the controls and the page with the saves were in English only.
+
+#### Setup menu
+- **Three tabs**: `Game & Lobby`, `Randomizer-Pool` and `Comfort & Rules`, by click, with Q/E, L/R or the arrow keys. All options are still there.
+- **Clearer what counts**: in the Normal and Boss rush modes the randomizer pool is grey and marked as off.
+- **Easier to read**: the background behind the options is darker.
+
 ### v1.2.7 – Bug Fixes (2026-12-27)
 
 One more plain bug hunt, with no new features. Saves, seeds and runs already begun go on unchanged. You can still connect with 1.2.6, but the co-op fixes only work for those who have 1.2.7.
@@ -320,6 +385,7 @@ One more plain bug hunt, with no new features. Saves, seeds and runs already beg
 
 #### Characters
 - **Flicker when walking**: Shadow Link and every other character except Link jumped 8 pixels sideways for one frame with each step when walking up or down. Now they walk steadily in every direction.
+- **Gone for a moment**: when lifting something, when opening the menu and when the game had to load for a moment, they sometimes vanished for one or two frames. Now they stay in sight.
 
 #### Reverse finale
 - **Onox and you fall at the same time**: as one of the villains the victory counted even though you had died in the same instant. The scene with Din broke off, Onox was gone, and the end of Seasons could no longer be reached. Now your death goes first and the fight begins again.
