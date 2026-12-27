@@ -1,5 +1,6 @@
 #include "game/coop_carry.h"
 #include "game/coop_boss.h"
+#include "game/cross_items.h"
 #include "game/game.h"
 #include "game/loadout.h"
 #include "game/rush.h"
@@ -7,16 +8,17 @@
 #include <string.h>
 
 // An event: E_CARRY, what, whom, number, y, x, direction (THROW: 0 up, then clockwise in eighths), group, room, seasons, with the Toss Ring
-enum { ASK, YES, NO, THROW, DROP, OFF };        // OFF: from the one who was carried
+enum { ASK, YES, NO, THROW, DROP, OFF, DRAW, LET, SHOVE };      // OFF: from the one who was carried; the last ones: the magnet gloves
 enum { LINK_NORMAL = 1, HANDS_FULL = 4, INVINCIBLE = 0x2b, BUTTONS = JOY_A | JOY_B, DIRS = JOY_UP | JOY_DOWN | JOY_LEFT | JOY_RIGHT };
 enum { SIDESCROLL = 0x20, UNDERWATER = 0x40, T_FLIPPERS = 0x2e, TOSS_RING = 0x12, TILE_WATER = 0x07 };
-enum { SND_THROW = 0x51, SND_BOMB_LAND = 0x52, SND_JUMP = 0x53, SND_PICKUP = 0x9c };
+enum { SND_THROW = 0x51, SND_BOMB_LAND = 0x52, SND_JUMP = 0x53, SND_PICKUP = 0x9c, SND_MAGNET = 0xaf, SND_PULL = 0x71, SND_GALE = 0x90 };
+enum { BEAM = 112, BEAM_WIDE = 12, BEFORE = 16, FLOAT = 5, AGAIN = 400, LOST = 1300, SHOVE_EVERY = 900, LET_ALONE = 1500 };
 enum { WAIT_FOR = 1500, FRESH = 8, NEAR = 3, FAR = 20, ASIDE = 9, HELD_Z = -13, LIFT = 8, GRIP = 4, HOP = 14, HOP_UP = 10, PATH = 200, QUEUE = 8 };
 // wLinkGrabState has 2 and 3 for something lifted, with an object that the game then moves and puts down. With HANDS_FULL he only walks with his
 // arms up and uses nothing, takes no stairs and speaks to nobody.
 
 static struct {
-  enum { FREE, ASKING, HOLDING, HELD, FLYING } is;
+  enum { FREE, ASKING, HOLDING, HELD, FLYING, DRAWN } is;
   int who;                      // the other one
   uint8_t number;
   uint64_t until;
@@ -24,7 +26,11 @@ static struct {
   int t, n;                     // frame, and frames of the way
   uint8_t y[PATH], x[PATH], bounce[PATH];
   int8_t z[PATH];
+  bool whirls;                  // he turns round and round on the way
+  uint64_t heard;               // DRAWN: the last word of the gloves
 } K;
+static struct { int who; uint8_t number; uint64_t next, shove; } magnet;          // our gloves have somebody
+static uint64_t left_alone;             // until then they do not get us again: he has jumped off
 static struct { uint8_t e[NET_EVENT_BYTES]; int from; uint64_t came; } queue[QUEUE];
 static int queued;
 static int by[NET_PLAYERS + 1];         // who carries that player
@@ -35,6 +41,8 @@ void coop_carry_stop(void) {
   if (K.is != FREE) pad.swallow = pad.now & BUTTONS;
   memset(&K, 0, sizeof K);
   memset(by, 0, sizeof by);
+  memset(&magnet, 0, sizeof magnet);
+  left_alone = 0;
   queued = 0;
   elsewhere = false;
 }
@@ -54,7 +62,7 @@ uint8_t coop_carry_joy(uint8_t joy) {
   pad.now = joy;
   pad.swallow &= joy;
   if (elsewhere) return joy & (uint8_t)~pad.swallow;
-  if (K.is == HELD || K.is == FLYING) return 0;
+  if (K.is == HELD || K.is == FLYING || K.is == DRAWN) return 0;
   if (K.is == ASKING || K.is == HOLDING) joy &= (uint8_t)~BUTTONS;
   return joy & (uint8_t)~pad.swallow;
 }
@@ -70,7 +78,7 @@ void coop_carry_let_be(GB *gb) { if (W8(wLinkGrabState) == HANDS_FULL && (K.is =
 
 static void end(GB *gb) {
   if (W8(wLinkGrabState) == HANDS_FULL) W8(wLinkGrabState) = 0;
-  if ((K.is == HELD || K.is == FLYING) && link(gb)[4] == LINK_NORMAL) { link(gb)[0x0e] = link(gb)[0x0f] = link(gb)[0x14] = link(gb)[0x15] = 0; W8(wLinkInAir) = 0; }
+  if ((K.is == HELD || K.is == FLYING || K.is == DRAWN) && link(gb)[4] == LINK_NORMAL) { link(gb)[0x0e] = link(gb)[0x0f] = link(gb)[0x14] = link(gb)[0x15] = 0; W8(wLinkInAir) = 0; }
   pad.swallow = pad.now & BUTTONS;
   by[gPlayer] = 0;
   if (K.is == HOLDING && by[K.who] == gPlayer) by[K.who] = 0;
@@ -125,7 +133,7 @@ static bool nearest(GB *gb, int from_y, int from_x, int *y, int *x) {
 
 static void step_to(int i, int y, int x, int z) { K.y[i] = (uint8_t)y; K.x[i] = (uint8_t)x; K.z[i] = (int8_t)z; K.bounce[i] = 0; }
 
-static void begin(const PlayerState *l) { K.is = FLYING; K.t = 0; K.group = l->group; K.room = l->room; by[gPlayer] = 0; }
+static void begin(const PlayerState *l) { K.is = FLYING; K.t = 0; K.whirls = false; K.group = l->group; K.room = l->room; by[gPlayer] = 0; }
 
 // A hop down to the ground, beside where he is.
 static void hop(GB *gb, const PlayerState *l, int y, int x) {
@@ -141,11 +149,11 @@ static void hop(GB *gb, const PlayerState *l, int y, int x) {
 // A bomb's way (itemBeginThrow and what follows, weight 0), in 1/256 pixels, from over the head of the one who throws. He flies over holes,
 // lava and water. Anything solid stops him in front of it, and from there he comes straight down. Where he touches the ground and could not
 // be there, he is at once back at the last place before it where he can.
-static void thrown(GB *gb, const PlayerState *l, int y, int x, int eighth, bool ring) {
+static void fly(GB *gb, const PlayerState *l, int y, int x, int from_z, int eighth, int up, bool ring) {
   static const int16_t dy[8] = {-256, -181, 0, 181, 256, 181, 0, -181}, dx[8] = {0, 181, 256, 181, 0, -181, -256, -181};
-  enum { GRAVITY = 0x1c, UP = 0xf0, SPEED = 0x180, RING_SPEED = 0x280, SLOW = 0x80, BACK = 8, REACH = 64, RING_REACH = 104 };
-  int py = y * 256, px = x * 256, z = (HELD_Z - (eighth & 7 & 3 ? 1 : 0)) * 256, v = -UP, speed = ring ? RING_SPEED : SPEED, safe_y = y, safe_x = x;
-  if (!lands(gb, y, x) && !nearest(gb, y, x, &safe_y, &safe_x)) { safe_y = gRemote[K.who].now.link.y; safe_x = gRemote[K.who].now.link.x; }
+  enum { GRAVITY = 0x1c, SPEED = 0x180, RING_SPEED = 0x280, SLOW = 0x80, BACK = 8, REACH = 64, RING_REACH = 104 };
+  int py = y * 256, px = x * 256, z = from_z * 256, v = -up, speed = ring ? RING_SPEED : SPEED, safe_y = y, safe_x = x;
+  if (!lands(gb, y, x) && !nearest(gb, y, x, &safe_y, &safe_x)) { safe_y = K.who ? gRemote[K.who].now.link.y : y; safe_x = K.who ? gRemote[K.who].now.link.x : x; }
   bool wall = false;
   eighth &= 7;
   for (K.n = 0; K.n < PATH;) {
@@ -191,6 +199,20 @@ static void thrown(GB *gb, const PlayerState *l, int y, int x, int eighth, bool 
   begin(l);
 }
 
+static void thrown(GB *gb, const PlayerState *l, int y, int x, int eighth, bool ring) { enum { UP = 0xf0 }; fly(gb, l, y, x, HELD_Z - (eighth & 3 ? 1 : 0), eighth, UP, ring); }
+
+bool coop_carry_busy(void) { return K.is == HELD || K.is == FLYING || K.is == DRAWN; }
+bool coop_carry_blow(GB *gb, const PlayerState *l, int direction) {
+  enum { HIGH = 0x1c0 };
+  if (coop_carry_busy() || W8(wLinkGrabState) || W8(wLinkSwimmingState) || W8(wTilesetFlags) & (SIDESCROLL | (game_seasons ? 0 : UNDERWATER))) return false;
+  if (K.is != FREE) end(gb);
+  K.who = 0;
+  fly(gb, l, l->link.y, l->link.x, 0, direction, HIGH, false);
+  K.whirls = true;
+  coop_sound(gb, SND_GALE);
+  return true;
+}
+
 // --- each frame -------------------------------------------------------------------------------------
 
 static void put(GB *gb, int y, int x, int z) {
@@ -233,6 +255,30 @@ static void take_event(GB *gb, const PlayerState *l, const uint8_t *e, int from,
     return;
   case NO: if (K.is == ASKING && K.who == from && K.number == e[3]) end(gb); return;
   case OFF: if (K.is == HOLDING && K.who == from) end(gb); return;
+  case DRAW:
+    if (K.is == DRAWN && K.who == from) { K.heard = 0; return; }
+    if (!can || !here || !l->solid || W8(wLinkGrabState) || !with_us(l, from) || K.is != FREE || left_alone) return;
+    K.is = DRAWN;
+    K.who = from;
+    K.t = 0;
+    K.heard = 0;
+    coop_sound(gb, game_seasons ? SND_MAGNET : SND_PULL);          // the same number is a tune in Ages
+    fprintf(stderr, "multiplayer: pulled by player %d's magnet gloves\n", from);
+    return;
+  case LET:
+    if (K.is != DRAWN || K.who != from) return;
+    hop(gb, l, l->link.y, l->link.x);
+    fprintf(stderr, "multiplayer: let go by player %d, to %d %d\n", from, K.y[K.n - 1], K.x[K.n - 1]);
+    return;
+  case SHOVE: {
+    enum { UP = 0xc0 };
+    if (!can || !here || !l->solid || W8(wLinkGrabState) || !with_us(l, from) || K.is != FREE || left_alone) return;
+    K.who = from;
+    fly(gb, l, l->link.y, l->link.x, 0, e[6], UP, true);
+    coop_sound(gb, SND_THROW);
+    fprintf(stderr, "multiplayer: pushed by player %d's magnet gloves, to %d %d\n", from, K.y[K.n - 1], K.x[K.n - 1]);
+    return;
+  }
   case THROW: case DROP:
     if (K.is != HELD || K.who != from || K.number != e[3]) return;
     if (e[1] == THROW && here) thrown(gb, l, e[4], e[5], e[6], e[10]); else hop(gb, l, l->link.y, l->link.x);
@@ -267,17 +313,63 @@ static void look_for_one(GB *gb, const PlayerState *l, uint64_t now) {
   K.until = now + WAIT_FOR;
 }
 
-static bool frame(GB *gb, const PlayerState *l, uint64_t now, uint8_t pressed) {
+// Our own magnet gloves: whom they have in front of them, with nothing solid between.
+static void use_magnet(GB *gb, const PlayerState *l, bool can, uint64_t now) {
+  static const int8_t fy[4] = {-1, 0, 1, 0}, fx[4] = {0, 1, 0, -1};
+  enum { ON = 1, PULLS = 2 };
+  int cross = game_seasons ? 0 : cross_magnet(gb), state = game_seasons ? W8(wMagnetGloveState) : 0;
+  bool pulls = game_seasons ? state & PULLS : cross == 1, on = can && (game_seasons ? state & ON : cross != 0);
+  if (magnet.who && (!on || !pulls || !with_us(l, magnet.who))) { send(LET, magnet.who, magnet.number, 0, false, l); magnet.who = 0; }
+  if (!on) { magnet.shove = 0; return; }
+  if (magnet.who) {
+    if (now >= magnet.next && send(DRAW, magnet.who, magnet.number, 0, false, l)) magnet.next = now + AGAIN;
+    return;
+  }
+  if (!pulls && now < magnet.shove) return;
+  int d = l->direction, best = 0, best_far = BEAM + 1;
+  for (int p = 1; p <= NET_PLAYERS; p++) {
+    if (!with_us(l, p) || !gRemote[p].now.solid || by[p]) continue;
+    int y, x;
+    coop_remote_position(p, now, &y, &x);
+    y >>= 8; x >>= 8;
+    int dy = y - l->link.y, dx = x - l->link.x, far_ = dy * fy[d] + dx * fx[d], aside = dy * fx[d] + dx * fy[d];
+    if (far_ < NEAR || far_ >= best_far || aside > BEAM_WIDE || aside < -BEAM_WIDE || !open_way(gb, l->link.y, l->link.x, y, x)) continue;
+    best = p; best_far = far_;
+  }
+  if (!best || (pulls && best_far <= BEFORE + 4)) return;
+  if (!send(pulls ? DRAW : SHOVE, best, ++magnet.number, d * 2, false, l)) return;
+  if (pulls) { magnet.who = best; magnet.next = now + AGAIN; } else magnet.shove = now + SHOVE_EVERY;
+}
+
+// A step towards the place in front of the gloves. Over holes and water he floats; what is solid keeps him.
+static void drawn_on(GB *gb, const PlayerState *l, uint64_t now) {
+  static const int8_t fy[4] = {-1, 0, 1, 0}, fx[4] = {0, 1, 0, -1};
+  int y, x, d = gRemote[K.who].now.direction & 3, at_y = l->link.y, at_x = l->link.x;
+  coop_remote_position(K.who, now, &y, &x);
+  y = (y >> 8) + fy[d] * BEFORE - at_y; x = (x >> 8) + fx[d] * BEFORE - at_x;
+  bool tall = (y < 0 ? -y : y) >= (x < 0 ? -x : x);
+  int most_y = tall ? 2 : 1, most_x = tall ? 1 : 2;
+  y = y > most_y ? most_y : y < -most_y ? -most_y : y;
+  x = x > most_x ? most_x : x < -most_x ? -most_x : x;
+  if (y && inside(gb, at_y + y, at_x) && coop_can_pass(gb, at_y + y, at_x)) at_y += y;
+  if (x && inside(gb, at_y, at_x + x) && coop_can_pass(gb, at_y, at_x + x)) at_x += x;
+  if (K.t < FLOAT) K.t++;
+  put(gb, at_y, at_x, -K.t);
+}
+
+static bool frame(GB *gb, const PlayerState *l, uint64_t now, uint8_t pressed, bool lift) {
   bool can = quiet(gb);
+  if (left_alone && now > left_alone) left_alone = 0;
   while (queued) {
     if (!queue[0].came) queue[0].came = now;
-    bool wait = !can && queue[0].e[1] != ASK && queue[0].e[1] != YES && K.is == HELD && link(gb)[4] == LINK_NORMAL && !loadout_can_give(gb);       // his menu is open
+    bool wait = !can && queue[0].e[1] != ASK && queue[0].e[1] != YES && (K.is == HELD || K.is == DRAWN) && link(gb)[4] == LINK_NORMAL && !loadout_can_give(gb);       // his menu is open
     if (wait) break;
     take_event(gb, l, queue[0].e, queue[0].from, can);
     memmove(queue, queue + 1, (size_t)--queued * sizeof *queue);
   }
+  use_magnet(gb, l, can && K.is == FREE, now);
   switch (K.is) {
-  case FREE: if (can && pad.since < FRESH) look_for_one(gb, l, now); break;
+  case FREE: if (can && lift && pad.since < FRESH) look_for_one(gb, l, now); break;
   case ASKING: if (now > K.until) end(gb); break;
   case HOLDING:
     if (K.t < GRIP) { K.t++; W8(wLinkGrabState) = HANDS_FULL; }         // the bracelet lets go once, as its button is up for the game
@@ -306,10 +398,22 @@ static bool frame(GB *gb, const PlayerState *l, uint64_t now, uint8_t pressed) {
     put(gb, y < 10 ? 10 : y > h ? h : y, x < 10 ? 10 : x > w ? w : x, HELD_Z * K.t / LIFT + gRemote[K.who].now.link.z);
     return true;
   }
+  case DRAWN:
+    if (link(gb)[4] != LINK_NORMAL) { end(gb); break; }
+    if (!K.heard) K.heard = now;
+    if (!loadout_can_give(gb)) return true;
+    if (!can || !with_us(l, K.who) || now - K.heard > LOST || pressed & BUTTONS) {
+      if (pressed & BUTTONS) left_alone = now + LET_ALONE;
+      hop(gb, l, l->link.y, l->link.x);
+      return true;
+    }
+    drawn_on(gb, l, now);
+    return true;
   case FLYING:
     if (link(gb)[4] != LINK_NORMAL || l->group != K.group || l->room != K.room) { end(gb); break; }
     if (!loadout_can_give(gb)) return true;
     put(gb, K.y[K.t], K.x[K.t], K.z[K.t]);
+    if (K.whirls && K.t % 4 == 3) link(gb)[8] = (link(gb)[8] + 1) & 3;
     if (K.bounce[K.t]) coop_sound(gb, SND_BOMB_LAND);
     if (++K.t >= K.n) end(gb);
     return true;
@@ -317,8 +421,8 @@ static bool frame(GB *gb, const PlayerState *l, uint64_t now, uint8_t pressed) {
   return false;
 }
 
-bool coop_carry_frame(GB *gb, const PlayerState *l, bool on, uint64_t now) {
-  if (!threads_parked(gb)) return K.is == HELD || K.is == FLYING;
+bool coop_carry_frame(GB *gb, const PlayerState *l, bool on, bool lift, uint64_t now) {
+  if (!threads_parked(gb)) return coop_carry_busy();
   uint8_t pressed = pad.now & (uint8_t)~pad.was & (uint8_t)~pad.swallow;
   pad.was = pad.now;
   if (pressed & BUTTONS) pad.since = 0; else if (pad.since < FRESH) pad.since++;
@@ -330,7 +434,7 @@ bool coop_carry_frame(GB *gb, const PlayerState *l, bool on, uint64_t now) {
   }
   for (int p = 1; p <= NET_PLAYERS; p++) if (by[p] && p != gPlayer && (!gRemote[p].there || (by[p] != gPlayer && !gRemote[by[p]].there))) by[p] = 0;
   elsewhere = !loadout_can_give(gb);
-  bool moved = frame(gb, l, now, pressed);
+  bool moved = frame(gb, l, now, pressed, lift);
   coop_carry_let_be(gb);
   return moved;
 }

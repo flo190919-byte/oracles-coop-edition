@@ -271,6 +271,11 @@ When there is none, nothing is said and hosting goes on; the setup page can turn
 four of nine frames (`updateEnemies`), never in scenes, texts or menus, or while one of them is still being set
 up. The host's settings go to everybody with the run, but are not part of it.
 
+`src/game/coop_pvp.c`: friendly fire. The host's switch goes to all (`SWITCH`); it is not part of the seed or the setup code, but a line of its
+own in `setup.txt`. The attacker's game finds the hits of its own items and tells the victim (`HIT`), whose game decides and applies them.
+Rupees on the ground belong to the one who lost them: others ask for a piece (`CLAIM`), and his word (`TAKEN`) counts for everybody.
+The Magnet Gloves on players are in `coop_carry.c` (`DRAW`, `LET`, `SHOVE`).
+
 `src/game/coop_boss.c`: the players in a boss's room share its health. Everybody's game runs its own fight; the event `E_BOSS` tells
 how much each has taken off, as a growing sum in parts of the whole, so a lost, late or doubled one changes nothing. What the game takes
 off counts 1/1.75 with two in the room and 1/2.5 with three, and what is left of the whole is written back as the enemy's health. At

@@ -24,6 +24,8 @@ int coop_share_pinged(void);
 
 // What our Link has to give: rupees, and a bit for each appraised ring. False while nothing can be given.
 bool coop_purse(struct GB *gb, int *rupees, uint64_t *rings);
+int coop_rupees(struct GB *gb);            // what is in his wallet, and to change it; between two frames only
+void coop_set_rupees(struct GB *gb, int n);
 bool coop_pay(struct GB *gb, int amount);              // takes them out of the purse; false when there are fewer, or it can't be done now
 bool coop_give_rupees(struct GB *gb, int to, int amount);
 bool coop_give_ring(struct GB *gb, int to, int ring);

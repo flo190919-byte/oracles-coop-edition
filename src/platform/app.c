@@ -44,6 +44,7 @@
 #include "game/stats.h"
 #include "game/rando.h"
 #include "game/coop_carry.h"
+#include "game/coop_pvp.h"
 #include "game/coop_hook.h"
 #include "game/doors.h"
 #include "game/coop_boss.h"
@@ -346,7 +347,7 @@ static void unlock_banner(const GuiFrame *f);
 static const RivalLook *rival_now;      // the hero as the last enemy
 static uint32_t axis_releases; // action bits; disconnect can release more than one axis
 static bool input_off;          // Link is on his way to the other world
-static uint8_t live_input(void *ctx, uint64_t frame) { (void)ctx; (void)frame; return input_off ? 0 : coop_carry_joy(rush_joy(rules_joy(live_joy) | slot_joy[0] | slot_joy[1] | slot_joy[2] | slot_joy[3])); }
+static uint8_t live_input(void *ctx, uint64_t frame) { (void)ctx; (void)frame; return input_off ? 0 : coop_pvp_joy(coop_carry_joy(rush_joy(rules_joy(live_joy) | slot_joy[0] | slot_joy[1] | slot_joy[2] | slot_joy[3]))); }
 
 static void release_item_buttons(GB *gb) {
   memset(item_frames, 0, sizeof item_frames);
@@ -1796,7 +1797,7 @@ static void stun_begin(void) {
 }
 
 // What the setup page (F6) was left at, kept in setup.txt with this player's own number for the hosts he joins.
-static struct { RandoMode mode; int players; uint32_t options; uint8_t start, damage, rules; bool fast, upnp, keep_intro, shared_bosses, boss_bar; char seed[RANDO_SEED_MAX + 1]; uint32_t id; } setup = {RANDO_OFF, 1, RANDO_RULES | RANDO_CROSS | RANDO_CHESTS | RANDO_DUNGEONS | RANDO_GIFTS | RANDO_STORES | RANDO_PRICES | RANDO_SWORD, 0, 1, 0, false, true, false, true, true, "", 0};     // start: the world to begin in, 1: Seasons
+static struct { RandoMode mode; int players; uint32_t options; uint8_t start, damage, rules; bool fast, upnp, keep_intro, shared_bosses, boss_bar; char seed[RANDO_SEED_MAX + 1]; uint32_t id; bool pvp; } setup = {RANDO_OFF, 1, RANDO_RULES | RANDO_CROSS | RANDO_CHESTS | RANDO_DUNGEONS | RANDO_GIFTS | RANDO_STORES | RANDO_PRICES | RANDO_SWORD, 0, 1, 0, false, true, false, true, true, "", 0};     // start: the world to begin in, 1: Seasons
 
 static const char *nat_name(NatKind k) {
   const char *const names[] = {TR("unbekannt", "unknown"), TR("kein NAT", "no NAT"), "Cone-NAT", TR("symmetrisches NAT", "symmetric NAT"), TR("UDP gesperrt", "UDP blocked")};
@@ -1903,6 +1904,7 @@ static void setup_store(void) {
   FILE *f = fopen(path, "w");
   if (!f) { fprintf(stderr, "could not write %s\n", path); return; }
   fprintf(f, "%d %d %u %u %s\n", (int)setup.mode | setup.start << 4 | (setup.damage - 1) << 5 | setup.fast << 7 | !setup.upnp << 8 | 1 << 9 | setup.keep_intro << 10 | !setup.shared_bosses << 11 | 1 << 12 | !setup.boss_bar << 13 | setup.rules << 14, setup.players, (unsigned)setup.options, (unsigned)setup.id, setup.seed);
+  if (setup.pvp) fprintf(f, "\npvp 1\n");              // a line of its own: older versions read only the first
   fclose(f);
 }
 
@@ -1914,7 +1916,11 @@ static bool setup_load(void) {
   snprintf(path, sizeof path, "%ssetup.txt", app_cache);
   FILE *f = fopen(path, "r");
   int n = f ? fscanf(f, "%d %d %u %u %16s", &mode, &players, &options, &id, seed) : 0;
-  if (f) fclose(f);
+  if (f) {
+    char line[80];
+    while (fgets(line, sizeof line, f)) if (!strncmp(line, "pvp 1", 5)) setup.pvp = true;
+    fclose(f);
+  }
   if (n >= 4 && id && mode >= 0 && (mode & 15) <= RANDO_RUSH && mode >> 18 == 0 && players >= 1 && players <= NET_PLAYERS) {
     setup.mode = (RandoMode)(mode & 15);
     setup.start = (uint8_t)(mode >> 4 & 1);
@@ -2106,6 +2112,7 @@ static bool multiplayer_join(const char *code) {
 }
 
 static bool worlds_shared(void);
+static bool rivals(void);
 static struct { bool open, invited; int choice; } start;          // the start page (run_start)
 // A joiner whose packets do not get through: gives up with what was found out about the two routers.
 static void joining_tick(const NetInfo *n, uint64_t now) {
@@ -2206,6 +2213,15 @@ static void multiplayer_tick(void) {
   int from;
   while (net_take_remote(&s, &from)) coop_remote_arrived(from, &s, now);
   names_tick();
+  // friendly fire: each decides for himself while he is no guest, and a guest hears it from the host
+  static bool was_guest;
+  bool is_guest = n->player > 1 && n->status == NET_CONNECTED;
+  if (!is_guest) coop_pvp_set(setup.pvp); else if (!was_guest) coop_pvp_set(false);
+  was_guest = is_guest;
+  if (coop_pvp_net(n->player == 1 && n->status != NET_OFF && n->status != NET_FAILED, is_guest, came)) {
+    if (!rivals() && !rush_on()) show_status(coop_pvp_chosen() ? TR("Der Host hat Friendly Fire eingeschaltet", "The host has turned friendly fire on") : TR("Der Host hat Friendly Fire ausgeschaltet", "The host has turned friendly fire off"));
+    fprintf(stderr, "multiplayer: friendly fire %s\n", coop_pvp_chosen() ? "on" : "off");
+  }
   // the host tells everyone what is played, and again when that changes or someone comes in
   static uint32_t told;
   static bool to_tell;
@@ -2489,13 +2505,14 @@ static void coop_frame(GB *gb) {
   NetStatus st = net_info()->status;
   if (st == NET_OFF || st == NET_FAILED) {
     if (threads_parked(gb)) coop_carry_let_be(gb);
-    if (on) { coop_world_clear(); coop_hook_stop(); coop_carry_stop(); coop_share_clear(); coop_boss_clear(); features.treasure_given = NULL; }
+    if (on) { coop_world_clear(); coop_hook_stop(); coop_carry_stop(); coop_pvp_stop(); coop_share_clear(); coop_boss_clear(); features.treasure_given = NULL; }
     on = false;
     return;
   }
   on = true;
   coop_read_local(gb, &coop_local);
-  bool carried = coop_carry_frame(gb, &coop_local, !rivals() && worlds_shared(), SDL_GetTicks());
+  bool carried = coop_carry_frame(gb, &coop_local, !rivals(), worlds_shared(), SDL_GetTicks());
+  coop_pvp_frame(gb, &coop_local, !rivals(), SDL_GetTicks());
   if (!carried && (rivals() || !coop_hook_frame(gb, &coop_local, SDL_GetTicks()))) coop_push(gb, &coop_local, SDL_GetTicks());
   if (worlds_shared()) coop_world_frame(gb, &coop_local); else { coop_world_reset(); features.treasure_given = NULL; }
   coop_share_frame(gb, SDL_GetTicks());
@@ -2509,6 +2526,8 @@ static void coop_frame(GB *gb) {
     snprintf(line, sizeof line, TR("%s ruft: %s (Karte zeigt wo)", "%s calls: %s (see the map)"), coop_name(who, !menu_english), where);
     show_status(line);
   }
+  const char *fight = coop_pvp_message(!menu_english);
+  if (fight) show_status(fight);
   const char *gift = coop_share_message();
   if (gift) show_status(gift);
   const char *news = coop_world_message();
@@ -3865,7 +3884,7 @@ static void multi_layer(const GuiFrame *f) { multi_ui.tap = gui_multiplayer(&mul
 enum { MULTI_SETUP, MULTI_JOIN, MULTI_COPY_LAN, MULTI_COPY_NET, MULTI_STOP, MULTI_CONNECT, MULTI_PASTE, MULTI_NAME, MULTI_ANSWER, MULTI_READY, MULTI_GIFT, GIFT_TO, GIFT_AMOUNT, GIFT_RUPEES, GIFT_NONE,
        SETUP_PRESET, SETUP_TABS, SETUP_MODE, SETUP_PLAYERS, SETUP_WORLD, SETUP_SEED, SETUP_DICE, SETUP_UPNP, SETUP_CODE,
        SETUP_CHESTS, SETUP_DUNGEONS, SETUP_SHOPS, SETUP_GIFTS, SETUP_BOSSES, SETUP_GASHA, SETUP_ENTRANCES, SETUP_BOSS_SWAP, SETUP_CROSS, SETUP_BAG, SETUP_SHARED, SETUP_FLUTES, SETUP_BAR,
-       SETUP_SWORD, SETUP_INTRO, SETUP_DAMAGE, SETUP_SPEED, SETUP_TRADES, SETUP_RACE, SETUP_GOAL, SETUP_GOAL_N, SETUP_HERO, SETUP_HEARTS, SETUP_CHAOS, SETUP_MUSIC, SETUP_COPY, SETUP_PASTE, SETUP_START, SETUP_AGAIN,
+       SETUP_SWORD, SETUP_INTRO, SETUP_DAMAGE, SETUP_SPEED, SETUP_TRADES, SETUP_RACE, SETUP_GOAL, SETUP_GOAL_N, SETUP_HERO, SETUP_HEARTS, SETUP_CHAOS, SETUP_MUSIC, SETUP_PVP, SETUP_COPY, SETUP_PASTE, SETUP_START, SETUP_AGAIN,
        SEED_OK, SEED_RANDOM, NAME_OK, NAME_LINK, ANSWER_OK, START_ROM, START_NORMAL, START_RANDO, START_NEW, START_FILES, START_QUIT, MULTI_HERO, START_MODS, START_DAILY, START_FEATS, MODS_FOLDER, MODS_TRACKER, RING_ALL, RING_NOTHING, HERO_PICK, MOD_PICK = HERO_PICK + HEROES, GIFT_RING = MOD_PICK + MODS_MAX, FEAT_PICK = GIFT_RING + 64, RING_SLOT = FEAT_PICK + FEATS, RING_PICK = RING_SLOT + RING_BOX, RUN_PICK = RING_PICK + RINGS_ALL, RUN_DROP = RUN_PICK + RUNS_MAX, ROW_ACTIONS = RUN_DROP + RUNS_MAX };        // GIFT_RING: and the ring's number
 enum { PAGE_MULTI, PAGE_CODE, PAGE_SETUP, PAGE_SEED, PAGE_START, PAGE_NAME, PAGE_ANSWER, PAGE_GIFT, PAGE_HERO, PAGE_MODS, PAGE_FEATS, PAGE_RINGS, PAGE_RUNS };
 static struct { int to, step, armed; } gift = {.armed = -1};     // to: a player's number; armed: the present that goes with the next press
@@ -3955,6 +3974,8 @@ static const struct { const char *label[2], *about[2]; } row_text[ROW_ACTIONS] =
     "One bar of life for all who are connected. When one is hit, all lose. When one heals or finds a piece of heart, all gain. When it is empty, all fall."}},
   [SETUP_CHAOS] = {{"Chaos-Truhen", "Chaos chests"}, {"Etwa jede 10. bis 15. Truhe hat es in sich: Rubinregen, eine Fee, Windeseile, 8 Sekunden verkehrte Steuerung, ungebetener Besuch oder eine Reise in die andere Welt. Was in der Truhe liegt, bekommst du trotzdem.",
     "About every 10th to 15th chest has more in it: a rain of rupees, a fairy, great speed, 8 seconds of reversed controls, unasked company or a trip to the other world. You still get what is in the chest."}},
+  [SETUP_PVP] = {{"Friendly Fire / PvP", "Friendly fire / PvP"}, {"Eure Waffen treffen euch gegenseitig: Schwert, Bomben, Glutkerne und Somaria-Stab kosten Herzen, Bumerang, Duft- und Arkanumkerne betäuben, Sturmkerne wirbeln weg. Harte Treffer und ein K.o. kosten Rubine, die am Boden liegen bleiben. Nur der Host schaltet um, jederzeit. Im Boss-Rush und im Versus-Rennen gesperrt.",
+    "Your weapons hit each other: sword, bombs, Ember Seeds and the Cane of Somaria cost hearts, boomerang, Scent and Mystery Seeds stun, Gale Seeds blow away. Hard hits and a knockout cost rupees, which lie on the ground. Only the host switches it, at any time. Closed in the boss rush and the versus race."}},
   [SETUP_MUSIC] = {{"Musik-Shuffle", "Music shuffle"}, {"Mischt die Musik beider Spiele: In Lynna-Stadt kann das Lied eines Dungeons aus Seasons laufen. Der Seed bestimmt, was wo spielt. Kurze Melodien und Szenen bleiben. Braucht beide Spiele.",
     "Shuffles the music of both games: a dungeon tune of Seasons may play in Lynna City. The seed decides what plays where. Jingles and scenes stay. Needs both games."}},
   [SETUP_COPY] = {{"Code kopieren", "Copy code"}, {"Legt Seed, Modus und alle Schalter als kurzen Code (ORC12-...) in die Zwischenablage. Wer ihn einfügt, spielt genau dasselbe. Ohne Seed wird erst einer gewürfelt.",
@@ -4218,6 +4239,13 @@ static void setup_pick(int what, int k) {
   case SETUP_HEARTS: setup.rules ^= RULE_HEARTS; break;
   case SETUP_CHAOS: setup.rules ^= RULE_CHAOS; break;
   case SETUP_MUSIC: setup.rules ^= RULE_MUSIC; break;
+  case SETUP_PVP:
+    setup.pvp = !setup.pvp;
+    setup_store();
+    coop_pvp_set(setup.pvp);            // at once, in the middle of a game, too
+    if (playing || hosting()) show_status(setup.pvp ? TR("Friendly Fire ist an", "Friendly fire is on") : TR("Friendly Fire ist aus", "Friendly fire is off"));
+    fprintf(stderr, "multiplayer: friendly fire %s\n", setup.pvp ? "on" : "off");
+    return;
   case SETUP_COPY: code_copy(); return;
   case SETUP_PASTE: code_paste(); break;
   case SETUP_FLUTES: setup.options = k ? setup.options | RANDO_FLUTES : setup.options & ~(uint32_t)RANDO_FLUTES; break;
@@ -4666,6 +4694,7 @@ static void setup_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
   add_choice(m, action, SETUP_SPEED, true, 2, speeds, fast);
   add_switch(m, action, SETUP_SHARED, false, theirs ? gDifficulty.shared_bosses : setup.shared_bosses);
   add_switch(m, action, SETUP_BAR, true, theirs ? gDifficulty.boss_bar : setup.boss_bar);
+  add_switch(m, action, SETUP_PVP, false, coop_pvp_chosen() && !rush && now.mode != RANDO_RIVALS)->enabled = !rush && now.mode != RANDO_RIVALS;
   from[SETUP_PARTS] = m->rows;
   int first = from[setup_tab], count = from[setup_tab + 1] - first, up = m->row[first].line - m->row[from[0]].line;
   for (int i = 0; i < count; i++) {               // only the part that is open
@@ -4799,6 +4828,10 @@ static void multi_refresh(int action[MULTI_ROWS]) {
     if (n->status == NET_OFF || n->status == NET_FAILED) ADD(MULTI_JOIN);
     else {
       if (playing && coop_anyone() && !rivals() && !rush_on()) ADD(MULTI_GIFT);           // in a rush everybody has what he chose
+      bool closed = rivals() || rush_on();
+      r = add_switch(m, action, SETUP_PVP, false, coop_pvp_chosen() && !closed);
+      r->enabled = !guest() && !closed;
+      if (closed) snprintf(r->value, sizeof r->value, "%s", TR("gesperrt", "closed")); else if (guest()) snprintf(r->value, sizeof r->value, "%s", TR("schaltet der Host", "the host decides"));
       if (m->net_code[0]) {
         r = ADD(MULTI_COPY_NET);
         r->kind = ROW_CODE;

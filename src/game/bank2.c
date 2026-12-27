@@ -2917,7 +2917,10 @@ void galeSeedMenu_addOffsetToWarpIndex_hook(GB *gb) {
   CYC(b_+0, b_+1); E = A;
   CYC(b_+1, b_+4); A = W8(wMapMenu_warpIndex);
   CYC(b_+4, b_+5); D = A;
-  for (;;) {
+  for (int tried = 0;; tried++) {
+    // the original looks for ever when no tree of this world has been visited yet. Mixed finds bring gale seeds that early:
+    // then the wind sets Link down again, as with "exit"
+    if (tried == 8) { W8(wWarpTransition2) = 0xff; TAIL(closeMenu); }
     CYC(b_+5, b_+6); A = D;
     CYC(b_+6, b_+7); alu_add(gb, E);
     CYC(b_+7, b_+9); alu_and(gb, 0x07);

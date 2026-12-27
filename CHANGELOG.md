@@ -7,6 +7,21 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.4.0 – Friendly Fire und Magnethandschuhe (2026-12-27)
+
+Alle Mitspieler brauchen 1.4.0. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Neu
+- **Schalter „Friendly Fire / PvP“**: im Setup unter „Komfort & Regeln“ und unter Pause → Mehrspieler (F6). Nur der Host schaltet, jederzeit im laufenden Spiel, und alle bekommen sofort Bescheid. Ohne Zutun ist er aus.
+- **Waffen treffen Mitspieler** im selben Raum: Schwert, Wirbelattacke, Bomben, Glutkerne und Somaria-Stab kosten Herzen, mit Rückstoß und kurzer Unverwundbarkeit. Der Schild hält leichte Treffer von vorn ab.
+- **Rubine fallen heraus**: Bei harten Treffern (Bombe, Wirbelattacke, Meister-Schwert) 1 bis 10, bei einem K.o. 10 bis 30 eigene Rubine, nie mehr als vorhanden. Sie liegen 15 Sekunden am Boden, und jeder im Raum kann sie aufheben.
+- **Betäuben und Wegwirbeln**: Bumerang, Duft- und Arkanumkerne werfen den Getroffenen 1,5 Sekunden um, ein weiterer Schlag weckt ihn. Sturmkerne wirbeln ihn ein Stück davon.
+- **Magnethandschuhe wirken auf Mitspieler**, in Holodrum und als Cross-Item in Labrynna, mit oder ohne Friendly Fire: Je nach Polung ziehen sie den Mitspieler vor dir heran, auch über Löcher, oder stoßen ihn weg. Er landet wie beim Werfen immer auf festem Boden, und wer gezogen wird, kann mit A oder B abspringen. In Bosskämpfen, Läden und Szenen gesperrt.
+- Im Boss-Rush ist beides gesperrt, im Versus-Rennen auch.
+
+#### Behoben
+- **Einfrieren mit Sturmkernen**: Wer mit Sturmkernen fliegen wollte, ohne in dieser Welt schon einen Kernbaum besucht zu haben, blieb für immer hängen. Jetzt setzt der Wind ihn wieder ab.
+
 ### v1.3.6 – Mehrphasen-Bosse im Multiplayer (2026-12-27)
 
 Alle Mitspieler brauchen 1.3.6. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -434,6 +449,21 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.4.0 – Friendly fire and Magnet Gloves (2026-12-27)
+
+All players need 1.4.0. Saves, runs already begun and setup codes stay valid.
+
+#### New
+- **Switch "Friendly fire / PvP"**: in the setup under "Comfort & rules" and under pause → multiplayer (F6). Only the host switches it, at any time during the game, and everybody is told at once. It is off unless switched on.
+- **Weapons hit other players** in the same room: sword, spin attack, bombs, Ember Seeds and the Cane of Somaria cost hearts, with knockback and a short time of safety. The shield stops light hits from the front.
+- **Rupees fall out**: 1 to 10 of one's own with hard hits (bomb, spin attack, Master Sword), 10 to 30 with a knockout, never more than one has. They lie there for 15 seconds, and anybody in the room can pick them up.
+- **Stunning and blowing away**: boomerang, Scent and Mystery Seeds knock a player down for 1.5 seconds, and another blow wakes him. Gale Seeds whirl him some way off.
+- **Magnet Gloves work on players**, in Holodrum and as a cross item in Labrynna, with friendly fire or without: by their polarity they pull the player in front of you, over gaps too, or push him away. As with throwing he always lands on firm ground, and whoever is pulled can jump off with A or B. Closed in boss fights, shops and scenes.
+- Both are closed in the boss rush, and in the versus race.
+
+#### Fixed
+- **Freeze with Gale Seeds**: whoever wanted to fly with them without having visited a seed tree of that world yet got stuck for ever. Now the wind sets him down again.
 
 ### v1.3.6 – Bosses with several phases in multiplayer (2026-12-27)
 

@@ -67,11 +67,11 @@ void coop_share_event(const uint8_t e[NET_EVENT_BYTES], int from) {
   }
 }
 
-static int rupees(GB *gb) {
+int coop_rupees(GB *gb) {
   uint8_t lo = mem_rd(gb, wNumRupees), hi = mem_rd(gb, (uint16_t)(wNumRupees + 1));
   return (lo & 15) + (lo >> 4) * 10 + (hi & 15) * 100;
 }
-static void set_rupees(GB *gb, int n) {
+void coop_set_rupees(GB *gb, int n) {
   mem_wr(gb, wNumRupees, (uint8_t)(n / 10 % 10 << 4 | n % 10));
   mem_wr(gb, (uint16_t)(wNumRupees + 1), (uint8_t)(n / 100));
   W8(wStatusBarNeedsRefresh) = 0xff;
@@ -91,7 +91,7 @@ bool coop_purse(GB *gb, int *money, uint64_t *rings) {
   *money = 0;
   *rings = 0;
   if (!gb || !threads_parked(gb) || !loadout_can_take(gb)) return false;
-  *money = rupees(gb);
+  *money = coop_rupees(gb);
   for (int i = 0; i < 8; i++) *rings |= (uint64_t)*ring_byte(gb, i * 8) << i * 8;
   return true;
 }
@@ -100,14 +100,14 @@ bool coop_pay(GB *gb, int amount) {
   int have;
   uint64_t rings;
   if (!coop_purse(gb, &have, &rings) || have < amount) return false;
-  set_rupees(gb, have - amount);
+  coop_set_rupees(gb, have - amount);
   return true;
 }
 bool coop_give_rupees(GB *gb, int to, int amount) {
   int have;
   uint64_t rings;
   if (amount < 1 || !coop_purse(gb, &have, &rings) || have < amount || !gRemote[to].there || !gRemote[to].now.in_game || !send(to, GIVE_RUPEES, amount)) return false;
-  set_rupees(gb, have - amount);
+  coop_set_rupees(gb, have - amount);
   return true;
 }
 
@@ -126,9 +126,9 @@ static bool take(GB *gb, int from, int what, int n) {
   bool de = W8(wActiveLanguage) == 2;
   const char *who = coop_name(from, de);
   if (what == GIVE_RUPEES || what == RUPEES_BACK) {
-    int have = rupees(gb), got = n < RUPEES_MAX - have ? n : RUPEES_MAX - have;
+    int have = coop_rupees(gb), got = n < RUPEES_MAX - have ? n : RUPEES_MAX - have;
     if (what == GIVE_RUPEES && got < n && !send(from, RUPEES_BACK, n - got)) return false;
-    set_rupees(gb, have + got);
+    coop_set_rupees(gb, have + got);
     if (got) coop_sound(gb, SND_RUPEE);
     if (what == RUPEES_BACK) snprintf(message, sizeof message, de ? "%s kann nicht so viel tragen: %d Rubine zurück" : "%s can't carry that much: %d rupees back", who, n);
     else snprintf(message, sizeof message, de ? "%s schenkt dir %d Rubine%s" : "%s gives you %d rupees%s", who, n, got < n ? de ? ", dein Beutel ist voll" : ", your wallet is full" : "");

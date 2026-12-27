@@ -17,6 +17,8 @@ void cross_clear(void);                 // a new game is loaded, or it is switch
 bool cross_equip(struct GB *gb, int hand, uint8_t item, uint8_t level);
 // What the slingshot and the seed shooter shoot, 0-4, -1: no seeds. The second takes the next kind he has some of; false when it
 // has begun again with the first.
+// The magnet gloves in Labrynna: 0 not in use, 1 they pull, 2 they push.
+int cross_magnet(struct GB *gb);
 int cross_seeds(struct GB *gb);
 bool cross_next_seeds(struct GB *gb);
 // After each frame of the active game, with whether it is allowed at all: the picture in the status bar, and what goes on by itself.

@@ -301,6 +301,11 @@ static void magnet_parent(GB *gb, uint8_t d, uint8_t *p) {
   magnet_pull(gb);
 }
 
+int cross_magnet(GB *gb) {
+  for (int d = PARENT; d < WEAPON; d++) { const uint8_t *p = object(gb, (uint8_t)d); if (p[ENABLED] && p[ID] == X_MAGNET && p[STATE]) return S.repels ? 2 : 1; }
+  return 0;
+}
+
 static void cape_parent(GB *gb, uint8_t d, uint8_t *p) {
   uint8_t *o = link_(gb);
   if (!p[STATE]) {

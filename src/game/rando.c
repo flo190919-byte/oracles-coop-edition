@@ -5,6 +5,7 @@
 #include "game/gen.h"
 #include "game/coop.h"
 #include "game/coop_carry.h"
+#include "game/coop_pvp.h"
 #include "game/coop_hook.h"
 #include "game/coop_boss.h"
 #include "game/coop_share.h"
@@ -1911,6 +1912,7 @@ void rando_net(uint32_t with) {
     if (e[0] < 0x10) { if (!all) coop_world_event(e, from); continue; }
     if (e[0] == E_HOOK) coop_hook_event(e, from);
     if (e[0] == E_CARRY) coop_carry_event(e, from);
+    if (e[0] == E_PVP) coop_pvp_event(e, from);
     if (e[0] == E_PING || e[0] == E_GIFT) coop_share_event(e, from);
     if (e[0] == E_BOSS) coop_boss_event(e, from);
     if (e[0] == E_RACE) race_event(e, from);
