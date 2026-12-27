@@ -156,9 +156,9 @@ void coop_dress(GB *gb) {
   if ((*now & 7) == has) *now = (uint8_t)((*now & ~7) | want);  // not while he flashes
 }
 
-// Water, a hole or lava under Link's feet there (hazardCollisionTable, as objectCheckIsOverHazard)
-static bool hazard(GB *gb, int y, int x) {
-  uint8_t tile = mem_rd(gb, (uint16_t)(wRoomLayout + (((y + 5) & 0xf0) | (x >> 4 & 0x0f)))), bank = SYMBANK(hazardCollisionTable);
+// Water, a hole or lava at that point (hazardCollisionTable)
+static bool hazard_at(GB *gb, int y, int x) {
+  uint8_t tile = mem_rd(gb, (uint16_t)(wRoomLayout + ((y & 0xf0) | (x >> 4 & 0x0f)))), bank = SYMBANK(hazardCollisionTable);
   uint16_t t = (uint16_t)(SYM(hazardCollisionTable) + W8(wActiveCollisions) * 2);
   uint16_t list = (uint16_t)(rom_at(gb, bank, t) | rom_at(gb, bank, t + 1) << 8);
   for (int i = 0; i < 64; i++, list += 2) {
@@ -168,6 +168,8 @@ static bool hazard(GB *gb, int y, int x) {
   }
   return true;
 }
+
+static bool hazard(GB *gb, int y, int x) { return hazard_at(gb, y + 5, x); }     // under Link's feet, as objectCheckIsOverHazard
 
 // wRoomCollisions: a bit for each quarter of the tile, or $10 and up for stairs, ledges, holes and
 // the like, which a push never moves Link onto.
@@ -185,8 +187,9 @@ static bool room_for_link(GB *gb, int y, int x) {
 }
 
 bool coop_can_stand(GB *gb, int y, int x) { return room_for_link(gb, y, x); }
+static bool in_the_way(GB *gb, int y, int x) { return blocked_at(gb, y, x) && !hazard_at(gb, y, x); }          // water counts as blocked, too
 bool coop_can_pass(GB *gb, int y, int x) {
-  return hazard(gb, y, x) || (!blocked_at(gb, y - 2, x - 4) && !blocked_at(gb, y - 2, x + 3) && !blocked_at(gb, y + 6, x - 4) && !blocked_at(gb, y + 6, x + 3));
+  return !in_the_way(gb, y - 2, x - 4) && !in_the_way(gb, y - 2, x + 3) && !in_the_way(gb, y + 6, x - 4) && !in_the_way(gb, y + 6, x + 3);
 }
 
 void coop_sound(GB *gb, uint8_t sound) {                        // playSound

@@ -7,6 +7,19 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.3.0 – Mitspieler werfen (2026-12-27)
+
+Alle Mitspieler brauchen 1.3.0. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Neu im Koop
+- **Mitspieler hochheben und werfen**: Wer das Kraftarmband oder den Krafthandschuh ausgerüstet hat und direkt vor einem Mitspieler steht, hebt ihn mit der Armband-Taste hoch und trägt ihn über dem Kopf. Beim nächsten Druck auf A oder B fliegt er im Bogen nach vorn, genau so weit wie eine geworfene Bombe, mit dem Wurf-Ring entsprechend weiter. Mit gedrückter Richtungstaste geht es auch schräg.
+- **Abspringen**: Der Getragene kommt jederzeit mit A oder B frei.
+- **Sichere Landung**: Eine Wand hält ihn auf. Würde er in einem Abgrund, in Lava oder ohne Zoras Flossen im Wasser landen, kommt er auf dem letzten festen Boden davor herunter. Unterwegs kann ihn nichts treffen.
+- **Wo es nicht geht**: bei Bossen und Zwischenbossen, im Boss-Rush, in Szenen, Läden und Seitenansichten, unter Wasser, in Multiworld und in Gegeneinander. Verlässt der Träger den Raum oder bricht die Verbindung ab, setzt er den anderen ab.
+
+#### Behoben
+- **Großer Tauschhaken**: Er zieht einen Mitspieler jetzt auch über Wasser. Bisher blieb der am Ufer hängen.
+
 ### v1.2.10 – Koop-Szenen und Item-Anzeige (2026-12-27)
 
 Alle Mitspieler brauchen 1.2.10. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -354,6 +367,19 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.3.0 – Throwing Other Players (2026-12-27)
+
+All players need 1.3.0. Saves, runs already begun and setup codes stay valid.
+
+#### New in Co-op
+- **Lift and throw other players**: With the Power Bracelet or the Power Glove equipped and another player right in front of you, the bracelet's button lifts him over your head. Press A or B again and he flies forward in an arc, exactly as far as a thrown bomb, and further with the Toss Ring. Hold a direction to throw diagonally.
+- **Jumping off**: Whoever is carried gets free at any time with A or B.
+- **Safe landing**: A wall stops him. If he would land in a pit, in lava, or in water without Zora's Flippers, he comes down on the last firm ground before it. Nothing can hit him on the way.
+- **Where it does not work**: near bosses and mini-bosses, in the boss rush, in scenes, shops and side views, under water, in Multiworld and in Versus. If the carrier leaves the room or the connection breaks, he puts the other one down.
+
+#### Fixed
+- **Long Hook**: It now pulls another player across water, too. Until now he got stuck on the shore.
 
 ### v1.2.10 – Co-op Scenes and Item Display (2026-12-27)
 

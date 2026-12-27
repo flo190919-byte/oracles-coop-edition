@@ -18,3 +18,4 @@ void coop_boss_event(const uint8_t e[NET_EVENT_BYTES], int from);
 void coop_boss_frame(struct GB *gb, const PlayerState *local, bool on);
 void coop_boss_clear(void);
 float coop_boss_scale(int players);
+bool coop_boss_in_room(struct GB *gb);  // or a mini-boss, shared or not

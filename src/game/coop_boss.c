@@ -34,6 +34,14 @@ void coop_boss_event(const uint8_t e[NET_EVENT_BYTES], int from) {
   queue[queued++].from = from;
 }
 
+bool coop_boss_in_room(GB *gb) {
+  for (int i = 0; i < 16; i++) {
+    const uint8_t *o = &gb->wram[1][i << 8 | 0x80];
+    if (o[0] && ((o[1] >= FIRST_BOSS && o[1] <= LAST_BOSS) || (o[1] && o[1] <= LAST_FINAL_BOSS))) return true;
+  }
+  return false;
+}
+
 // Not Smog of Ages: it comes apart and together again by a puzzle of its own, and has no health to speak of.
 static bool is_boss(uint8_t id) { return (id >= FIRST_BOSS && id <= LAST_BOSS && (game_seasons || id != SMOG)) || (id && id <= LAST_FINAL_BOSS); }
 

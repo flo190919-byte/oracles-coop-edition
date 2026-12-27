@@ -43,6 +43,7 @@
 #include "game/setup_code.h"
 #include "game/stats.h"
 #include "game/rando.h"
+#include "game/coop_carry.h"
 #include "game/coop_hook.h"
 #include "game/coop_boss.h"
 #include "game/cross_items.h"
@@ -343,7 +344,7 @@ static void unlock_banner(const GuiFrame *f);
 static const RivalLook *rival_now;      // the hero as the last enemy
 static uint32_t axis_releases; // action bits; disconnect can release more than one axis
 static bool input_off;          // Link is on his way to the other world
-static uint8_t live_input(void *ctx, uint64_t frame) { (void)ctx; (void)frame; return input_off ? 0 : rush_joy(rules_joy(live_joy) | slot_joy[0] | slot_joy[1] | slot_joy[2] | slot_joy[3]); }
+static uint8_t live_input(void *ctx, uint64_t frame) { (void)ctx; (void)frame; return input_off ? 0 : coop_carry_joy(rush_joy(rules_joy(live_joy) | slot_joy[0] | slot_joy[1] | slot_joy[2] | slot_joy[3])); }
 
 static void release_item_buttons(GB *gb) {
   memset(item_frames, 0, sizeof item_frames);
@@ -1513,6 +1514,7 @@ static void show_game(SDL_Renderer *ren, const GBSample *sample, const uint8_t *
       if (!coop_shown(&coop_local, p, SDL_GetTicks())) continue;
       int py, px, at = n++;
       coop_remote_position(p, SDL_GetTicks(), &py, &px);
+      coop_carry_place(&coop_local, p, SDL_GetTicks(), &py, &px);
       for (; at && y[at - 1] > py; at--) { who[at] = who[at - 1]; y[at] = y[at - 1]; x[at] = x[at - 1]; }
       who[at] = p; y[at] = py; x[at] = px;
     }
@@ -2477,13 +2479,15 @@ static void coop_frame(GB *gb) {
   own_boss_bar_frame(gb, (uint32_t)game_seasons << 16 | (uint32_t)W8(wActiveGroup) << 8 | W8(wActiveRoom), loadout_file_running(gb) && mem_rd(gb, wThreadStateBuffer + 14) == 2);
   NetStatus st = net_info()->status;
   if (st == NET_OFF || st == NET_FAILED) {
-    if (on) { coop_world_clear(); coop_hook_stop(); coop_share_clear(); coop_boss_clear(); features.treasure_given = NULL; }
+    if (threads_parked(gb)) coop_carry_let_be(gb);
+    if (on) { coop_world_clear(); coop_hook_stop(); coop_carry_stop(); coop_share_clear(); coop_boss_clear(); features.treasure_given = NULL; }
     on = false;
     return;
   }
   on = true;
   coop_read_local(gb, &coop_local);
-  if (rivals() || !coop_hook_frame(gb, &coop_local, SDL_GetTicks())) coop_push(gb, &coop_local, SDL_GetTicks());
+  bool carried = coop_carry_frame(gb, &coop_local, !rivals() && worlds_shared(), SDL_GetTicks());
+  if (!carried && (rivals() || !coop_hook_frame(gb, &coop_local, SDL_GetTicks()))) coop_push(gb, &coop_local, SDL_GetTicks());
   if (worlds_shared()) coop_world_frame(gb, &coop_local); else { coop_world_reset(); features.treasure_given = NULL; }
   coop_share_frame(gb, SDL_GetTicks());
   checkpoint_frame(gb, &coop_local, worlds_shared(), SDL_GetTicks());
