@@ -30,3 +30,5 @@ void coop_world_mark(struct GB *gb, uint8_t group, uint8_t room);
 bool coop_world_marked(struct GB *gb, uint8_t group, uint8_t room);
 // Changes a tile of the room on screen.
 void coop_world_set_tile(struct GB *gb, uint8_t pos, uint8_t tile);
+// The same as something our own Link did, so the others in the room get it, too.
+void coop_world_open_tile(struct GB *gb, uint8_t pos, uint8_t tile);

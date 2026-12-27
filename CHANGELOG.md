@@ -7,6 +7,25 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.3.2 – Tauschhaken in beiden Welten (2026-12-27)
+
+Alle Mitspieler brauchen 1.3.2. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Koop
+- **Tauschhaken auf Mitspieler auch in Holodrum**: Wer ihn dort als Cross-Item hat, tauscht mit einem getroffenen Mitspieler den Platz. Mit dem großen Tauschhaken zieht er ihn zu sich, auch über Abgründe und Wasser. Eine Wand hält den Haken auf, und niemand landet dort, wo er nicht stehen kann.
+- **Schädel-Dungeon (Ages, Dungeon 4)**: Die Sperre aus 1.3.1 ist wieder weg. Beide Haken wirken auch dort auf Mitspieler, und Hochheben und Werfen geht dort wie überall.
+
+### v1.3.1 – Bug Fixes (2026-12-27)
+
+Alle Mitspieler brauchen 1.3.1. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Dungeons (beide Spiele, allein und im Koop)
+- **Nicht mehr in Schlüsseltüren eingeklemmt**: Manche Türen sind nur auf einer Seite verschlossen, zum Beispiel über dem Zwischenboss im ersten Dungeon von Ages. Wer von der anderen Seite kam, stand im Türrahmen fest. Jetzt geht es immer wieder zurück in den Raum davor.
+- **Aufschließen von innen**: Mit dem passenden Schlüssel öffnet sich die Tür auch aus dem Rahmen heraus, bei kleinen und großen Schlüsseln. Bisher ging das nur nach oben. Im Koop ist sie danach für alle offen.
+
+#### Koop
+- **Schädel-Dungeon (Ages, Dungeon 4)**: Tauschhaken und großer Tauschhaken wirken dort nicht mehr auf Mitspieler, weder zum Platztauschen noch zum Heranziehen. So bleibt niemand ohne eigenen Haken auf einer Plattform zurück. Gegner, Rautenblöcke und alles andere greifen beide Haken wie gewohnt.
+
 ### v1.3.0 – Mitspieler werfen (2026-12-27)
 
 Alle Mitspieler brauchen 1.3.0. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -367,6 +386,25 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.3.2 – Switch Hook in Both Worlds (2026-12-27)
+
+All players need 1.3.2. Saves, runs already begun and setup codes stay valid.
+
+#### Co-op
+- **Switch Hook on other players in Holodrum, too**: Whoever has it there as a cross item changes places with the player he hits. The Long Hook pulls him over, across pits and water as well. A wall stops the hook, and nobody ends up where he cannot stand.
+- **Skull Dungeon (Ages, dungeon 4)**: The restriction from 1.3.1 is gone again. Both hooks work on other players there, and lifting and throwing works as everywhere.
+
+### v1.3.1 – Bug Fixes (2026-12-27)
+
+All players need 1.3.1. Saves, runs already begun and setup codes stay valid.
+
+#### Dungeons (both games, alone and in co-op)
+- **No longer walled in by locked doors**: Some doors are locked on one side only, such as the one above the mini-boss in the first dungeon of Ages. Whoever came from the other side was stuck in the door frame. Now there is always a way back to the room before.
+- **Unlocking from inside**: With the right key the door also opens from inside its frame, for small keys and boss keys. Until now that only worked upwards. In co-op it is then open for everybody.
+
+#### Co-op
+- **Skull Dungeon (Ages, dungeon 4)**: The Switch Hook and the Long Hook no longer affect other players there, neither to change places nor to pull them over. So nobody without a hook of his own is left behind on a platform. Enemies, diamond blocks and everything else can be hooked as before.
 
 ### v1.3.0 – Throwing Other Players (2026-12-27)
 

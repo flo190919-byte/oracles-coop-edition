@@ -1,5 +1,6 @@
 #pragma once
-// The Switch Hook on another player (Ages). The first one changes places with him; the longer one pulls him to in front of
+// The Switch Hook on another player, in Holodrum as an item from the other world, too. The first one changes places with him; the longer
+// one pulls him to in front of
 // its owner. Each game only moves its own Link: the owner asks, the one who was hit moves if the place is good in his own room,
 // and says where he stood. Only then the owner moves too, so nobody is ever put where he can't stand.
 #include "game/coop.h"

@@ -64,6 +64,7 @@ static CrossHand *hands(void) { return gCross[game_seasons ? 1 : 0]; }
 static uint8_t *object(GB *gb, uint8_t page) { return &gb->wram[1][(page & 15) << 8]; }
 static uint8_t *link_(GB *gb) { return object(gb, 0xd0); }
 static uint8_t level_of(uint8_t item) { for (int i = 0; i < HANDS; i++) if (hands()[i].item == item) return hands()[i].level; return 1; }
+uint8_t cross_hook_level(void) { return level_of(X_HOOK); }
 static bool foreign(uint8_t id) { return game_seasons ? id == X_CANE || id == X_HOOK || id == X_SHOOTER || id == X_HARP : id == X_ROD || id == X_MAGNET || id == X_SLINGSHOT; }
 static bool cape(GB *gb, const uint8_t *o) { (void)gb; return !game_seasons && o[ID] == X_FEATHER && level_of(X_FEATHER) >= 2; }
 

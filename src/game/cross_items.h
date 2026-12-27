@@ -22,6 +22,7 @@ void cross_pictures(struct GB *gb);
 
 // For the engine. checkItemUsed, of the button whose inventory byte has this low address: what is in that hand of ours, 0: nothing.
 uint8_t cross_used(struct GB *gb, uint8_t address);
+uint8_t cross_hook_level(void);         // of the Switch Hook in Link's hands in Holodrum
 bool cross_usage(uint8_t item, uint8_t *how);           // how such a thing takes its place among those in use (itemUsageParameterTable)
 bool cross_menu(struct GB *gb);         // the item menu's first page is up: true once when cross_equip has changed what it shows
 bool cross_parent(struct GB *gb);       // parentItemUpdate, updateItem and updateItemPost, with the object in D: true when it was one of ours

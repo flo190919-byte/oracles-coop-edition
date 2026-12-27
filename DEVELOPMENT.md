@@ -220,6 +220,9 @@ form, General Onox and Ganon it lets the game's own code run before and after th
 collisions, so weapons, `coop_boss.c` and the story work as usual. Onox has a second form, which is left out: `seasons_end` does what follows it.
 `rival_look` says how he looks, `rival_draw` in `src/wide/partner.c` draws him.
 
+`src/game/doors.c`: doors of the dungeons that are locked on one side only. Whoever came through the open side can walk back out, and unlock
+the door from inside its frame.
+
 `src/game/coop_carry.c`: lifting and throwing another player's Link. The owner of the bracelet asks, the other one answers, follows him
 while he is carried, and works out in his own room where the throw ends (a bomb's physics, last safe place).
 

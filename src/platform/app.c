@@ -45,6 +45,7 @@
 #include "game/rando.h"
 #include "game/coop_carry.h"
 #include "game/coop_hook.h"
+#include "game/doors.h"
 #include "game/coop_boss.h"
 #include "game/cross_items.h"
 #include "game/flutes.h"
@@ -2471,6 +2472,7 @@ static void coop_frame(GB *gb) {
     unlocked.language = W8(wActiveLanguage) < 5 ? W8(wActiveLanguage) : 0;
   }
   heroes_frame(gb);
+  doors_frame(gb);
   rival_now = rival_look(gb);
   cross_frame(gb, rando_on() && rando_run()->options & RANDO_CROSS);
   const char *flute = flutes_message();

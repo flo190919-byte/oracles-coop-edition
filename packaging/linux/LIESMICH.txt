@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.3.0
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.3.2
 =======================================================
 
 START UNTER LINUX (x86_64)
@@ -71,8 +71,8 @@ Klappt es nicht, nennt das Menü den Grund. Bei "symmetrisches NAT" (oft
 Mobilfunk) hilft: jemand anderes hostet, ein anderes Netz, oder ein VPN wie
 Tailscale mit dem Code "Heimnetz".
 
-Tauschhaken (Ages): Triffst du einen Mitspieler, tauscht ihr die Plätze. Mit
-dem großen Tauschhaken (Stufe 2) ziehst du ihn stattdessen zu dir.
+Tauschhaken (beide Spiele): Triffst du einen Mitspieler, tauscht ihr die
+Plätze. Mit dem großen Tauschhaken (Stufe 2) ziehst du ihn stattdessen zu dir.
 
 Kraftarmband (Koop): Direkt vor einem Mitspieler hebst du ihn mit der
 Armband-Taste hoch. A oder B wirft ihn so weit wie eine Bombe. Wer getragen
@@ -313,10 +313,18 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.3.0
+NEW IN 1.3.2
+  Co-op: the Switch Hook and the Long Hook work on other players in Holodrum,
+    too, and in dungeon 4 of Ages again.
+  Everybody needs 1.3.2.
+
+IN 1.3.1 (BUG FIXES)
+  Nobody is walled in by a door that is locked on one side only: you can always
+    walk back out, or open it with a key from inside.
+
+IN 1.3.0
   Co-op: lift another player with the Power Bracelet and throw him as far as a
     bomb. Whoever is carried jumps off with A or B. Not near bosses.
-  Everybody needs 1.3.0.
 
 IN 1.2.10
   Co-op randomizer: a story scene that one player has seen is over for all.

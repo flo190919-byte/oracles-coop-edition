@@ -1,4 +1,5 @@
 #include "game/coop_hook.h"
+#include "game/cross_items.h"
 #include "game/game.h"
 #include "game/loadout.h"
 #include <stdio.h>
@@ -123,7 +124,7 @@ bool coop_hook_frame(GB *gb, const PlayerState *local, uint64_t now) {
     if (now > hook.todo_until) hook.todo = false;
     else if (local->solid && loadout_can_give(gb)) { answer(gb, local); if (hook.move) return true; }
   }
-  if (local->seasons || hook.asked || !local->in_game) return false;
+  if (hook.asked || !local->in_game) return false;
   uint8_t *o = &gb->wram[1][0x600];     // the item in use
   if (!o[0] || o[1] != SWITCH_HOOK || o[4] != EXTENDING) return false;
   for (int p = 1; p <= NET_PLAYERS; p++) {
@@ -133,7 +134,7 @@ bool coop_hook_frame(GB *gb, const PlayerState *local, uint64_t now) {
     y = o[0x0b] - (y >> 8);
     x = o[0x0d] - (x >> 8);
     if (y > REACH || y < -REACH || x > REACH || x < -REACH) continue;
-    bool pull = W8(wSwitchHookLevel) >= 2;
+    bool pull = (local->seasons ? cross_hook_level() : W8(wSwitchHookLevel)) >= 2;
     if (!send(pull ? ASK_PULL : ASK_SWAP, p, ++hook.number, local->link.y, local->link.x, local)) break;
     hook.asked = !pull;
     hook.whom = (uint8_t)p;

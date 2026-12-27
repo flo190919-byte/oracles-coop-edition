@@ -320,6 +320,11 @@ void coop_world_give(GB *gb, uint8_t treasure, uint8_t param, uint8_t dungeon) {
 void coop_world_mark(GB *gb, uint8_t group, uint8_t room) { *flag_byte(gb, place_of(gb, group, room)) |= FLAG_ITEM; }
 bool coop_world_marked(GB *gb, uint8_t group, uint8_t room) { return *flag_byte(gb, place_of(gb, group, room)) & FLAG_ITEM; }
 void coop_world_set_tile(GB *gb, uint8_t pos, uint8_t tile) { set_tile(gb, pos, tile); }
+void coop_world_open_tile(GB *gb, uint8_t pos, uint8_t tile) {
+  uint8_t was = pos < LAYOUT ? W.layout[pos] : 0;
+  set_tile(gb, pos, tile);
+  if (pos < LAYOUT) W.layout[pos] = was;
+}
 
 static const char *name_of(uint8_t id, bool de) {
   static const char *const items[2][T_EMBER] = {{
