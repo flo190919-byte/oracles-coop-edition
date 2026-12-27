@@ -106,12 +106,18 @@ static bool can_swim(GB *gb, int y, int x) {
 static bool inside(GB *gb, int y, int x) { return y >= 10 && x >= 10 && y <= W8(wRoomHeight) * 8 - 12 && x <= W8(wRoomWidth) * 8 - 10; }
 static bool lands(GB *gb, int y, int x) { return inside(gb, y, x) && (coop_can_stand(gb, y, x) || can_swim(gb, y, x)); }
 
-// The nearest place to stand on, or to swim; false when there is none anywhere near.
-static bool nearest(GB *gb, int *y, int *x) {
+// Nothing solid between the two: holes and water may be.
+static bool open_way(GB *gb, int y, int x, int to_y, int to_x) {
+  int dy = to_y - y, dx = to_x - x, n = (dy < 0 ? -dy : dy) > (dx < 0 ? -dx : dx) ? (dy < 0 ? -dy : dy) : (dx < 0 ? -dx : dx);
+  for (int i = 2; i <= n; i += 2) if (!coop_can_pass(gb, y + dy * i / n, x + dx * i / n)) return false;
+  return true;
+}
+// The nearest place to stand on, or to swim, that is not behind a wall from where he is; false when there is none anywhere near.
+static bool nearest(GB *gb, int from_y, int from_x, int *y, int *x) {
   int best = 1 << 30, by_ = *y, bx = *x;
   for (int dy = -48; dy <= 48; dy += 2) for (int dx = -48; dx <= 48; dx += 2) {
     int d = dy * dy + dx * dx;
-    if (d < best && lands(gb, *y + dy, *x + dx)) { best = d; by_ = *y + dy; bx = *x + dx; }
+    if (d < best && lands(gb, *y + dy, *x + dx) && open_way(gb, from_y, from_x, *y + dy, *x + dx)) { best = d; by_ = *y + dy; bx = *x + dx; }
   }
   *y = by_; *x = bx;
   return best < 1 << 30;
@@ -124,7 +130,7 @@ static void begin(const PlayerState *l) { K.is = FLYING; K.t = 0; K.group = l->g
 // A hop down to the ground, beside where he is.
 static void hop(GB *gb, const PlayerState *l, int y, int x) {
   int fy = l->link.y, fx = l->link.x, fz = l->link.z;
-  if (!nearest(gb, &y, &x)) { y = fy; x = fx; }
+  if (!nearest(gb, fy, fx, &y, &x)) { y = fy; x = fx; if (!nearest(gb, fy, fx, &y, &x)) { y = gRemote[K.who].now.link.y; x = gRemote[K.who].now.link.x; } }
   K.n = HOP;
   for (int i = 1; i <= HOP; i++) step_to(i - 1, fy + (y - fy) * i / HOP, fx + (x - fx) * i / HOP, i == HOP ? 0 : fz * (HOP - i) / HOP - HOP_UP * 4 * i * (HOP - i) / (HOP * HOP) - 1);
   K.bounce[HOP - 1] = 1;
@@ -132,37 +138,55 @@ static void hop(GB *gb, const PlayerState *l, int y, int x) {
   coop_sound(gb, SND_JUMP);
 }
 
-// A bomb's way (itemBeginThrow and what follows, weight 0), in 1/256 pixels, from over the head of the one who throws. A wall stops it, and
-// where it would touch the ground and Link could not be there, he stays over the last place where he can.
+// A bomb's way (itemBeginThrow and what follows, weight 0), in 1/256 pixels, from over the head of the one who throws. He flies over holes,
+// lava and water. Anything solid stops him in front of it, and from there he comes straight down. Where he touches the ground and could not
+// be there, he is at once back at the last place before it where he can.
 static void thrown(GB *gb, const PlayerState *l, int y, int x, int eighth, bool ring) {
   static const int16_t dy[8] = {-256, -181, 0, 181, 256, 181, 0, -181}, dx[8] = {0, 181, 256, 181, 0, -181, -256, -181};
-  enum { GRAVITY = 0x1c, UP = 0xf0, SPEED = 0x180, RING_SPEED = 0x280, SLOW = 0x80 };
-  int py = y * 256, px = x * 256, z = (HELD_Z - (eighth & 7 & 3 ? 1 : 0)) * 256, v = -UP, speed = ring ? RING_SPEED : SPEED, safe_y = y, safe_x = x, safe = 0;
-  if (!lands(gb, y, x)) nearest(gb, &safe_y, &safe_x);
-  bool moving = true;
+  enum { GRAVITY = 0x1c, UP = 0xf0, SPEED = 0x180, RING_SPEED = 0x280, SLOW = 0x80, BACK = 8, REACH = 64, RING_REACH = 104 };
+  int py = y * 256, px = x * 256, z = (HELD_Z - (eighth & 7 & 3 ? 1 : 0)) * 256, v = -UP, speed = ring ? RING_SPEED : SPEED, safe_y = y, safe_x = x;
+  if (!lands(gb, y, x) && !nearest(gb, y, x, &safe_y, &safe_x)) { safe_y = gRemote[K.who].now.link.y; safe_x = gRemote[K.who].now.link.x; }
+  bool wall = false;
   eighth &= 7;
-  if (coop_can_pass(gb, y + dy[eighth] / 256, x + dx[eighth] / 256)) { py += dy[eighth] / 256 * 256; px += dx[eighth] / 256 * 256; }       // one step ahead of him
   for (K.n = 0; K.n < PATH;) {
     int ny = py + dy[eighth] * speed / 256, nx = px + dx[eighth] * speed / 256;
-    if (moving && !(inside(gb, ny >> 8, nx >> 8) && coop_can_pass(gb, ny >> 8, nx >> 8))) moving = false;
-    if (moving) { py = ny; px = nx; }
-    if (lands(gb, py >> 8, px >> 8)) { safe_y = py >> 8; safe_x = px >> 8; safe = K.n; }
+    if (!wall && !(inside(gb, ny >> 8, nx >> 8) && coop_can_pass(gb, ny >> 8, nx >> 8))) {
+      wall = true;
+      if (v < 0) v = 0;
+      int back_y = (py >> 8) - safe_y, back_x = (px >> 8) - safe_x;             // not half on it either
+      if (back_y * back_y + back_x * back_x <= BACK * BACK) { py = safe_y * 256; px = safe_x * 256; }
+    }
+    if (!wall) { py = ny; px = nx; }
+    if (lands(gb, py >> 8, px >> 8)) { safe_y = py >> 8; safe_x = px >> 8; }
     z += v;
     bool ground = z >= 0;
     if (ground) z = 0; else v += GRAVITY;
-    step_to(K.n, py >> 8, px >> 8, ground ? 0 : z >> 8 ? z >> 8 : -1);
-    if (ground && safe != K.n) {        // not here
-      for (int i = safe; i <= K.n; i++) { K.y[i] = (uint8_t)safe_y; K.x[i] = (uint8_t)safe_x; }
-      py = safe_y * 256; px = safe_x * 256;
-      moving = false;
-    }
-    K.n++;
+    step_to(K.n++, py >> 8, px >> 8, ground ? 0 : z >> 8 ? z >> 8 : -1);
     if (!ground) continue;
     K.bounce[K.n - 1] = 1;
-    if (can_swim(gb, py >> 8, px >> 8) || v / 2 < SLOW) break;
+    if (!wall && !lands(gb, py >> 8, px >> 8)) {          // a hole: as far as a bomb goes in all he may still get to its other side, low over it
+      int far_y = (py >> 8) - y, far_x = (px >> 8) - x, gone = far_y * far_y + far_x * far_x, reach = ring ? RING_REACH : REACH, steps = 0;
+      for (int ty = py, tx = px; gone < reach * reach;) {
+        ty += dy[eighth] * speed / 256; tx += dx[eighth] * speed / 256;
+        far_y = (ty >> 8) - y; far_x = (tx >> 8) - x; gone = far_y * far_y + far_x * far_x;
+        if (!inside(gb, ty >> 8, tx >> 8) || !coop_can_pass(gb, ty >> 8, tx >> 8)) break;
+        steps++;
+        if (!lands(gb, ty >> 8, tx >> 8)) continue;
+        K.bounce[K.n - 1] = 0;
+        K.z[K.n - 1] = -1;
+        for (int i = 1; i <= steps && K.n < PATH; i++) { py += dy[eighth] * speed / 256; px += dx[eighth] * speed / 256; step_to(K.n++, py >> 8, px >> 8, i == steps ? 0 : -1 - 12 * i * (steps - i) / (steps * steps)); }
+        safe_y = py >> 8; safe_x = px >> 8;
+        K.bounce[K.n - 1] = 1;
+        break;
+      }
+      if (safe_y == py >> 8 && safe_x == px >> 8) break;
+    }
+    if (safe_y != py >> 8 || safe_x != px >> 8) { K.y[K.n - 1] = (uint8_t)safe_y; K.x[K.n - 1] = (uint8_t)safe_x; break; }
+    if (wall || can_swim(gb, py >> 8, px >> 8) || v / 2 < SLOW) break;
     v = -v / 2;
     speed = speed / 2 & ~0x1f;
   }
+  if (K.n == PATH) { K.y[K.n - 1] = (uint8_t)safe_y; K.x[K.n - 1] = (uint8_t)safe_x; }
   K.z[K.n - 1] = 0;
   begin(l);
 }

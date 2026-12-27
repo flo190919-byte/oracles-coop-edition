@@ -50,7 +50,7 @@ void cross_pictures(GB *gb) {
 
 static void load_weapon(GB *gb, int which) {
   memcpy(&gb->vram[1][0x520], weapon[which].data, (size_t)weapon[which].size);
-  mem_wr(gb, wLoadedItemGraphic1, 0xff);                        // the game's own have to be loaded again
+  mem_wr(gb, wLoadedItemGraphic1, 0);           // the game's own have to be loaded again. 0 is "none"; it loads any other number when a menu is closed
 }
 
 void cross_clear(void) { memset(gCross, 0, sizeof gCross); memset(&S, 0, sizeof S); changed = false; }
@@ -722,13 +722,17 @@ bool cross_picture(GB *gb, int hand, uint8_t tiles[64], uint8_t palette[2], int 
 }
 
 void cross_bar_anew(GB *gb) {
-  W8(wLoadedItemGraphic1) = W8(wLoadedItemGraphic2) = 0xff;
+  W8(wLoadedItemGraphic1) = W8(wLoadedItemGraphic2) = 0;
   W8(wStatusBarNeedsRefresh) = 0xff;
   if (!W8(wPaletteThread_mode)) H8(hDirtySprPalettes) = 0xff;           // a fade writes them by itself
 }
 
 void cross_frame(GB *gb, bool on) {
   if (S.locked && (object(gb, WEAPON)[ID] != X_HOOK || !object(gb, WEAPON)[ENABLED])) swap_over(gb);
+  // Saves of 1.3.3 and before can hold a number here that stands for no graphics: reloadObjectGfx would take rubbish for them and
+  // write it over the pictures in the status bar.
+  if (W8(wLoadedItemGraphic1) == 0xff) W8(wLoadedItemGraphic1) = 0;
+  if (W8(wLoadedItemGraphic2) == 0xff) W8(wLoadedItemGraphic2) = 0;
   if (!loadout_file_running(gb)) return;
   for (int i = 0; i < 16; i++) {        // seeds that are under way get the way they were aimed
     if (!S.set[i]) continue;

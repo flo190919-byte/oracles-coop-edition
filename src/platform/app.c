@@ -5933,7 +5933,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
   uint32_t pad_held = 0;
   enum { RESCUE_WAIT = 180 };
   enum { BAR_ANEW = 30 };
-  int bar_anew = 0;                     // frames until the status bar was redrawn after a change of worlds
+  int bar_anew = BAR_ANEW;              // frames until the status bar was redrawn, at the start of a game and after a change of worlds
   uint64_t rescue_from = NO_SAVE;       // since when Link waits for the emergency warp
   bool text_was = false;
   uint32_t dirs_stale = 0;              // held since before a text box came or went: they count again once let go

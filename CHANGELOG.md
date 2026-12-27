@@ -7,6 +7,15 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.3.4 – Bug Fixes (2026-12-27)
+
+Alle Mitspieler brauchen 1.3.4. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Behoben
+- **Zerstückelte Item-Icons in der oberen Leiste**: Wer nach einem Weltenwechsel das Item-Menü oder die Karte öffnete und wieder schloss, sah in den beiden Kästen nur noch Pixel-Splitter. Das Spiel lud beim Schließen falsche Bilddaten über die Icons. Dasselbe konnte passieren, nachdem ein Cross-Item benutzt wurde. Beides ist behoben, und Spielstände, die mit kaputten Icons gespeichert wurden, zeigen sie wieder richtig.
+- **Mitspieler werfen, Löcher**: Über Abgründe, Lava und Wasser fliegt er ganz normal, auch noch über zwei Felder breite Löcher. Kommt er nicht hinüber, steht er sofort wieder auf dem letzten festen Boden davor und schwebt nicht mehr auf der Stelle.
+- **Mitspieler werfen, Wände**: Alles Feste stoppt den Flug sofort: Mauern, Klippen, Blöcke. Der Geworfene fällt direkt davor senkrecht zu Boden, nie in die Wand oder halb darauf. Auch wer selbst abspringt, landet nicht mehr hinter einer Wand.
+
 ### v1.3.3 – Run-Auswahl und gekaufte Hinweise (2026-12-27)
 
 Alle Mitspieler brauchen 1.3.3. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -401,6 +410,15 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.3.4 – Bug Fixes (2026-12-27)
+
+All players need 1.3.4. Saves, runs already begun and setup codes stay valid.
+
+#### Fixed
+- **Shredded item icons in the bar at the top**: After changing worlds, opening and closing the item menu or the map left only splinters of pixels in the two boxes. On closing, the game loaded wrong picture data over the icons. The same could happen after using a cross item. Both are fixed, and saves made with broken icons show them properly again.
+- **Throwing players, holes**: A thrown player flies over pits, lava and water as usual, and still makes it over holes two tiles wide. When he does not get across he is at once back on the last firm ground before it and no longer hovers on the spot.
+- **Throwing players, walls**: Anything solid stops the flight at once: walls, cliffs, blocks. He drops straight down right in front of it, never into the wall or half onto it. Whoever jumps off by himself no longer lands behind a wall either.
 
 ### v1.3.3 – Choose Your Run and Buy Hints (2026-12-27)
 

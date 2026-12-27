@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.3.3
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.3.4
 =======================================================
 
 START UNTER LINUX (x86_64)
@@ -318,14 +318,19 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.3.3
+NEW IN 1.3.4
+  Fixed: shredded item icons at the top after changing worlds.
+  Thrown players fly over holes, stop at walls and drop straight down in front
+    of them, and no longer get stuck.
+  Everybody needs 1.3.4.
+
+IN 1.3.3
   "Continue randomizer" lists all runs you have begun; go on with any of them or
     delete it. A new game leaves the others alone.
   Pause > Items & checklist > Hints: 50 rupees buy a hint to something important
     you can get right now. Not in race mode, not with a daily seed.
   Fixed: item boxes over the text at 16:10, fairies at the edge of the picture,
     the item bar after changing worlds.
-  Everybody needs 1.3.3.
 
 IN 1.3.2
   Co-op: the Switch Hook and the Long Hook work on other players in Holodrum,
