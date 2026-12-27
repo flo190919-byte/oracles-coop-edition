@@ -4,6 +4,8 @@
 #include <stdlib.h>
 
 int game_seasons, game_eu, gPlayer = 1;
+static const uint32_t no_addresses[1 << 16];
+const uint32_t *game_ram = no_addresses;        // all at 0: only that nobody is held counts here
 RemotePlayer gRemote[NET_PLAYERS + 1];
 static uint8_t sent[64][NET_EVENT_BYTES];
 static int sent_n, here_n;
@@ -21,7 +23,7 @@ static void begin(int players, uint8_t health) {
   o[0] = 1; o[1] = 0x7a; o[4] = 8; o[HEALTH] = health; o[COLLISIONS] = 0xfa;
   here_n = players;
   sent_n = 0;
-  coop_boss_frame(gb, &at, true);
+  for (int i = 0; i < YOUNG; i++) coop_boss_frame(gb, &at, true);
 }
 static void hit(int d) { uint8_t *o = boss(); int h = o[HEALTH] - d; o[HEALTH] = (uint8_t)(h < 0 ? 0 : h); if (h <= 0) o[COLLISIONS] &= 0x7f; coop_boss_frame(gb, &at, true); }
 static int hits(int d) { int n = 0; while (boss()[HEALTH] && n < 1000) { hit(d); n++; } return n; }
@@ -51,6 +53,20 @@ int main(void) {
   assert(boss()[HEALTH] == 20);
   theirs(WHOLE);
   assert(!boss()[HEALTH]);                      // it falls here, too
+  // while it holds Link it does not fall by another's blow, or nobody would let go of him
+  begin(2, 40);
+  gb->wram[1][4] = 0x0d;
+  theirs(WHOLE);
+  assert(boss()[HEALTH] == 1);
+  coop_boss_frame(gb, &at, true);
+  assert(boss()[HEALTH] == 1);
+  gb->wram[1][4] = 1;
+  W8(wDisabledObjects) = 1;                     // nor in the scene before the fight
+  coop_boss_frame(gb, &at, true);
+  assert(boss()[HEALTH] == 1);
+  W8(wDisabledObjects) = 0;
+  coop_boss_frame(gb, &at, true);
+  assert(!boss()[HEALTH]);
   // a last blow of ours that would have felled it alone does not while the others' share is left
   begin(2, 4);
   hit(4);

@@ -564,7 +564,9 @@ static void beaten(GB *gb, int to, bool here) {
   store();
 }
 
-static bool still_stands(int p) { return rush.with >> p & 1 && gRemote[p].now.in_game && !(rush.peer[p].known && (rush.peer[p].down == OVER || (rush.peer[p].down && rush.peer[p].at == rush.at))); }
+static bool lies_there(int p) { return rush.peer[p].known && (rush.peer[p].down == OVER || (rush.peer[p].down && rush.peer[p].at == rush.at)); }
+static bool still_stands(int p) { return rush.with >> p & 1 && gRemote[p].now.in_game && !lies_there(p); }
+static bool may_return(int p) { return p != gPlayer && !(rush.with >> p & 1) && rush.peer[p].known && !lies_there(p); }        // he stood when the connection to him broke
 static bool chooses(int p) { return rush.with >> p & 1 && gRemote[p].now.in_game && rush.peer[p].known && rush.peer[p].taken < rush.at; }         // also when his boss is still falling
 static bool others_choose(void) {
   for (int p = 1; p <= NET_PLAYERS; p++) if (chooses(p)) return true;
@@ -843,7 +845,7 @@ static void lies(GB *gb) {
       return;
     }
     bool one = false, all = rush.with != 0;
-    for (int p = 1; p <= NET_PLAYERS; p++) { one |= still_stands(p); all &= !(rush.with >> p & 1) || (rush.peer[p].known && rush.peer[p].down && !still_stands(p)); }
+    for (int p = 1; p <= NET_PLAYERS; p++) { one |= still_stands(p); all &= rush.with >> p & 1 ? rush.peer[p].known && rush.peer[p].down && !still_stands(p) : !may_return(p); }
     rush.gone = one ? 0 : rush.gone + 1;
     if (all || rush.gone > GONE_FRAMES) { lost(); return; }
   }

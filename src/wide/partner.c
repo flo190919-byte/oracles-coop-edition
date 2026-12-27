@@ -76,16 +76,46 @@ static void wear(Picture *p, const PlayerSprite *sp, int hero, int direction) {
   memset(p->under_bg, under, sizeof p->under_bg);
 }
 
-static struct { PlayerSprite sprite; int direction; } link_now[2];     // the picture on the screen is of the frame before
+enum { POSES = 3 };
+static struct { PlayerSprite sprite; int direction; } link_now[POSES];        // the last is of now; the picture on the screen is of the frame before
 static Picture me;
+
+// Is this the pose that the sprites from this one on show? Two steps of a walk have the same tiles, turned round or with others' pixels in them, and with the
+// wrong one he would stand beside his place. Then *cy, *cx: his place on the screen.
+static bool pose_on_screen(const GBSample *s, bool seasons, const uint8_t *rom, size_t size, const PlayerSprite *sp, int first, int *cy, int *cx) {
+  if (!sp->visible || sp->id >= SPECIAL_OBJECTS) return false;
+  int tables = SYMBANK(specialObjectGraphicsTable), layout = seasons ? 0x12 : 0x13, d = s->line_drawn[FB_H / 2] & 1, shown = 0;
+  unsigned gfx = word(rom, size, tables, SYM(specialObjectGraphicsTable) + sp->id * 2u) + sp->frame * 3u, src = word(rom, size, tables, gfx + 1);
+  unsigned oam_at = word(rom, size, tables, word(rom, size, tables, SYM(specialObjectOamDataTable) + sp->id * 2u) + at(rom, size, tables, gfx) * 2u);
+  int bank = (size > 0x142 && rom[0x142] == 'P' ? 0x1c : 0x1a) + (int)(src & 1), n = at(rom, size, layout, oam_at);
+  const uint8_t *oam = s->drawn_oam[d];
+  if (!src || n > 16) return false;
+  for (int i = first; i < 40; i++) {
+    const uint8_t *e = oam + i * 4;
+    if (!e[0] || e[0] >= 160 || !link_tile(e[2], e[3])) continue;
+    bool fits = false;
+    for (int k = 0; k < n && !fits; k++) {
+      unsigned l = oam_at + 1 + (unsigned)k * 4, tile = at(rom, size, layout, l + 2) & 0xfe;
+      int y = e[0] - (int8_t)at(rom, size, layout, l), x = (e[1] > 200 ? e[1] - 256 : e[1]) - (int8_t)at(rom, size, layout, l + 1);
+      if (0x70 + tile != (e[2] & 0xfe) || ((at(rom, size, layout, l + 3) ^ sp->oam_flags ^ e[3]) & 0x60) || (shown && (y != *cy || x != *cx))) continue;
+      fits = true;
+      for (unsigned b = 0; b < 32 && fits; b++) fits = s->drawn_vram[d][1][(e[2] & 0xfe) * 16 + b] == at(rom, size, bank, (src & 0x3fe0) + tile * 16 + b);
+      if (fits) { *cy = y; *cx = x; }
+    }
+    if (!fits) return false;
+    shown++;
+  }
+  return shown > 0;
+}
 
 // Where the game would have put Link's sprites tells where he is, also while the screen scrolls, and what is in front of him.
 void hero_draw(const GBSample *s, bool seasons, const uint8_t *rom, size_t rom_size, int hero, uint8_t *pic, int pic_w) {
   const uint8_t *o = s->wram[1];
-  if (memcmp(&link_now[1].sprite.id, o + 1, 1) || link_now[1].sprite.frame != o[0x32] || link_now[1].direction != (o[8] & 3) || link_now[1].sprite.oam_flags != o[0x1c]) {
-    link_now[0] = link_now[1];
-    link_now[1].sprite = (PlayerSprite){.id = o[1], .frame = o[0x32], .oam_flags = o[0x1c], .visible = true};
-    link_now[1].direction = o[8] & 3;
+  enum { NOW = POSES - 1 };
+  if (link_now[NOW].sprite.id != o[1] || link_now[NOW].sprite.frame != o[0x32] || link_now[NOW].direction != (o[8] & 3) || link_now[NOW].sprite.oam_flags != o[0x1c]) {
+    memmove(link_now, link_now + 1, sizeof link_now - sizeof *link_now);
+    link_now[NOW].sprite = (PlayerSprite){.id = o[1], .frame = o[0x32], .oam_flags = o[0x1c], .visible = true};
+    link_now[NOW].direction = o[8] & 3;
   }
   if (!hero_is_drawn() || !hero) return;
   int d = s->line_drawn[FB_H / 2] & 1, first = -1;
@@ -93,7 +123,10 @@ void hero_draw(const GBSample *s, bool seasons, const uint8_t *rom, size_t rom_s
   for (int i = 0; i < 40 && first < 0; i++) if (oam[i * 4] && oam[i * 4] < 160 && link_tile(oam[i * 4 + 2], oam[i * 4 + 3])) first = i;
   if (first < 0) return;                // not to be seen at the moment
   const uint8_t *e = oam + first * 4;
-  for (int k = 1; k >= 0; k--) {
+  int seen = -1, seen_y = 0, seen_x = 0;
+  for (int k = NOW; k >= 0 && seen < 0; k--) if (pose_on_screen(s, seasons, rom, rom_size, &link_now[k].sprite, first, &seen_y, &seen_x)) seen = k;
+  for (int k = NOW; k >= 0; k--) {
+    if (seen >= 0) k = seen;            // else the one that comes nearest
     const PlayerSprite *sp = &link_now[k].sprite;
     if (sp->id >= SPECIAL_OBJECTS) continue;
     int tables = SYMBANK(specialObjectGraphicsTable), layout = seasons ? 0x12 : 0x13, found = -1;
@@ -103,9 +136,10 @@ void hero_draw(const GBSample *s, bool seasons, const uint8_t *rom, size_t rom_s
     for (int i = 0; i < n && n <= 16 && found < 0; i++) if ((0x70 + (at(rom, rom_size, layout, at_ + 3 + (unsigned)i * 4) & 0xfe)) == (e[2] & 0xfe)) found = i;
     PlayerSprite as = *sp;
     as.oam_flags = (uint8_t)((as.oam_flags & ~7) | (e[3] & 7));
-    if (found < 0 || !picture_of(&as, seasons, rom, rom_size, -1, &me)) continue;
+    if (found < 0 || !picture_of(&as, seasons, rom, rom_size, -1, &me)) { if (seen >= 0) return; continue; }
     int x = e[1] > 200 ? e[1] - 256 : e[1];
     int cy = e[0] - (int8_t)at(rom, rom_size, layout, at_ + 1 + (unsigned)found * 4), cx = x - (int8_t)at(rom, rom_size, layout, at_ + 2 + (unsigned)found * 4);
+    if (seen >= 0) { cy = seen_y; cx = seen_x; }
     wear(&me, &as, hero, link_now[k].direction);
     int side = (pic_w - FB_W) / 2;
     bool before[BOX][BOX] = {{false}};  // something of the game's is in front of him

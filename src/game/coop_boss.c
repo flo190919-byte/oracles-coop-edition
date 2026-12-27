@@ -5,12 +5,13 @@
 
 // An event: E_BOSS, world, group, room, id, subid, how often it has got up again, then what each player has taken off it (2 bytes,
 // WHOLE is the boss), whether an answer is wanted, and which of those alike. The sums only ever grow, so an event that comes late or twice changes nothing.
-enum { WHOLE = 0x7000, BOSSES = 10, QUEUE = 64, COLLISIONS = 0x24, HEALTH = 0x29, INVINCIBLE = 0x2b, UNHURT = 0x7f, SND_BOSS_DAMAGE = 0x63, FLASH = 0x18 };
+enum { WHOLE = 0x7000, BOSSES = 10, QUEUE = 64, COLLISIONS = 0x24, HEALTH = 0x29, INVINCIBLE = 0x2b, UNHURT = 0x7f, YOUNG = 4, SND_BOSS_DAMAGE = 0x63, FLASH = 0x18 };
 enum { FIRST_BOSS = 0x70, LAST_BOSS = 0x7f, SMOG = 0x7c, LAST_FINAL_BOSS = 0x07 };
 
 BossBar gBossBar, gOwnBossBar;
 
 typedef struct {
+  uint8_t age;                  // frames it is here, up to YOUNG
   bool used, seen, scaled;      // scaled: somebody else was here, so what the game takes off is only a part of it
   uint8_t id, subid, nth, phase, health, most, blow;   // health: what we left in the object; blow: the hardest one that did not end it
   uint16_t took[NET_PLAYERS + 1];
@@ -43,6 +44,10 @@ static bool tell(const Boss *b, const PlayerState *l, bool ask) {
   e[14] = b->nth;
   return net_send_event(e);
 }
+
+// Gohma's claw and Veran the spider hold Link, and some have a scene first in which he stands still. Were it to fall then by another's blow, nobody
+// would let go of him again: it stands until it has. (YOUNG: such a scene begins only with its second frame.)
+static bool holds_link(GB *gb) { enum { LINK_GRABBED = 0x0d }; return gb->wram[1][(w1Link_enabled & 0xfff) + 4] == LINK_GRABBED || W8(wDisabledObjects); }
 
 static int left_of(const Boss *b) {
   int left = WHOLE;
@@ -112,6 +117,7 @@ void coop_boss_frame(GB *gb, const PlayerState *l, bool on) {
     Boss *b = boss_for(o[1], o[2], nth, true);
     if (!b) continue;
     b->seen = true;
+    if (b->age < YOUNG) b->age++;
     uint8_t now = o[HEALTH];
     int was = b->shown;
     if (!b->most) {                     // the first we see of it
@@ -135,6 +141,7 @@ void coop_boss_frame(GB *gb, const PlayerState *l, bool on) {
     if (b->scaled) {
       uint8_t want = (uint8_t)((rest * b->most + WHOLE - 1) / WHOLE);
       if (rest && rest < WHOLE / 512) want = 0;                 // what rounding leaves
+      if (!want && now && (b->age < YOUNG || holds_link(gb))) want = 1;
       if (want < now && !o[INVINCIBLE]) o[INVINCIBLE] = FLASH;  // another's blow
       if (want != now) o[HEALTH] = want;
       if (want && !now) o[COLLISIONS] |= 0x80;                  // it was dead already for the game

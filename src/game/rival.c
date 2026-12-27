@@ -321,6 +321,7 @@ static void fight(GB *gb, uint8_t *o) {
   call(gb, SYM(enemyStandardUpdate));
   int status = C;
   if (status == NO_HEALTH) {
+    if (game_seasons && (W8(wLinkDeathTrigger) || !W8(wLinkHealth))) return;      // both fell at once: Link's own end goes before, and the fight begins anew
     R.arrow.on = R.bomb.on = false;
     R.z = 0;
     start(DEFEATED);

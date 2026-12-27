@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.6
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.7
 =======================================================
 
 START UNTER LINUX (x86_64)
@@ -300,7 +300,12 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.2.6
+NEW IN 1.2.7 (BUG FIXES)
+  Fixes for co-op (being stuck when another player beats a boss), quick
+    reconnects, the reverse finale and characters that flickered when walking.
+    No new features.
+
+IN 1.2.6
   Boss rush in co-op: every player has three podiums of his own, and you see how
     many have chosen.
 

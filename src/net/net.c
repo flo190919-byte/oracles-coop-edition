@@ -525,10 +525,13 @@ static void stun_tick(void) {
   }
 }
 
+enum { ALIVE_FOR = 500 };                // ms: a game that runs says something 30 times a second
+
 // Which place someone new gets: his own from before, else one nobody has had, else any that is free.
 // NULL: none; *wait: his own may be free in a moment, when the game he left without a word is given up.
 static Link *place_for(uint32_t id, bool *wait) {
   Link *unused = NULL, *empty = NULL, *his = NULL;
+  bool silent = false;
   *wait = false;
   for (int i = 0; i < LINKS; i++) {
     Link *l = &N.link[i];
@@ -536,13 +539,14 @@ static Link *place_for(uint32_t id, bool *wait) {
     if (id && N.ids[l->player] == id) {
       // two games on one computer have the same id, so one that is alive keeps its place
       if (!l->open || N.now - l->last_in > QUIET_FOR) { if (!his) his = l; }
-      else *wait = true;
+      else { *wait = true; silent |= l->up && N.now - l->last_in > ALIVE_FOR; }
     }
     if (l->open) continue;
     if (!N.ids[l->player] && !unused) unused = l;
     if (!empty) empty = l;
   }
-  return his ? his : unused ? unused : empty;
+  // the place he left without a word is not given up yet: he waits for it, or he would be somebody else in the same run
+  return his ? his : silent ? NULL : unused ? unused : empty;
 }
 
 static void host_hello(const struct sockaddr_in *from, uint32_t nonce, uint32_t id) {

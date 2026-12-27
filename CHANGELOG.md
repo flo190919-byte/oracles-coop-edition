@@ -7,6 +7,22 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.2.7 – Bug Fixes (2026-12-27)
+
+Noch eine reine Fehlersuche, ohne neue Funktionen. Spielstände, Seeds und angefangene Durchgänge laufen unverändert weiter. Mit 1.2.6 kann man sich noch verbinden, die Korrekturen im Koop wirken aber nur bei dem, der 1.2.7 hat.
+
+#### Koop und Multiworld
+- **Gohma und Veran im Koop**: Besiegte ein Mitspieler Gohmas Schere oder Veran als Spinne, während sie dich gerade festhielt, ließ dich niemand mehr los und du hingst für immer fest. Jetzt lassen sie dich erst los und fallen dann.
+- **Boss besiegt, während seine Szene noch läuft**: Wer später in den Bossraum kam und noch in der Szene vor dem Kampf stand (Plasmarine, Ramrock, Veran und andere), konnte sich nie wieder bewegen, wenn ein Mitspieler den Boss in diesem Moment besiegte. Der Boss fällt jetzt erst, wenn die Szene vorbei ist.
+- **Boss-Rush zu dritt, zwei liegen am Boden**: Verlor der Dritte, der noch stand, kurz die Verbindung, war der Lauf für die anderen beiden sofort vorbei. Jetzt warten sie wie zu zweit bis zu 30 Sekunden auf ihn.
+- **Sehr schnelles Wiederverbinden**: Wer binnen drei Sekunden nach einem Absturz oder Neustart zurückkam, konnte auf dem noch freien Platz eines anderen Spielers landen. Jetzt wartet er kurz auf seinen eigenen.
+
+#### Figuren
+- **Flackern beim Laufen**: Schatten-Link und alle anderen Figuren außer Link sprangen beim Hoch- und Runterlaufen bei jedem Schritt für ein Bild 8 Pixel zur Seite. Jetzt laufen sie in alle Richtungen ruhig.
+
+#### Umgekehrtes Finale
+- **Onox und du fallen gleichzeitig**: Mit einer Bösewicht-Figur zählte der Sieg, obwohl du im selben Augenblick gestorben warst. Die Szene mit Din brach ab, Onox war verschwunden, und das Ende von Seasons war nicht mehr zu erreichen. Jetzt geht dein Tod vor und der Kampf beginnt von vorn.
+
 ### v1.2.6 (2026-12-26)
 
 Eine Verbesserung für den Boss-Rush zu zweit und zu dritt. Spielstände, Seeds und angefangene Durchgänge bleiben gültig. Mit 1.2.4 kann man sich noch verbinden, am besten haben aber alle 1.2.6. Die Nummer 1.2.5 gab es nicht.
@@ -291,6 +307,22 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.2.7 – Bug Fixes (2026-12-27)
+
+One more plain bug hunt, with no new features. Saves, seeds and runs already begun go on unchanged. You can still connect with 1.2.6, but the co-op fixes only work for those who have 1.2.7.
+
+#### Co-op and multiworld
+- **Gohma and Veran in co-op**: if another player beat Gohma's claw, or Veran as a spider, while it was holding you, nobody let go of you again and you were stuck for good. Now they let you go first and fall afterwards.
+- **A boss beaten while its scene still runs**: if you came into the boss's room later and were still in the scene before the fight (Plasmarine, Ramrock, Veran and others), you could never move again when another player beat the boss at that moment. The boss now falls only when the scene is over.
+- **Boss rush with three, two of them down**: if the third, who was still standing, lost the connection for a moment, the run was over at once for the other two. Now they wait up to 30 seconds for him, as they do with two players.
+- **Reconnecting very quickly**: if you came back within three seconds of a crash or restart, you could end up in the still empty place of another player. Now you wait briefly for your own.
+
+#### Characters
+- **Flicker when walking**: Shadow Link and every other character except Link jumped 8 pixels sideways for one frame with each step when walking up or down. Now they walk steadily in every direction.
+
+#### Reverse finale
+- **Onox and you fall at the same time**: as one of the villains the victory counted even though you had died in the same instant. The scene with Din broke off, Onox was gone, and the end of Seasons could no longer be reached. Now your death goes first and the fight begins again.
 
 ### v1.2.6 (2026-12-26)
 
