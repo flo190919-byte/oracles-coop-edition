@@ -16,22 +16,150 @@ void coop_sound(GB *gb, uint8_t s) { (void)gb; (void)s; }
 static GB *gb;
 static const PlayerState at = {.in_game = true, .group = 4, .room = 0x13};
 static uint8_t *boss(void) { return &gb->wram[1][0x380]; }
-static void begin(int players, uint8_t health) {
+static void frame(void) { coop_boss_frame(gb, &at, true); }
+static void begin_as(int players, uint8_t id, uint8_t subid, uint8_t health) {
   coop_boss_clear();
   memset(gb->wram[1], 0, sizeof gb->wram[1]);
   uint8_t *o = boss();
-  o[0] = 1; o[1] = 0x7a; o[4] = 8; o[HEALTH] = health; o[COLLISIONS] = 0xfa;
+  o[0] = 1; o[1] = id; o[2] = subid; o[4] = 8; o[VAR34] = id == MERGED_TWINROVA ? 5 : 0; o[HEALTH] = health; o[COLLISIONS] = 0xfa;
   here_n = players;
   sent_n = 0;
   for (int i = 0; i < YOUNG; i++) coop_boss_frame(gb, &at, true);
 }
-static void hit(int d) { uint8_t *o = boss(); int h = o[HEALTH] - d; o[HEALTH] = (uint8_t)(h < 0 ? 0 : h); if (h <= 0) o[COLLISIONS] &= 0x7f; coop_boss_frame(gb, &at, true); }
+static void begin(int players, uint8_t health) { begin_as(players, 0x7a, 0, health); }
+static void hit(int d) { uint8_t *o = boss(); int h = o[HEALTH] - d; o[HEALTH] = (uint8_t)(h < 0 ? 0 : h); o[INVINCIBLE] = 0x18; if (h <= 0) o[COLLISIONS] &= 0x7f; coop_boss_frame(gb, &at, true); }
 static int hits(int d) { int n = 0; while (boss()[HEALTH] && n < 1000) { hit(d); n++; } return n; }
 static void theirs(int took) {
   uint8_t e[NET_EVENT_BYTES] = {E_BOSS, 0, 4, 0x13, 0x7a, 0, 0};
   e[9] = (uint8_t)took; e[10] = (uint8_t)(took >> 8);
   coop_boss_event(e, 2);
   coop_boss_frame(gb, &at, true);
+}
+
+static void tell_us(uint8_t id, uint8_t form, uint8_t nth, uint8_t phase, int took) {
+  uint8_t e[NET_EVENT_BYTES] = {E_BOSS, (uint8_t)at.seasons, 4, 0x13, id, form, phase};
+  e[9] = (uint8_t)took; e[10] = (uint8_t)(took >> 8); e[14] = nth;
+  coop_boss_event(e, 2);
+  frame();
+}
+
+// Bosses that go from one form to the next
+static void phases(void) {
+  uint8_t *o = boss(), *p = o + 0x100;
+  // Koume and Kotake: the other one's blow fells them only with the mark that their projectile leaves
+  begin_as(2, TWINROVA, 1, 3);
+  tell_us(TWINROVA, 1, 0, 0, WHOLE);
+  assert(!o[HEALTH] && o[VAR32] & 0x40);
+  o[HEALTH] = UNHURT;                           // the scene in which they become one
+  frame(); frame();
+  assert(o[HEALTH] == UNHURT && !gBossBar.shown);
+  // Merged Twinrova: five seeds while she is stunned; between fire and ice nothing is lost, and what stuns her is nobody's business
+  for (int players = 1; players <= 3; players++) {
+    begin_as(players, MERGED_TWINROVA, 0, 20);
+    o[STATE] = 0x0c;
+    int seeds = 0;
+    while (o[HEALTH] || o[VAR34]) {
+      if (seeds % 2) { o[HEALTH] = 0; frame(); assert(!o[HEALTH] && o[VAR34]); o[HEALTH] = 20; frame(); assert(o[HEALTH] == 20); }
+      o[2] ^= 1;
+      if (!--o[VAR34]) o[HEALTH] = 0;
+      frame();
+      assert(++seeds < 20);
+      assert(!o[VAR34] || players == 1 || gBossBar.left < 1);
+    }
+    assert(seeds == (players == 1 ? 5 : players == 2 ? 9 : 13));
+    frame(); frame();
+    assert(!o[HEALTH] && !o[VAR34] && !gBossBar.shown);
+  }
+  begin_as(2, MERGED_TWINROVA, 0, 20);
+  o[STATE] = 0x0a;                              // not while the room changes
+  tell_us(MERGED_TWINROVA, 0, 0, 0, WHOLE);
+  assert(o[VAR34] && o[HEALTH]);
+  o[STATE] = 0x0b;
+  frame();
+  assert(!o[VAR34] && !o[HEALTH] && o[COUNTER1] == 216);
+  // Ganon goes on with 0x40 when he falls: that is not a new life
+  begin_as(2, 0x04, 0, 100);
+  tell_us(0x04, 0, 0, 0, WHOLE);
+  assert(!o[HEALTH]);
+  o[HEALTH] = 0x40; o[COLLISIONS] = 0;
+  frame(); frame();
+  assert(o[HEALTH] == 0x40 && !gBossBar.shown);
+  // Veran: the spider here is the bee there; every one has a life of its own, the turtle's goes on
+  begin_as(2, VERAN, 0, 20);
+  hit(7);
+  float turtle = gBossBar.left;
+  uint8_t was = o[HEALTH];
+  for (int i = 0; i < 3; i++) {
+    o[2] = (uint8_t)(1 + i % 2); o[STATE] = 1;
+    frame();
+    o[HEALTH] = 12; o[STATE] = 2;
+    frame();
+    assert(gBossBar.left == 1 && o[HEALTH] == 12);
+    for (int k = 0; k < YOUNG; k++) frame();
+    tell_us(VERAN, 1, 0, (uint8_t)i, WHOLE);
+    assert(!o[HEALTH]);
+    o[2] = 0; o[STATE] = 9; o[HEALTH] = was;
+    frame();
+    assert(gBossBar.left == turtle && o[HEALTH] == was);
+  }
+  tell_us(VERAN, 0, 0, 0, WHOLE);
+  assert(!o[HEALTH]);
+  o[HEALTH] = 1; o[STATE] = 10;
+  frame(); frame();
+  assert(o[HEALTH] == 1 && !gBossBar.shown);
+  // Ramrock: four phases of three blows each, his health is none
+  for (int players = 1; players <= 3; players++) {
+    begin_as(players, RAMROCK, 0, 4);
+    int blows = 0;
+    for (int phase = 0; phase < PHASES; phase++) {
+      o[STATE] = (uint8_t)(FIRST_PHASE + phase); o[SUBSTATE] = 2; o[VAR35] = 0;
+      frame();
+      while (o[VAR35] < BLOWS && o[STATE] == FIRST_PHASE + phase) { o[VAR35]++; o[2]++; frame(); assert(++blows < 99); }
+    }
+    assert(blows == (players == 1 ? 12 : players == 2 ? 24 : 32) && o[HEALTH] == 4);
+  }
+  begin_as(2, RAMROCK, 0, 4);
+  o[STATE] = FIRST_PHASE; o[SUBSTATE] = 2;
+  frame();
+  tell_us(RAMROCK, 0, 0, 2, WHOLE / 2);         // the others are two phases on
+  assert(o[VAR35] == BLOWS);
+  o[STATE]++; o[VAR35] = 0;
+  frame();
+  assert(o[VAR35] == BLOWS);
+  o[STATE]++; o[VAR35] = 0;
+  frame();
+  assert(!o[VAR35] && gBossBar.left > 0.37f && gBossBar.left < 0.38f);
+  // of two alike the second stays the second when the first has fallen
+  begin_as(2, 0x7a, 2, 6);
+  memcpy(p, o, 0x40);
+  frame();
+  tell_us(0x7a, 2, 0, 0, WHOLE);
+  assert(!o[HEALTH] && p[HEALTH] == 6);
+  o[0] = 0;
+  frame(); frame();
+  assert(p[HEALTH] == 6 && gBossBar.left == 0.5f);
+  // Head Thwomp marks his death with 0xff, and falls to the ground first
+  begin_as(2, HEAD_THWOMP, 0, 4);
+  int n = 0;
+  while (o[HEALTH] != 0xff && n < 20) { if (!--o[HEALTH]) o[HEALTH]--; o[INVINCIBLE] = 0x18; frame(); n++; }
+  assert(n == 7);
+  o[HEALTH] = 0; frame(); frame();
+  assert(!o[HEALTH]);
+  begin_as(2, HEAD_THWOMP, 0, 4);
+  tell_us(HEAD_THWOMP, 0, 0, 0, WHOLE);
+  assert(o[HEALTH] == 0xff && o[STATE] == 0x10 && o[SUBSTATE] == 1);
+  // what the game fells along with another part is not brought back
+  begin_as(2, 0x7a, 2, 6);
+  o[INVINCIBLE] = 0; o[HEALTH] = 0; o[COLLISIONS] &= 0x7f;
+  frame(); frame();
+  assert(!o[HEALTH] && !(o[COLLISIONS] & 0x80));
+  // Vire falls, and turns into bats with a health of 1
+  begin_as(2, VIRE, 0, 18);
+  hits(2);
+  o[HEALTH] = 1; frame(); frame();
+  assert(o[HEALTH] == 1);
+  o[HEALTH] = 0; frame();
+  assert(!o[HEALTH]);
 }
 
 int main(void) {
@@ -71,23 +199,21 @@ int main(void) {
   begin(2, 4);
   hit(4);
   assert(boss()[HEALTH] && boss()[COLLISIONS] & 0x80);
-  // it gets up again: a new bar
-  begin(2, 8);
+  // it gets up again (Pumpkin Head's body): a new bar
+  begin_as(2, 0x78, 1, 8);
   hits(4);
   boss()[HEALTH] = 8;
   coop_boss_frame(gb, &at, true);
   assert(gBossBar.left == 1 && boss()[HEALTH] == 8);
   // the other one is a life further already: that counts when it gets up here
-  uint8_t next[NET_EVENT_BYTES] = {E_BOSS, 0, 4, 0x13, 0x7a, 0, 2};
-  next[9] = 0x00; next[10] = 0x38;              // half of it
-  coop_boss_event(next, 2);
-  coop_boss_frame(gb, &at, true);
+  tell_us(0x78, 1, 0, 2, WHOLE / 2);
   assert(gBossBar.left == 1);
   hits(8);
   boss()[HEALTH] = 8;
   coop_boss_frame(gb, &at, true);
   coop_boss_frame(gb, &at, true);
-  assert(gBossBar.left > 0.49f && gBossBar.left < 0.51f && boss()[HEALTH] == 4);
+  assert(gBossBar.left > 0.49f && gBossBar.left < 0.51f && boss()[HEALTH] == 5);           // 4, and one more than the hardest blow so far
+  phases();
   begin(2, 8);
   // another room's news, and what is no boss
   uint8_t e[NET_EVENT_BYTES] = {E_BOSS, 0, 4, 0x14, 0x7a, 0, 0};

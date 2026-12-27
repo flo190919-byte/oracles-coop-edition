@@ -276,7 +276,8 @@ how much each has taken off, as a growing sum in parts of the whole, so a lost, 
 off counts 1/1.75 with two in the room and 1/2.5 with three, and what is left of the whole is written back as the enemy's health. At
 nothing it dies in every game. Bosses are the enemies `$01`-`$07` and `$70`-`$7f`; those with health `$7f` (Dodongo) and Smog are left alone.
 Where the boss stands is not shared. `own_boss_bar_frame` measures a fight that is not shared for the same bar; `Difficulty.boss_bar` shows or
-hides it. `tests/test_coop_boss.c`.
+hides it. What a boss does after its last health (`done`) is left to the game. Merged Twinrova and Ramrock have a count of their own instead of health
+(`step_count`), `fall` does what a boss needs to fall by another's blow, `form_of` and `only_a_part` say which objects are one life. `tests/test_coop_boss.c`.
 
 `src/game/cross_items.c`: the things of one world used in the other. The game's own hand stays empty and `gCross` holds what is in it, so
 no save ever has a thing its game does not know. `checkItemUsed` asks `cross_used`; the engine's parent and child item objects are used as

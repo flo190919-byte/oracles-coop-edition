@@ -496,3 +496,11 @@ target_link_libraries(test_slot_hud oraclesnative oracleswide)
 target_compile_definitions(test_slot_hud PRIVATE GAME_ROM_DIR="${GAME_ROM_DIR}")
 add_test(NAME slot_hud COMMAND test_slot_hud)
 set_tests_properties(slot_hud PROPERTIES SKIP_RETURN_CODE 77 LABELS "rom")
+
+# The tests are made of asserts, which a release build leaves out.
+get_directory_property(all_targets BUILDSYSTEM_TARGETS)
+foreach(target ${all_targets})
+  if(target MATCHES "^test_")
+    target_compile_options(${target} PRIVATE -UNDEBUG)
+  endif()
+endforeach()

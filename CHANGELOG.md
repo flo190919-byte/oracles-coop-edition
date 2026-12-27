@@ -7,6 +7,18 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.3.6 – Mehrphasen-Bosse im Multiplayer (2026-12-27)
+
+Alle Mitspieler brauchen 1.3.6. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Behoben
+- **Twinrova wurde unbesiegbar**: Nach Koume und Kotake zählt das Spiel fünf Kerntreffer, während Twinrova betäubt ist, nicht ihre Lebenspunkte. Das geteilte Boss-Leben kannte diesen Zähler nicht und belebte sie beim letzten Treffer wieder, danach hätte sie 255 weitere gebraucht. Jetzt sind diese Treffer das geteilte Leben: Jeder Treffer von jedem Spieler zählt, die Leiste sinkt bei allen, und der Wechsel zwischen Feuer und Eis verliert nichts.
+- **Koume und Kotake** fallen jetzt auch bei dem, dessen Mitspieler den letzten Treffer landet. Vorher konnten sie bei ihm kampflos weiterfliegen.
+- **Ramrock**: Seine vier Phasen haben jetzt eine gemeinsame Leiste, und Treffer aller Spieler zählen in jeder davon. Vorher konnte er mitten im Kampf unverwundbar werden.
+- **Veran** als Spinne und als Biene teilt sich ein Leben, auch wenn sie sich bei jedem Spieler anders verwandelt.
+- **Vire, Kopf-Thwomp, Gohma, Gleeok, Manhandla, Onox, Ganon und König Moblin**: Was ein Boss nach seinem letzten Lebenspunkt tut (zerfallen, fliehen, noch einmal aufstehen), stört die Verwaltung nicht mehr, und mehrere gleiche Teile werden nicht mehr verwechselt.
+- **Treffer von mehreren Spielern gleichzeitig**: Der Treffer eines Mitspielers macht den Boss bei dir nur noch ganz kurz unempfindlich.
+
 ### v1.3.5 – Blasrohr wie im Original (2026-12-27)
 
 Alle Mitspieler brauchen 1.3.5. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -422,6 +434,18 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.3.6 – Bosses with several phases in multiplayer (2026-12-27)
+
+All players need 1.3.6. Saves, runs already begun and setup codes stay valid.
+
+#### Fixed
+- **Twinrova could not be beaten**: After Koume and Kotake the game counts five seeds that hit Twinrova while she is stunned, not her health. The shared boss life did not know about that count and brought her back with the last one, after which she would have needed 255 more. Those hits now are the shared life: every hit by every player counts, the bar goes down for all, and nothing is lost when she changes between fire and ice.
+- **Koume and Kotake** now also fall for the player whose friend lands the last hit. Until now they could fly on there without a fight.
+- **Ramrock**: His four phases now have one bar, and hits by all players count in each. Until now he could become invulnerable in the middle of the fight.
+- **Veran** as a spider and as a bee shares one life, even when she takes another form in each player's game.
+- **Vire, Head Thwomp, Gohma, Gleeok, Manhandla, Onox, Ganon and King Moblin**: What a boss does after its last health (come apart, flee, get up once more) no longer confuses the shared life, and several parts of the same kind are no longer mixed up.
+- **Hits by several players at once**: A friend's hit now makes the boss immune in your game only for a moment.
 
 ### v1.3.5 – Seed Shooter as in the original (2026-12-27)
 
