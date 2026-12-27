@@ -1,7 +1,7 @@
 #pragma once
 // What the players' worlds share while they are connected (game/coop.h): things found once (chests,
 // keys, heart pieces, new items), doors and puzzles of the dungeons, and the switches and floor
-// buttons of the dungeon or room they are in together. Enemies, story, essences and trade items stay each
+// buttons of the dungeon or room they are in together. Enemies, story (but see game/story.h), essences and trade items stay each
 // player's own. An event goes out when something changes here and is applied there only if it has
 // not happened there yet, so doubled or crossed events change nothing.
 #include "net/net.h"

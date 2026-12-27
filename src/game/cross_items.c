@@ -675,20 +675,35 @@ enum { ICON_TILES = 0x780 };
 static void icon(GB *gb, int hand, const CrossHand *h) {
   const Picture *p = picture_in_hand(!game_seasons, h->item, h->level);
   uint8_t *v = &gb->wram[0][(hand == HAND_A ? wAItemTreasure : wBItemTreasure) & 0xfff];       // treasure, two attributes, the second half's place, what is counted
-  if (!p) return;
+  uint8_t with[PICTURE_BYTES], palette[2];
+  int kind = seed_kind(gb);             // what is shot; with none left the one that is chosen, and 00
+  if (kind < 0) kind = W8(wShooterSelectedSeeds) < SEED_KINDS ? W8(wShooterSelectedSeeds) : 0;
+  bool seeds = picture_with_seeds(!game_seasons, h->item, h->level, kind, with, palette);
+  if (!p && !seeds) return;
+  const uint8_t *tiles = seeds ? with : p->tiles;
   v[0] = 0;
-  v[1] = v[2] = (uint8_t)(8 | p->palette);
+  v[1] = (uint8_t)(8 | (seeds ? palette[0] : p->palette));
+  v[2] = (uint8_t)(8 | (seeds ? palette[1] : p->palette));
   v[3] = 8;
   v[4] = 0xff;
-  memcpy(&gb->vram[1][ICON_TILES + (hand == HAND_A ? 0x40 : 0)], p->tiles, PICTURE_BYTES);
-  memcpy(&gb->wram[4][(w4ItemIconGfx & 0xfff) + (hand == HAND_A ? 0x40 : 0)], p->tiles, PICTURE_BYTES);
+  memcpy(&gb->vram[1][ICON_TILES + (hand == HAND_A ? 0x40 : 0)], tiles, PICTURE_BYTES);
+  memcpy(&gb->wram[4][(w4ItemIconGfx & 0xfff) + (hand == HAND_A ? 0x40 : 0)], tiles, PICTURE_BYTES);
   // the sprites are only written anew when the bar is
   uint8_t *oam = &gb->wram[0][(wOam & 0xfff) + (hand == HAND_A ? 8 : 0)], tile = (uint8_t)(hand == HAND_A ? 0x7c : 0x78);
   if (oam[2] != tile || oam[6] != tile + 2) return;
-  oam[3] = oam[7] = v[1];
+  oam[3] = v[1];
+  oam[7] = v[2];
   oam[5] = (uint8_t)(oam[1] + 8);
   int column = hand == HAND_A ? 7 - (W8(wcbe8) & 1) : 2;        // the bar lets sprites through there
   for (int i = 0; i < 4; i++) gb->vram[1][0x1fc0 + (i / 2) * 32 + column - i % 2] = gb->wram[4][(w4StatusBarAttributeMap & 0xfff) + (i / 2) * 32 + column - i % 2] = 0;
+  // below the seeds how many there are; beside anything else nothing, whatever the game had there before
+  for (int i = 0; i < 2; i++) {
+    int at = 32 + column + i, left = seeds ? seeds_left(gb, kind) : 0;
+    uint8_t *bar = &gb->wram[4][w4StatusBarTileMap & 0xfff];
+    uint8_t digit = seeds ? (uint8_t)(0x10 + (i ? left & 15 : left >> 4)) : bar[at - 32];           // the place above is empty
+    bar[at] = gb->vram[0][0x1fc0 + at] = digit;
+    if (seeds) gb->wram[4][(w4StatusBarAttributeMap & 0xfff) + at] = gb->vram[1][0x1fc0 + at] = 0x80;
+  }
 }
 
 void cross_frame(GB *gb, bool on) {

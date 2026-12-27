@@ -1,5 +1,5 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.9
-=======================================================
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.2.10
+========================================================
 
 START
 Diesen Ordner entpacken und Oracles.exe doppelklicken. Es ist nichts zu
@@ -298,7 +298,13 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.2.9 (BUG FIXES)
+NEW IN 1.2.10
+  Co-op randomizer: a story scene that one player has seen is over for all.
+    Trades, animal friends and purchases stay with each player.
+  Seed Shooter and Slingshot from the other world show how many seeds are left.
+  Everybody needs 1.2.10.
+
+IN 1.2.9 (BUG FIXES)
   Satchel, bombs, flippers, feather, bracelet, shovel and boomerang stay in their
     own world unless "Shared inventory" is on.
   Co-op: players who are together get up at the same place after a game over.

@@ -18,6 +18,8 @@ const Picture *picture_of(bool seasons, int subid);
 // What a thing for Link's hand (its treasure number) looks like in the item menu and the status bar of its own game, colours
 // included: the palettes 0 to 5 are the same in both. NULL when it has none there. The seeds beside a slingshot are left out.
 const Picture *picture_in_hand(bool seasons, int item, int level);
+// The same with the seeds he shoots beside it, for the status bar: only the shooter and the slingshot have them. palette: one for each half.
+bool picture_with_seeds(bool seasons, int item, int level, int kind, uint8_t tiles[PICTURE_BYTES], uint8_t palette[2]);
 // Standard colours of the sprites, by palette and colour from 1 on; the same in both games.
 extern const uint8_t sprite_colours[8][3][3];
 // Sixteen by sixteen with those colours, as red, green, blue and whether there is anything.

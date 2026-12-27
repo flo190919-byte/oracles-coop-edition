@@ -7,6 +7,20 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.2.10 – Koop-Szenen und Item-Anzeige (2026-12-27)
+
+Alle Mitspieler brauchen 1.2.10. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Koop-Randomizer
+- **Story-Szenen nur einmal**: Hat ein Spieler eine Szene zu Ende gesehen, gilt sie sofort für alle verbundenen Mitspieler als gesehen. Dazu gehören der Maku-Baum und seine Botschaften vor den Dungeons, Nayrus Rettung, der Maku-Samen, König Zora, die Piraten, Moblins Festung und die Hexen. Wer später dazukommt oder gerade in der anderen Welt ist, bekommt sie nach.
+- **Was dazugehört, kommt mit**: Bekommt Link in einer Szene etwas, das nicht im Randomizer steckt, etwa den Maku-Samen oder den Schlüssel des Goronen-Ältesten, haben es danach alle.
+- **Was jeder selbst erlebt**: Tauschgeschäfte, Tiergefährten, Einkäufe und Geheimnisse bleiben getrennt. Boss-Auftritte merkt sich das Spiel nicht einzeln. Sie entfallen für alle, sobald der Boss besiegt ist.
+- In Multiworld und Gegeneinander sieht weiterhin jeder seine eigenen Szenen.
+
+#### Anzeige
+- **Blasrohr und Schleuder aus der anderen Welt** zeigen jetzt neben dem Kern-Symbol, wie viele Kerne noch da sind.
+- **Harfe der Zeiten und alle anderen Cross-Items ohne Kerne**: Neben ihnen steht nie ein Kern-Symbol oder eine Zahl.
+
 ### v1.2.9 – Bug Fixes (2026-12-27)
 
 Alle Mitspieler brauchen 1.2.9. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -340,6 +354,20 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.2.10 – Co-op Scenes and Item Display (2026-12-27)
+
+All players need 1.2.10. Saves, runs already begun and setup codes stay valid.
+
+#### Co-op Randomizer
+- **Story scenes only once**: When one player has seen a scene to its end, it counts as seen for all connected players at once. That covers the Maku Tree and her messages at the dungeons, Nayru's rescue, the Maku Seed, King Zora, the pirates, Moblin's Keep and the witches. Whoever joins later or is in the other world gets them as well.
+- **What belongs to a scene comes along**: If Link receives something there that is not part of the randomizer, such as the Maku Seed or the Goron Elder's key, everybody has it afterwards.
+- **What stays with each player**: Trades, animal friends, purchases and secrets remain separate. The game does not remember a boss's entrance by itself. It is gone for everybody once the boss is beaten.
+- In Multiworld and Versus each player still sees their own scenes.
+
+#### Display
+- **Seed Shooter and Slingshot from the other world** now show how many seeds are left next to the seed symbol.
+- **Harp of Ages and all other cross items without seeds**: There is never a seed symbol or a number next to them.
 
 ### v1.2.9 – Bug Fixes (2026-12-27)
 

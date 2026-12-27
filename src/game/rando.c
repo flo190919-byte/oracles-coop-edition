@@ -16,6 +16,7 @@
 #include "game/rush.h"
 #include "game/texts.h"
 #include "net/net.h"
+#include "game/story.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1816,6 +1817,7 @@ void rando_net(uint32_t with) {
     if (e[0] == E_HEARTS) rules_hearts_event(e, from);
     if (e[0] == E_RUSH) rush_event(e, from);
     if (e[0] == E_CHECKPOINT) checkpoint_event(e, from);
+    if (e[0] == E_STORY) story_event(e, from);
     if (e[0] == E_FINALE && (!R.on || R.run.mode == RANDO_SHARED)) for (int g = 0; g < 2; g++) if (e[1] >> g & 1) finale_won_now(g);
     if (e[0] == E_SETUP) {
       RandoRun r = {.mode = (RandoMode)((e[1] & 3) | e[14] >> 7 << 2), .players = e[2] & 3, .keep_intro = e[2] >> 7, .shared_bosses = e[2] >> 4 & 1, .no_boss_bar = e[2] >> 6 & 1, .player = 1, .options = e[3] | (uint32_t)(e[1] >> 5 & 3) << 8 | (uint32_t)(e[2] >> 5 & 1) << 10 | (uint32_t)(e[2] >> 2 & 1) << 11 | (uint32_t)(e[2] >> 3 & 1) << 12, .start = e[1] >> 7,

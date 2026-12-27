@@ -57,6 +57,7 @@
 #include "game/pictures.h"
 #include "game/rescue.h"
 #include "game/checkpoint.h"
+#include "game/story.h"
 #include "game/texts.h"
 #include "game/progress.h"
 #include "net/net.h"
@@ -2486,6 +2487,7 @@ static void coop_frame(GB *gb) {
   if (worlds_shared()) coop_world_frame(gb, &coop_local); else { coop_world_reset(); features.treasure_given = NULL; }
   coop_share_frame(gb, SDL_GetTicks());
   checkpoint_frame(gb, &coop_local, worlds_shared(), SDL_GetTicks());
+  story_frame(gb, worlds_shared());
   coop_boss_frame(gb, &coop_local, gDifficulty.shared_bosses && !rivals());
   int who = coop_share_pinged();
   if (who && !(gPing[who].at.seasons == coop_local.seasons && gPing[who].at.group == coop_local.group && gPing[who].at.room == coop_local.room)) {
@@ -5827,6 +5829,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
   coop_boss_clear();
   cross_load();
   checkpoint_clear();
+  story_clear();
   world_ui.open = world_ui.panel = gCrossPanel = false;
   _Static_assert(sizeof LANGUAGE_MARK <= sizeof straight_on.eram, "the mark and the language");
   if (straight_on.on && world_create(&worlds[0], straight_on.eram)) fprintf(stderr, "world: a new file for %s\n", worlds[0].game);

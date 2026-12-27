@@ -6,6 +6,8 @@ enum { HARP = 0x68, TREASURE = 0x60, SHOP = 0x47, SHEET = PICTURE_SHEET, SHEET_T
 static Picture pictures[2][PICTURES];
 enum { HAND_THINGS = 0x20 };
 static Picture in_hand[2][HAND_THINGS][2];
+enum { SEED_KINDS = 5, SHOOTER = 0x0f, SLINGSHOT = 0x13 };
+static struct { bool there; uint8_t palette[2], tiles[PICTURE_BYTES]; } with_seeds[2][2][SEED_KINDS];         // by game, level and seed
 // standardSpritePaletteData, the same in both games, without the first colour, which is not drawn
 const uint8_t sprite_colours[8][3][3] = {{{0, 0, 0}, {0x10, 0xad, 0x42}, {0xff, 0xd6, 0x8c}}, {{0, 0, 0}, {0x18, 0x84, 0xff}, {0xff, 0xd6, 0x8c}}, {{0, 0, 0}, {0xff, 0x08, 0x29}, {0xff, 0xd6, 0x8c}},
   {{0, 0, 0}, {0xff, 0x7b, 0x08}, {0xff, 0xd6, 0x8c}}, {{0x73, 0xad, 0xff}, {0, 0, 0xff}, {0, 0, 0}}, {{0xff, 0xb5, 0x31}, {0xde, 0, 0}, {0, 0, 0}},
@@ -106,6 +108,13 @@ const Picture *picture_in_hand(bool seasons, int item, int level) {
   return item > 0 && item < HAND_THINGS && in_hand[seasons][item][level > 1].there ? &in_hand[seasons][item][level > 1] : NULL;
 }
 
+bool picture_with_seeds(bool seasons, int item, int level, int kind, uint8_t tiles[PICTURE_BYTES], uint8_t palette[2]) {
+  if (item != (seasons ? SLINGSHOT : SHOOTER) || kind < 0 || kind >= SEED_KINDS || !with_seeds[seasons][level > 1][kind].there) return false;
+  memcpy(tiles, with_seeds[seasons][level > 1][kind].tiles, PICTURE_BYTES);
+  memcpy(palette, with_seeds[seasons][level > 1][kind].palette, 2);
+  return true;
+}
+
 // treasureDisplayData: seven bytes for each, among them the two halves' places in spr_item_icons and their palettes
 static void read_hands(GB *gb) {
   static const struct { uint8_t seasons, item, table, row, better_table, better_row; bool half; } from[] = {
@@ -134,6 +143,23 @@ static void read_hands(GB *gb) {
       if (p->paper && (color == 0 || color == 3)) color = 3 - color;
       if (color & 1) to[0] |= bit;
       if (color & 2) to[1] |= bit;
+    }
+  }
+}
+
+static void read_hands_with_seeds(GB *gb) {
+  int g = game_seasons ? 1 : 0, bank = SYMBANK(treasureDisplayData2);
+  size_t icons = at_bank(SYMBANK(spr_item_icons_1), SYM(spr_item_icons_1));
+  memset(with_seeds[g], 0, sizeof with_seeds[g]);
+  for (int better = 0; better < 2; better++) for (int kind = 0; kind < SEED_KINDS; kind++) {
+    size_t at = at_bank(bank, word(gb, at_bank(bank, SYM(treasureDisplayData2) + (g ? 2 + better : 7) * 2)) + kind * 7);
+    uint8_t place[2] = {rd(gb, at + 1), rd(gb, at + 3)}, look[2] = {rd(gb, at + 2), rd(gb, at + 4)};
+    if (place[0] < 0x80 || place[1] < 0x80) continue;
+    with_seeds[g][better][kind].there = true;
+    for (int half = 0; half < 2; half++) {
+      // as the engine puts them on the bar (loadEquippedItemSpriteData), which moves the palette of the left one only
+      with_seeds[g][better][kind].palette[half] = (uint8_t)(half || place[0] >= (g ? 0x86 : 0x84) ? look[half] : (look[half] - 3) | 1);
+      for (int i = 0; i < 32; i++) with_seeds[g][better][kind].tiles[half * 32 + i] = rd(gb, icons + (size_t)(place[half] - 0x80) * 32 + (size_t)i);
     }
   }
 }
@@ -209,6 +235,7 @@ bool picture_paint(const Picture *p, uint8_t rgba[PICTURE_RGBA]) {
 void pictures_read(GB *gb) {
   read_rings(gb);
   read_hands(gb);
+  read_hands_with_seeds(gb);
   memset(pictures[game_seasons ? 1 : 0], 0, sizeof pictures[0]);
   read_object(gb, TREASURE, 0, SHOP_PICTURES, 0);
   read_object(gb, SHOP, 0, TRADE_PICTURES - SHOP_PICTURES, SHOP_PICTURES);
