@@ -213,6 +213,8 @@ bool coop_carry_blow(GB *gb, const PlayerState *l, int direction) {
   return true;
 }
 
+void coop_carry_calm(GB *gb, const PlayerState *l) { if (K.is == FLYING && K.whirls) hop(gb, l, l->link.y, l->link.x); }
+
 // --- each frame -------------------------------------------------------------------------------------
 
 static void put(GB *gb, int y, int x, int z) {

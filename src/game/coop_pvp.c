@@ -21,13 +21,13 @@ enum { SND_CLINK = 0x50, SND_DAMAGE_LINK = 0x5f, SND_RUPEE = 0x61, SND_LINK_FALL
 enum { ITEMS = 10, FIRST_ITEM = 6, BODY = 6, AGAIN_MS = 600, PENDING_MS = 400, STUN_FRAMES = 90, SAFE_MS = 1200, HARD = 8, KO_MS = 1500 };
 enum { DROPS_MAX = 6, PIECES = 9, DROP_MS = 15000, BLINK_MS = 3000, RISE_FRAMES = 20, OWNER_WAITS = 1200, CLAIM_AGAIN = 1500, REACH = 10, QUEUE = 24, RUPEES_MAX = 999 };
 
-static bool chosen, told_us;
+static bool chosen, told_us, calm_due;       // calm_due: switched off since the last frame
 static struct { uint8_t e[NET_EVENT_BYTES]; int from; } queue[QUEUE];
 static int queued;
 static struct { uint8_t id; uint64_t until[NET_PLAYERS + 1]; } struck[ITEMS];  // what each of our items has hit already
 static struct { bool any; uint8_t kind, damage, y, x; int from; uint64_t until; } pending;
-static struct { bool on; uint64_t safe_until; } stun;
-static struct { int from, lost; uint64_t until; } last_blow;         // lost: rupees, by this one
+static struct { bool on; int frames; uint64_t safe_until; } stun;
+static struct { int from, lost; uint8_t damage, angle; uint64_t until; } last_blow;         // lost: rupees, by this one
 typedef struct {
   bool used;
   uint8_t owner, number, group, room, y, x, to_y[PIECES], to_x[PIECES], value[PIECES], slot[PIECES];
@@ -42,7 +42,17 @@ static uint32_t dice = 1;
 static unsigned roll(unsigned n) { dice = dice * 1103515245u + 12345u; return (dice >> 16) % n; }
 static uint8_t *link(GB *gb) { return &gb->wram[1][w1Link_enabled & 0xfff]; }
 
-void coop_pvp_set(bool on) { chosen = on; }
+// Off counts from this moment: what has struck and is not felt yet is forgotten, and the next frame undoes the rest (calm).
+void coop_pvp_set(bool on) {
+  if (chosen && !on) {
+    int n = 0;
+    for (int i = 0; i < queued; i++) if (queue[i].e[1] != HIT) queue[n++] = queue[i];
+    queued = n;
+    pending.any = false;
+    calm_due = true;
+  }
+  chosen = on;
+}
 bool coop_pvp_chosen(void) { return chosen; }
 bool coop_pvp_on(void) { return chosen && !rush_on(); }
 void coop_pvp_stop(void) {
@@ -50,15 +60,17 @@ void coop_pvp_stop(void) {
   memset(drops, 0, sizeof drops);
   memset(&pending, 0, sizeof pending);
   memset(&last_blow, 0, sizeof last_blow);
-  stun.on = false;
+  stun.on = calm_due = false;
   queued = 0;
 }
 
 bool coop_pvp_net(bool host, bool guest, bool came) {
-  static int told = -1;
+  enum { ONCE_MORE = 300 };             // ticks: said again now and then, for one whose line was down for a moment
+  static int told = -1, since;
   if (!host) told = -1;
   if (!guest) told_us = false;
-  if (host && (came || told != chosen)) {
+  if (host && (came || told != chosen || ++since > ONCE_MORE)) {
+    since = 0;
     uint8_t e[NET_EVENT_BYTES] = {E_PVP, SWITCH, 0, chosen};
     if (!coop_anyone() || net_send_event(e)) told = chosen; else told = -1;
   }
@@ -67,15 +79,17 @@ bool coop_pvp_net(bool host, bool guest, bool came) {
   return news;
 }
 
+static void granted(uint8_t number, int i, int who);
 void coop_pvp_event(const uint8_t e[NET_EVENT_BYTES], int from) {
   if (from < 1 || from > NET_PLAYERS) return;
   if (e[1] == SWITCH) {
     if (from != 1 || gPlayer == 1) return;
     told_us |= chosen != (e[3] != 0);
-    chosen = e[3] != 0;
+    coop_pvp_set(e[3] != 0);
     return;
   }
-  if (e[1] == HIT && e[2] != gPlayer) return;
+  if (e[1] == HIT && (e[2] != gPlayer || !chosen)) return;
+  if (e[1] == CLAIM) { if (e[2] == gPlayer) granted(e[3], e[4], from); return; }
   if (queued == QUEUE) return;
   memcpy(queue[queued].e, e, NET_EVENT_BYTES);
   queue[queued++].from = from;
@@ -221,23 +235,39 @@ static void be_hit(GB *gb, const PlayerState *l, uint64_t now) {
   coop_sound(gb, SND_DAMAGE_LINK);
   last_blow.from = pending.from;
   last_blow.until = now + KO_MS;
+  last_blow.damage = o[DAMAGE_TO_APPLY];
+  last_blow.angle = angle;
   last_blow.lost = coop_rupees(gb);
   if (hard) lose_rupees(gb, l, 10, 1);
   last_blow.lost -= coop_rupees(gb);
 }
 
 static void stunned(GB *gb, uint64_t now) {
-  static int frames;
   uint8_t *o = link(gb);
-  if (!stun.on) { frames = 0; return; }
-  frames++;
+  if (!stun.on) { stun.frames = 0; return; }
+  stun.frames++;
   if (o[STATE] == LINK_COLLAPSED) {
-    if (frames > STUN_FRAMES) o[COUNTER1] = 0; else if (o[COUNTER1] > STUN_FRAMES) o[COUNTER1] = STUN_FRAMES;
+    if (stun.frames > STUN_FRAMES) o[COUNTER1] = 0; else if (o[COUNTER1] > STUN_FRAMES) o[COUNTER1] = STUN_FRAMES;
     return;
   }
-  if (frames < 4 && W8(wLinkForceState) == LINK_COLLAPSED) return;     // the game takes it up with its next frame
+  if (stun.frames < 4 && W8(wLinkForceState) == LINK_COLLAPSED) return;     // the game takes it up with its next frame
   stun.on = false;
   stun.safe_until = now + SAFE_MS;
+}
+
+// Friendly fire has been switched off: he gets up, stands still and is on the ground. Rupees that lie about stay, somebody has lost them.
+static void calm(GB *gb, const PlayerState *l, uint64_t now) {
+  uint8_t *o = link(gb);
+  if (last_blow.from && now <= last_blow.until) {
+    if (o[DAMAGE_TO_APPLY] && o[DAMAGE_TO_APPLY] == last_blow.damage) o[DAMAGE_TO_APPLY] = 0;
+    if (o[KNOCKBACK] && o[KNOCKBACK_ANGLE] == last_blow.angle) o[KNOCKBACK] = 0;
+  }
+  if (stun.on && o[STATE] != LINK_COLLAPSED && W8(wLinkForceState) == LINK_COLLAPSED) { W8(wLinkForceState) = 0; stun.on = false; }
+  if (stun.on) stun.frames = STUN_FRAMES;
+  coop_carry_calm(gb, l);
+  memset(&last_blow, 0, sizeof last_blow);
+  memset(struck, 0, sizeof struck);
+  fprintf(stderr, "multiplayer: friendly fire is over\n");
 }
 
 // Whether he has fallen by the blow of another player just now
@@ -277,6 +307,13 @@ static void picked(GB *gb, Drop *d, int i, int who) {
   coop_sound(gb, SND_RUPEE);
   fprintf(stderr, "multiplayer: picks up %d rupees\n", d->value[i]);
 }
+// Another one asks for a piece of ours. Answered at once, also while our menu is open; lie_about takes the piece away here.
+static void granted(uint8_t number, int i, int who) {
+  Drop *d = drop_of(gPlayer, number);
+  if (!d || i >= d->n || d->gone[i]) return;
+  uint8_t e[NET_EVENT_BYTES] = {E_PVP, TAKEN, d->owner, number, (uint8_t)i, (uint8_t)who};
+  if (net_send_event(e)) d->gone[i] = true;
+}
 static void taken(GB *gb, Drop *d, int i, int who) {            // the owner's word: the first who asks has it
   uint8_t e[NET_EVENT_BYTES] = {E_PVP, TAKEN, d->owner, d->number, (uint8_t)i, (uint8_t)who};
   if (!coop_anyone() || net_send_event(e)) picked(gb, d, i, who);
@@ -297,8 +334,8 @@ static void lie_about(GB *gb, const PlayerState *l, uint64_t now) {
     if (!here) { memset(d->slot, 0, sizeof d->slot); continue; }
     if (d->frames < RISE_FRAMES) d->frames++;
     for (int i = 0; i < d->n; i++) {
-      if (d->gone[i]) continue;
       uint8_t *o = piece(gb, d, i);
+      if (d->gone[i]) { if (o) memset(o, 0, 64); d->slot[i] = 0; continue; }
       if (!o && !W8(wIsMaplePresent)) {
         d->slot[i] = 0;
         for (int s = 15; s >= 0 && !o; s--) {
@@ -358,10 +395,6 @@ static void take_event(GB *gb, const uint8_t *e, int from, const PlayerState *l,
     }
     return;
   }
-  case CLAIM:
-    if (e[2] != gPlayer || !(d = drop_of(gPlayer, e[3])) || e[4] >= d->n || d->gone[e[4]]) return;
-    taken(gb, d, e[4], from);
-    return;
   case TAKEN:
     if ((d = drop_of(e[2], e[3])) && e[4] < d->n && !d->gone[e[4]]) picked(gb, d, e[4], e[5]);
     return;
@@ -376,13 +409,17 @@ void coop_pvp_frame(GB *gb, const PlayerState *l, bool play, uint64_t now) {
   if (!play) { coop_pvp_stop(); return; }
   if (!threads_parked(gb)) return;
   dice += (uint32_t)now;
+  static uint64_t last;
+  bool away = now - last > PENDING_MS;  // his menu was open: what hit him meanwhile is long over
+  last = now;
   int n = queued;
   uint8_t e[QUEUE][NET_EVENT_BYTES];
   int from[QUEUE];
   for (int i = 0; i < n; i++) { memcpy(e[i], queue[i].e, NET_EVENT_BYTES); from[i] = queue[i].from; }
   queued = 0;
-  for (int i = 0; i < n; i++) take_event(gb, e[i], from[i], l, now);
+  for (int i = 0; i < n; i++) if (!away || e[i][1] != HIT) take_event(gb, e[i], from[i], l, now);
   if (!l->in_game) { stun.on = false; return; }
+  if (calm_due) { calm_due = false; calm(gb, l, now); }
   stunned(gb, now);
   be_hit(gb, l, now);
   defeated(gb, l, now);

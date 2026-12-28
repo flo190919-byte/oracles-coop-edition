@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.4.0
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.4.1
 =======================================================
 
 START
@@ -307,13 +307,20 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.4.0
+NEW IN 1.4.1
+  The final release: fixes only.
+  Switching friendly fire off counts at once: stunned players get up, and no
+    blow or loss of rupees comes after it.
+  No late blows after the pause menu, and dropped rupees can be picked up
+    while their owner is in his menu.
+  Everybody needs 1.4.1.
+
+IN 1.4.0
   Friendly fire / PvP: a switch for the host, in the setup and in the
     multiplayer menu (F6), at any time. Weapons hurt or stun other players,
     and hard hits and knockouts make them drop some of their rupees.
   The Magnet Gloves pull other players to you or push them away.
   Fixed: a freeze with Gale Seeds before any seed tree had been visited.
-  Everybody needs 1.4.0.
 
 IN 1.3.6
   Fixed: in multiplayer Twinrova could not be beaten after Koume and Kotake.

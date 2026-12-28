@@ -7,6 +7,20 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.4.1 – Final Release (2026-12-28)
+
+Die letzte große Version, die hier geplant ist: keine neuen Funktionen, nur Korrekturen und Prüfungen. Alle Mitspieler brauchen 1.4.1. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Behoben
+- **Friendly Fire ausschalten wirkt sofort**: Schaltet der Host mitten im Spiel aus, stehen Betäubte gleich auf, Rückstoß und Sturmwirbel enden auf festem Boden, und Treffer, die noch unterwegs sind, zählen nicht mehr. Vorher lief eine Betäubung zu Ende, und ein K.o. kurz danach konnte noch Rubine kosten. Rubine, die schon am Boden liegen, bleiben liegen und können weiter aufgehoben werden.
+- **Kein später Treffer nach dem Menü**: Wer getroffen wurde, während sein Pausemenü offen war, bekam den Schlag beim Schließen. Solche Treffer verfallen jetzt.
+- **Rubine aufheben, während der andere im Menü ist**: Bisher musste man warten, bis er es schloss, und konnte sie dabei verlieren. Jetzt klappt es sofort.
+- **Schalterstellung bleibt gleich**: Der Host gibt sie regelmäßig weiter, damit nach einem kurzen Verbindungsabbruch alle dasselbe haben.
+- Wer noch eine ältere Version hat, bekommt beim Beitreten einen klaren Hinweis.
+
+#### Sonst
+- Die Anleitung für Entwickler in DEVELOPMENT.md beschreibt jetzt dieses Repository, vom Herunterladen bis zum ersten eigenen Bau.
+
 ### v1.4.0 – Friendly Fire und Magnethandschuhe (2026-12-27)
 
 Alle Mitspieler brauchen 1.4.0. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -449,6 +463,20 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.4.1 – Final Release (2026-12-28)
+
+The last big release planned here: no new features, only fixes and checks. All players need 1.4.1. Saves, runs already begun and setup codes stay valid.
+
+#### Fixed
+- **Switching friendly fire off counts at once**: when the host does so during the game, stunned players get up, knockback and whirling end on firm ground, and blows still on their way no longer count. Before, a stun ran its course, and a knockout shortly after could still cost rupees. Rupees that already lie on the ground stay there and can be picked up.
+- **No late blow after the menu**: whoever was hit while his pause menu was open felt it on closing it. Such blows are forgotten now.
+- **Picking up rupees while the other one is in his menu**: one had to wait until he closed it and could lose them over that. Now it works at once.
+- **The switch stays the same for all**: the host passes it on regularly, so everybody agrees after a short loss of connection.
+- Whoever still has an older version is told so clearly when he joins.
+
+#### Other
+- The guide for developers in DEVELOPMENT.md now describes this repository, from the download to the first build of one's own.
 
 ### v1.4.0 – Friendly fire and Magnet Gloves (2026-12-27)
 

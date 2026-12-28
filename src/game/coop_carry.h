@@ -14,6 +14,8 @@ void coop_carry_event(const uint8_t e[NET_EVENT_BYTES], int from);
 bool coop_carry_frame(struct GB *gb, const PlayerState *local, bool on, bool lift, uint64_t now);
 // The wind of a gale seed: whirled away from where he stands, to a place where he can be. direction: 0 up, then clockwise in eighths.
 bool coop_carry_blow(struct GB *gb, const PlayerState *local, int direction);
+// Friendly fire has been switched off: whoever is being blown away comes down.
+void coop_carry_calm(struct GB *gb, const PlayerState *local);
 bool coop_carry_busy(void);             // he is being carried, pulled or in the air
 void coop_carry_stop(void);
 // Nobody is there any more, or a save made while carrying was loaded: Link has his hands free again.

@@ -20,11 +20,11 @@ it. For playing, see the [README](README.md).
 
 ## Requirements
 
-- macOS (Linux and Windows build through CMake)
-- Xcode Command Line Tools (Clang)
-- CMake 3.15+ and Ninja
+- Linux, macOS (Xcode Command Line Tools) or Windows (MSYS2). This edition is built and tried on Linux, for Linux and Windows
+- CMake 3.25+ and Ninja
 - SDL3 (Homebrew, or fetched automatically on first configure)
-- Python 3, and wla-dx plus pyyaml and pypng to build the disassembly's symbol files
+- Python 3
+- Only to build the disassembly's symbol files, which a change of the game does not need: wla-dx, pyyaml and pypng. On a Mac:
 
 ```bash
 brew install cmake ninja sdl3 wla-dx
@@ -51,9 +51,31 @@ pip install pyyaml pypng
 ## Getting started
 
 ```bash
-git clone git@github.com:kirby-letsgo/oracles-decomp.git
-cd oracles-decomp
-git submodule update --init --recursive
+git clone https://github.com/flo190919-byte/oracles-coop-edition.git
+cd oracles-coop-edition
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DORACLES_SDL_VENDORED=ON
+cmake --build build --target oracles-native
+./build/oracles-native
+```
+
+That is all a change of the game needs: no ROM is read while building, and the program asks for yours when it starts.
+Where to look first: `src/game/rando.c` (randomizer), `src/game/coop*.c` and `src/net/net.c` (multiplayer), `src/game/rush.c` (boss rush),
+`src/platform/app.c` (hub, menus, the frame) and [Up to three players](#up-to-three-players) below for each part. New files in `src/game/` are found by
+running `cmake` again. Before you pass a change on: `python3 tools/lint_game.py`, and the tests of the edition, none of which needs a ROM:
+
+```bash
+cmake --build build
+ctest --test-dir build -R '^(net|rando|heroes|coop_boss|coop_pvp|coop_share|coop_world|app_input|hud|ui)$'
+```
+
+Whoever changes what goes over the network raises `VERSION` in `src/net/net.c`, so that old and new games refuse each other instead of drifting apart.
+
+This repository leaves out some things of [the original project](https://github.com/kirby-letsgo/oracles-decomp) that the sections below speak of:
+`tas/` (recorded inputs), `android/`, `.github/` (its CI) and the submodule `ref/oracles-disasm`. Take them from there if you need them. The
+disassembly is only used to generate files that are already here, and to read the original routines:
+
+```bash
+git clone https://github.com/Drenn1/oracles-disasm.git ref/oracles-disasm
 make -C ref/oracles-disasm ages CPUS=4
 make -C ref/oracles-disasm seasons CPUS=4
 ```
@@ -273,8 +295,8 @@ up. The host's settings go to everybody with the run, but are not part of it.
 
 `src/game/coop_pvp.c`: friendly fire. The host's switch goes to all (`SWITCH`); it is not part of the seed or the setup code, but a line of its
 own in `setup.txt`. The attacker's game finds the hits of its own items and tells the victim (`HIT`), whose game decides and applies them.
-Rupees on the ground belong to the one who lost them: others ask for a piece (`CLAIM`), and his word (`TAKEN`) counts for everybody.
-The Magnet Gloves on players are in `coop_carry.c` (`DRAW`, `LET`, `SHOVE`).
+Switched off, `calm` undoes at once what is still going on, and the host repeats the switch every few seconds. Rupees on the ground belong to the one who lost them: others ask for a piece (`CLAIM`), and his word (`TAKEN`) counts for everybody.
+`tests/test_coop_pvp.c`. The Magnet Gloves on players are in `coop_carry.c` (`DRAW`, `LET`, `SHOVE`).
 
 `src/game/coop_boss.c`: the players in a boss's room share its health. Everybody's game runs its own fight; the event `E_BOSS` tells
 how much each has taken off, as a growing sum in parts of the whole, so a lost, late or doubled one changes nothing. What the game takes
@@ -345,17 +367,17 @@ A new file of a run begins in front of Vasu's shop: `rando_new_game` leaves out 
 flags they leave behind, found by playing them and comparing the save data. A run begun without a sword
 has `RANDO_SWORDS` (`rando_new_options`): the first sword of Seasons is then a place of its own, its chest in the Hero's Cave, that of
 Ages takes the place of the rupees in the Fairies' Woods, and Impa has none to give; `rando_room_loaded` leaves out the one
-bush between her forest and Lynna City then. In runs from 1.4.3 (without `RANDO_TOOLS`) every place but
+bush between her forest and Lynna City then. In runs from 1.4.3-beta (without `RANDO_TOOLS`) every place but
 three in Seasons asks for the sword of its world.
 
-`RANDO_TOOLS` (since 1.4.4, always along with `RANDO_SWORDS`) knows what makes up for a sword. `tools/swordless.py` asks the logic of
+`RANDO_TOOLS` (since 1.4.4-beta, always along with `RANDO_SWORDS`) knows what makes up for a sword. `tools/swordless.py` asks the logic of
 oracles-randomizer-ng for each place: with the items its rank wants and no sword, which others will do? The answers are in
 `rando_swordless.h`, for the ways outside, inside each dungeon and against each boss, and `reachable` takes the sword or one of them.
 Bombs count against ordinary enemies, as the games' own collision tables have them hurt as a sword does; a boomerang only stuns most, so it
 counts for switches, and the better one for bushes. Bombs are placed like key items then, as long as there is room for them. A few
 places around the start towns (`EARLY`) do not wait for what comes before them in the original order. Seeds and bombs run out, so `supplies`
 has Vasu fill them up while Link has no sword: that keeps the ways open for good. Runs from before
-1.4.3 do not have the option and keep Impa's sword.
+1.4.3-beta (the betas came before 1.0.0) do not have the option and keep Impa's sword.
 
 With a run on nothing that was found is lost for good (`lost` in `rando.c`): the Tokays of Crescent Island leave Link what he has (`tokay.c`), the
 five who would hand it back have done so already (`holders`), and what a trade, a Like-like, the Strange Brothers or an older version took comes back
@@ -542,6 +564,8 @@ ORACLES_SYNC_IMAGE=save-sync-server:test ctest --test-dir build -R sync_flow   #
 
 ## Android
 
+Only in the original project; the folder `android/` is not part of this repository.
+
 `oracles-native` also builds as an Android app (arm64, Android 8+). Needs the Android SDK with
 platform 35, build-tools 35, NDK 27.2.12479018 and CMake 3.31.6 (`sdkmanager` installs them), and a
 JDK; `android/local.properties` names the SDK (`sdk.dir=...`).
@@ -559,6 +583,9 @@ Push a ROM somewhere the picker can reach it, e.g. `adb push ROM /sdcard/Downloa
 `adb logcat -s oracles` shows the engine's messages.
 
 ## Releases
+
+This edition is released by hand: raise `VERSION`, write a section `### vX.Y.Z` into both halves of `CHANGELOG.md` (it becomes the release notes), build
+Linux and the `release` target for Windows, and upload one ZIP for each. What follows is how the original project does it.
 
 A change to `VERSION` pushed to `main` builds macOS (universal DMG), Windows (x64 zip),
 Linux (x86_64 AppImage) and Android (arm64 APK), then publishes `v<VERSION>` as the latest release.
@@ -603,8 +630,8 @@ warning, when they are missing).
   time by `cmake/embed.cmake`. Each folder's `README.md`
   lists what was changed locally.
 - `tools/`: generators and the audits run on every change.
-- `tas/`: input movies and reference hashes.
-- `ref/oracles-disasm/`: the community disassembly (submodule), used for symbols and routines.
+- `tas/`: input movies and reference hashes (only in the original project).
+- `ref/oracles-disasm/`: the community disassembly (not included, see [Getting started](#getting-started)), used for symbols and routines.
 
 ## Randomizer prototype
 
