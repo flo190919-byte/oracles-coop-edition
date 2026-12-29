@@ -16,7 +16,8 @@ static int letters(const char *s) {     // printf counts bytes
 }
 static void column(FILE *f, const char *s, int width) {
   fputs(s, f);
-  for (int n = letters(s); n < width; n++) fputc(' ', f);
+  int n = letters(s);
+  do fputc(' ', f); while (++n < width);         // a long one gets its space, too
 }
 static void title(FILE *f, const char *s) {
   fprintf(f, "\n\n%s\n", s);

@@ -54,7 +54,7 @@ enum { T_BOMBS = 0x03, T_SWORD = 0x05, T_ROD = 0x07, T_SATCHEL = 0x19, T_FLUTE =
        T_ESSENCE = 0x40, T_TRADE = 0x41, T_GNARLED_KEY = 0x42, T_MERMAID_SUIT = 0x4a };
 enum { MARK = 0xa7, OBJ_SHOP = 0x47, OBJ_TREASURE = 0x60, OBJ_ESSENCE = 0x7f, OBJ_MARKET = 0x81, OBJ_GASHA = 0xb6, OBJ_SWORD_CHEST = 0xc6, OBJ_EGG = 0x94, OBJ_MAKU_TREE = 0x87, OBJ_PORTAL = 0xe1, INTRO_DONE = 0x0a };
 enum { V_SUBID = 2, V_ID = 0x30, V_GRAB = 0x32, V_PARAM = 0x34, V_TEXT = 0x35, V_38 = 0x38, V_PLACE = 0x3d, V_MARK = 0x3f };   // in a treasure object
-enum { E_SETUP = 0x10, E_ITEM, E_FINALE = 0x13, E_HINT = 0x16, ITEMS_AN_EVENT = 7, HINTS_AN_EVENT = 4 };
+enum { E_SETUP = 0x10, E_ITEM, E_FINALE = 0x13, E_HINT = 0x16, E_DOORS = 0x1f, ITEMS_AN_EVENT = 7, HINTS_AN_EVENT = 4 };
 
 static struct {
   bool on;
@@ -80,6 +80,10 @@ static struct {
   int frames;
 } R;
 static struct { bool pending; RandoRun run; } invited;
+// The entrances somebody went through: a bit for each, D1 first, by world; said: what the others have been told
+static struct { uint8_t seen[2], said[2]; bool tell; } gates;
+// The save of the world that is not active, when there is one
+static struct { bool there, seasons; Progress p; } asleep;
 
 static char message[128];
 
@@ -482,6 +486,7 @@ static void shuffle(uint16_t *a, int n) {
 }
 
 static void read_hints(void);
+static void read_doors(void);
 static int needs_of(int place) { return needs_at(place)->n; }
 
 // Each key item in turn goes to some place that can be got to with all those still to come, then
@@ -657,6 +662,7 @@ bool rando_start(const RandoRun *run, const char *dir) {
   draw_prices();
   read_found();
   read_hints();
+  read_doors();
   R.on = true;
   return true;
 }
@@ -972,8 +978,9 @@ void rando_treasure_given(GB *gb, uint16_t obj, uint8_t *id, uint8_t *param) {
 
 // --- what the owl statues know ----------------------------------------------------------------------
 
-// Every statue has a thing of its own to tell of, by the seed alone; when that is found already, the next one nobody has been
-// told of. The first reading says it, the second is the game's own text again, which may be about the room.
+// A statue tells what the hints that are bought tell, too: the next thing that brings Link on and that he can get to. It says so
+// again until that is found, then the next one. The first reading says it, the second is the game's own text, which may be about the room.
+enum { TREE_BANK = 0x0d };
 enum { OWLS = 32, HINT_LINE = 16, OWL_STATUE = 0x13, BOUGHT = 0xff };         // BOUGHT: no statue said it, it was paid for
 static struct { uint16_t place[2 * PLACES]; uint8_t by[2 * PLACES], statue[2 * PLACES]; int n, sent; uint8_t read[2][OWLS]; GB *gb; uint16_t shown; } owls;
 
@@ -1004,57 +1011,6 @@ static void read_hints(void) {
   fclose(f);
 }
 
-// What is worth a word: the things that open the way, not the keys of the dungeons.
-static bool worth_telling(int place) { const Check *c = thing_at(place); return c->key && c->options != DUNGEONS && mixed(c); }
-static int owl_place(int statue) {
-  static uint16_t order[PLACES];
-  int n = 0;
-  uint64_t was = rng;
-  for (int i = 0; i < R.places; i++) if (worth_telling(i)) order[n++] = (uint16_t)i;
-  if (!n) return -1;
-  rng = R.id * 0x9e3779b97f4a7c15u;
-  shuffle(order, n);
-  rng = was;
-  for (int k = 0; k < n; k++) { int i = order[(statue + k) % n]; if (!R.finder[i] && !hinted(i)) return i; }
-  return order[statue % n];
-}
-
-static const char *article(const Check *c, bool de) {
-  if (!de) return c->id == T_ESSENCE || c->id == T_ROD ? "" : c->id == T_FLUTE ? "is " : c->id == 0x08 || c->id == T_FLIPPERS ? "are the " : "is the ";
-  switch (c->id) {
-  case 0x04: case 0x06: case 0x0a: case T_SATCHEL: return "ruht der ";
-  case T_SWORD: case 0x0f: case 0x16: case T_ECHOES: case T_ECHOES + 1: case T_ECHOES + 2: return "ruht das ";
-  case 0x08: return "ruhen die ";
-  case T_FLIPPERS: return "ruhen ";
-  case 0x13: case 0x15: case 0x17: return "ruht die ";
-  }
-  return "ruht ";
-}
-static void hint_text(int place, bool de, char *out, size_t size) {
-  const Check *at = check_of(place), *thing = thing_at(place);
-  int w = world_of(place), d = dungeon_of(at), to = world_of(R.item[place]);
-  bool seasons = w & 1, multi = R.run.mode == RANDO_MULTI;
-  const char *land = seasons ? "Holodrum" : "Labrynna";
-  char where[90], whose[40] = "", name[64];
-  if (d) snprintf(where, sizeof where, de ? "Im Inneren von Dungeon %d in %s" : "Deep inside Dungeon %d in %s", d, land);
-  else if (at->treasure == GASHA_NUT) snprintf(where, sizeof where, de ? "In einer Gasha-Nuss in %s" : "In a Gasha Nut in %s", land);
-  else if (at->treasure >= MARKET_ITEM) snprintf(where, sizeof where, de ? "Auf dem Markt von Subrosia" : "At the market of Subrosia");
-  else if (at->treasure >= SHOP_ITEM) snprintf(where, sizeof where, de ? "In einem Laden in %s" : "In a shop in %s", land);
-  else {
-    const char *part = at->group == 1 ? seasons ? de ? "In Subrosia" : "In Subrosia" : de ? "In der Vergangenheit von Labrynna" : "In the past of Labrynna"
-                     : at->group == 0 && !seasons ? de ? "In der Gegenwart von Labrynna" : "In the present of Labrynna" : NULL;
-    const char *with = at->options == GIFTS ? de ? "Bei jemandem in %s" : "With someone in %s" : de ? "Irgendwo in %s" : "Somewhere in %s";
-    if (part) snprintf(where, sizeof where, "%s", part); else snprintf(where, sizeof where, with, land);
-  }
-  if (multi) snprintf(whose, sizeof whose, de ? " bei %s" : " (%s)", coop_name(w / 2 + 1, de));
-  const char *called = !de ? thing->en : !strcmp(thing->de, "Geist der Ewigk.") ? "Geist der Ewigkeit" : !strcmp(thing->de, "Stimme d. Echos") ? "Stimme des Echos" : thing->de;     // the text boxes have less room
-  snprintf(name, sizeof name, thing->id == T_ESSENCE ? de ? "die Essenz %s" : "the Essence %s" : thing->id == T_ROD ? de ? "der %s" : "the %s" : "%s", called);
-  int n = snprintf(out, size, "%s%s %s%s%s", where, whose, thing->id == T_ESSENCE || thing->id == T_ROD ? de ? "ruht " : "is " : article(thing, de), name, "");
-  if (n < 0 || (size_t)n >= size) return;
-  if (R.run.mode == RANDO_SHARED) snprintf(out + n, size - (size_t)n, de ? " für euch alle!" : " for all of you!");
-  else snprintf(out + n, size - (size_t)n, de ? " für %s!" : " for %s!", coop_name(multi ? to / 2 + 1 : R.run.player, de));
-}
-
 // Into the lines of a text box, as many letters as fit in each.
 static void wrap(const char *s, char *out, size_t size) {
   int col = 0;
@@ -1072,28 +1028,6 @@ static void wrap(const char *s, char *out, size_t size) {
     s += len + (s[len] == ' ');
   }
   out[n] = 0;
-}
-
-bool rando_owl(GB *gb, uint8_t subid) {
-  if (!R.on || gb != R.gb) return false;
-  int g = game_seasons ? 1 : 0;
-  uint16_t text = (uint16_t)(0x3900 | subid);
-  subid &= OWLS - 1;
-  if (owls.gb) { texts_drop(owls.gb, owls.shown); owls.gb = NULL; }
-  if (owls.read[g][subid]++ & 1) return false;                  // now what it says in the game
-  int statue = my_world() * OWLS + subid, place = -1;
-  for (int i = 0; i < owls.n; i++) if (owls.statue[i] == statue) place = owls.place[i];           // it stays with what it said once
-  if (place < 0) place = owl_place(statue);
-  if (place < 0) return false;
-  char line[160], lines[200];
-  hint_text(place, german(gb), line, sizeof line);
-  wrap(line, lines, sizeof lines);
-  texts_put(gb, text, lines);
-  owls.gb = gb;
-  owls.shown = text;
-  hint_known(place, R.run.player, statue, true);
-  fprintf(stderr, "randomizer: owl %d: %s\n", subid, line);
-  return true;
 }
 
 // Mystery seeds come late, so in a run a statue also answers who stands before it and presses A.
@@ -1114,6 +1048,17 @@ static void owls_asked(GB *gb) {
 
 // --- hints that are bought --------------------------------------------------------------------------
 
+const char *const rando_dungeon_names[2][9][2] = {              // by world and number: English, German; as the games have them
+  {{"", ""}, {"Spirit's Grave", "Geistergruft"}, {"Wing Dungeon", "Flügelhöhle"}, {"Moonlit Grotto", "Mondscheingrotte"}, {"Skull Dungeon", "Schädelhöhle"}, {"Crown Dungeon", "Kronenkaverne"},
+   {"Mermaid's Cave", "Nixenhöhle"}, {"Jabu-Jabu's Belly", "Jabu-Jabus Bauch"}, {"Ancient Tomb", "Antikes Grabmal"}},
+  {{"", ""}, {"Gnarled Root Dungeon", "Knorrwurzelhöhle"}, {"Snake's Remains", "Schlangengrube"}, {"Poison Moth's Lair", "Giftmottenhöhle"}, {"Dancing Dragon Dungeon", "Tanzdrachenhöhle"},
+   {"Unicorn's Cave", "Einhornhöhle"}, {"Ancient Ruins", "Antike Ruinen"}, {"Explorer's Crypt", "Forschergruft"}, {"Sword & Shield Dungeon", "Schwert-Schild-Höhle"}}};
+const char *const rando_door_names[2][9][2] = {                 // the region an entrance is in, by the games' maps
+  {{"", ""}, {"Yoll Graveyard", "Yoll-Friedhof"}, {"Deku Forest, past", "Deku-Wald, Vergangenheit"}, {"Crescent Island", "Sichelinsel"}, {"Symmetry Village", "Symmetria-Dorf"}, {"Rolling Ridge", "Kugelkamm"},
+   {"Rolling Ridge, past", "Kugelkamm, Vergangenheit"}, {"Zora Village", "Zora-Dorf"}, {"Sea of No Return, past", "Meer ohne Wiederkehr, Verg."}},
+  {{"", ""}, {"North Horon", "Nord-Horon"}, {"Woods of Winter", "Wintergehölz"}, {"Spool Swamp", "Spindelsumpf"}, {"Mt. Cucco", "Federberg"}, {"Eyeglass Lake", "Brillensee"}, {"Tarm Ruins", "Tarm-Ruinen"},
+   {"Graveyard, west coast", "Friedhof, Westküste"}, {"Subrosian Volcanoes", "Vulkane von Subrosia"}}};
+
 static const char *place_name(int place, bool de) {
   const Check *c = check_of(place);
   if (!de) return c->where;
@@ -1122,12 +1067,22 @@ static const char *place_name(int place, bool de) {
   for (size_t i = 0; i < n; i++) if (!strcmp(p[i].en, c->where)) return p[i].de;
   return c->where;
 }
-// The thing and exactly where it lies.
-static void exact_text(int place, bool de, char *out, size_t size) {
+static bool brings_on(const Check *thing);
+// The thing and exactly where it lies. boxed: for a text box, whose letters have no such mark.
+static void exact_text(int place, bool de, bool boxed, char *out, size_t size) {
   static const char *const full[][2] = {{"Geist der Ewigk.", "Geist der Ewigkeit"}, {"Stimme d. Echos", "Stimme des Echos"}, {"Zerbr. Schwert", "Zerbrochenes Schwert"}, {"Schl. Maku-Pfad", "Schlüssel Maku-Pfad"}};
-  const Check *thing = thing_at(place);
-  int w = world_of(place), to = world_of(R.item[place]), d = dungeon_of(check_of(place));
+  const Check *thing = thing_at(place), *at = check_of(place);
+  int w = world_of(place), to = world_of(R.item[place]), d = dungeon_of(at);
   char name[64], whose[64] = "", door[40] = "", where[96];
+  const char *mark = boxed ? de ? " liegt hier:" : " lies here:" : " \xc2\xbb";
+  if (d && d <= 8) {
+    int e = entrance_of(w / 2, w & 1, d);
+    if (e != ((w & 1) << 4 | d)) snprintf(door, sizeof door, de ? ", Eingang: %s D%d" : ", entrance: %s D%d", world_name(e >> 4), e & 15);
+  }
+  if (at->id == T_ESSENCE && !brings_on(thing)) {               // not what lies there counts, but that the dungeon is done
+    snprintf(out, size, de ? "%s D%d (%s) schaffen: Das öffnet neue Wege%s" : "Finish %s D%d (%s): that opens new ways%s", world_name(w), d, rando_dungeon_names[w & 1][d][de], door);
+    return;
+  }
   snprintf(name, sizeof name, "%s", de ? thing->de : thing->en);
   for (size_t i = 0; de && i < sizeof full / sizeof *full; i++) if (!strcmp(name, full[i][0])) snprintf(name, sizeof name, "%s", full[i][1]);
   if (de && thing->id == T_BOSS_KEY) snprintf(name, sizeof name, "Großer Schlüssel%s", strrchr(thing->de, ' ') ? strrchr(thing->de, ' ') : "");
@@ -1136,18 +1091,31 @@ static void exact_text(int place, bool de, char *out, size_t size) {
   else if (!both) snprintf(whose, sizeof whose, de ? " (für %s)" : " (for %s)", world_name(to));
   snprintf(where, sizeof where, "%s", place_name(place, de));
   if (!de && where[0] >= 'a' && where[0] <= 'z') where[0] = (char)(where[0] - 'a' + 'A');
-  if (d && d <= 8) {
-    int e = entrance_of(w / 2, w & 1, d);
-    if (e != ((w & 1) << 4 | d)) snprintf(door, sizeof door, de ? ", Eingang: %s D%d" : ", entrance: %s D%d", world_name(e >> 4), e & 15);
-  }
-  snprintf(out, size, "%s%s \xc2\xbb %s: %s%s", name, whose, world_name(w), where, door);
+  snprintf(out, size, "%s%s%s %s%s: %s%s", name, whose, mark, R.run.mode == RANDO_MULTI && !ours(w) ? coop_name(w / 2 + 1, de) : "", world_name(w), where, door);
 }
 
 bool rando_sells_hints(void) { return R.on && R.run.mode != RANDO_RUSH && !(R.run.options & RANDO_RACE); }
 
-// What Link has with all that was found by now, and with what stays where the original game has it as soon as he can get there.
-// through: dungeons whose end he can get to count as done, whatever lies there.
-static int in_reach(Have *h, const uint8_t *with, uint8_t *open, bool through) {
+// Where nothing is mixed no find is written down: the save knows what Link has taken there. 1: he has it, 0: not yet, -1: that cannot be told, or
+// it lies on the way, as the keys of a dungeon do. Then it counts as soon as he can get there.
+static int taken(int place) {
+  static const uint8_t page[2][8] = {{0, 1, 0, 1, 2, 3, 2, 3}, {0, 1, 1, 1, 2, 3, 2, 3}};      // flagLocationGroupTable
+  const Check *c = check_of(place);
+  int w = world_of(place), g = w & 1;
+  if (mixed(c)) return R.finder[place] != 0;
+  if (!ours(w) || c->options == DUNGEONS) return -1;
+  static Progress now;
+  const Progress *p = &asleep.p;
+  if (R.gb && g == game_seasons) { now = progress_read(g, &R.gb->wram[0][PROGRESS_FILE]); p = &now; }
+  else if (!asleep.there || asleep.seasons != g) return R.gb ? 0 : -1;
+  if (c->id == T_ESSENCE) return p->essences >> (c->param & 7) & 1;
+  if (c->id == T_ROD) return p->seasons >> (c->param & 3) & 1;
+  if (c->options & (CHESTS | BOSSES) && !(c->flags & REPEATS)) return p->rooms[page[g][c->group & 7] << 8 | c->room] >> 5 & 1;
+  return progress_has(p, c->id);
+}
+
+// How far Link can get with exactly what he has now. have: a 1 or 0 for each place whose thing he has, as taken says.
+static int in_reach(Have *h, const int8_t *have, uint8_t *open) {
   static uint8_t got[PLACES];
   memset(got, 0, sizeof got);
   int n;
@@ -1155,67 +1123,121 @@ static int in_reach(Have *h, const uint8_t *with, uint8_t *open, bool through) {
     more = false;
     n = 0;
     for (int i = 0; i < R.places; i++) {
-      bool there = got[i] || with[i] || reachable(h, i);
+      bool there = got[i] || have[i] == 1 || reachable(h, i);
       open[i] = there;
       n += there;
-      const Check *here = check_of(i), *c = thing_at(i);
-      if (through && there && here->id == T_ESSENCE && !h->n[world_of(i)][DONE + dungeon_of(here)]) { h->n[world_of(i)][DONE + dungeon_of(here)] = 1; more = true; }
-      if (got[i] || !(with[i] || (there && !mixed(here)))) continue;
+      if (got[i] || !(have[i] == 1 || (there && have[i] < 0))) continue;
       got[i] = 1;
+      const Check *here = check_of(i), *c = thing_at(i);
       if (here->id == T_ESSENCE) { h->n[world_of(i)][DONE + dungeon_of(here)] = 1; more = true; }
       if (is_key(c)) { h->n[world_of(R.item[i])][kind_of(c)]++; more = true; }
     }
   }
   return n;
 }
+static int8_t have_now[PLACES];
+static uint8_t open_now[PLACES];
+static Have bag_now;
+static int look_around(void) {          // the three above, as things are
+  memset(&bag_now, 0, sizeof bag_now);
+  for (int i = 0; i < R.places; i++) have_now[i] = (int8_t)taken(i);
+  return in_reach(&bag_now, have_now, open_now);
+}
 
-// The place worth telling of: Link can get there with what he has now, and what lies there opens the most new places. Things come
-// before the keys of a dungeon, and what opens nothing by itself comes last. -1: there is none that was not told already.
-static int next_hint(bool through) {
-  static uint8_t with[PLACES], open[PLACES], then[PLACES];
+// Whether some place that is still shut asks for one more of this.
+static bool asked_for(int place) {
+  const Check *c = thing_at(place);
+  int w = world_of(R.item[place]), kind = kind_of(c);
+  for (int i = 0; i < R.places; i++) {
+    if (open_now[i] || (world_of(i) ^ w) & ~1) continue;
+    const Needs *n = needs_at(i);
+    for (int k = 0; k < n->n; k++) {
+      int from = (w & ~1) + n->need[k].world, what = n->need[k].kind;
+      if (what == ANY_FLUTE && c->id == T_FLUTE) {
+        int any = 0;
+        for (int f = 0; f < 3; f++) any += bag_now.n[w & ~1][FLUTE_KINDS + f] + bag_now.n[w | 1][FLUTE_KINDS + f];
+        if (!any) return true;
+      }
+      if (what != kind || (from != w && !in_bag(c->id) && !(borrows() && carried_over(c->id)))) continue;
+      if (carried(&bag_now, from, what) < n->need[k].count) return true;
+    }
+    for (int k = 0; k < n->blades; k++) if (kind == T_SWORD && (w & ~1) + n->blade[k].world == w && !bag_now.n[w][T_SWORD]) return true;
+  }
+  return false;
+}
+static bool brings_on(const Check *thing) { return is_key(thing) || thing->id == T_ESSENCE; }
+
+// The place worth telling of. Link can get there with what he has at this moment, nobody has been there, and it was not told of yet. First
+// come the things that by themselves open new places, the more the better, then the keys of a dungeon that do, then a dungeon's end that
+// does, then what is asked for together with something else, and at last the essences that the finale takes. -1: there is none.
+int rando_next_place(void) {
+  static uint8_t then[PLACES];
   static Have h;
-  memset(&h, 0, sizeof h);
-  for (int i = 0; i < R.places; i++) with[i] = R.finder[i] != 0;
-  int now = in_reach(&h, with, open, through), best = -1;
-  Have have = h;
-  long most = -1;
+  if (!R.on || R.run.mode == RANDO_RUSH) return -1;
+  int now = look_around(), best = -1;
+  long most = 0;
   for (int i = 0; i < R.places; i++) {
     const Check *c = thing_at(i);
-    if (R.finder[i] || !open[i] || !mixed(check_of(i)) || !is_key(c) || bought(i)) continue;
-    if (R.run.mode == RANDO_MULTI && !ours(world_of(i))) continue;             // the others open their chests themselves
+    bool end = check_of(i)->id == T_ESSENCE;
+    if (!open_now[i] || have_now[i] || !(brings_on(c) || end) || hinted(i) || !ours(world_of(i))) continue;           // in a multiworld the others open their chests themselves
     memset(&h, 0, sizeof h);
-    with[i] = 1;
-    int gain = in_reach(&h, with, then, through) - now;
-    with[i] = 0;
-    bool key = c->options == DUNGEONS, mine = R.run.mode != RANDO_MULTI || ours(world_of(R.item[i])), first = !have.n[world_of(R.item[i])][kind_of(c)];
-    long worth = (gain > 0 ? key ? 3 : 4 : key ? 1 : first ? 2 : 0) * 100000L + (mine ? 50000 : 0) + (hinted(i) ? 0 : 20000) + gain;
+    have_now[i] = 1;
+    int gain = in_reach(&h, have_now, then) - now;
+    have_now[i] = 0;
+    bool key = c->options == DUNGEONS, mine = ours(world_of(R.item[i]));
+    int rank = gain > 0 ? !brings_on(c) ? 4 : key ? 5 : 6 : is_key(c) && asked_for(i) ? key ? 2 : 3 : c->id == T_ESSENCE ? 1 : 0;
+    long worth = rank ? rank * 100000L + (mine ? 50000 : 0) + gain : 0;
     if (worth > most) { most = worth; best = i; }
   }
   return best;
 }
-int rando_next_hint(void) {
-  if (!rando_sells_hints()) return -1;
-  int place = next_hint(false);
-  return place >= 0 ? place : next_hint(true);          // then what comes after a dungeon he can finish now
+bool rando_reach(int place) { look_around(); return open_now[place]; }
+int rando_next_hint(void) { return rando_sells_hints() ? rando_next_place() : -1; }
+
+bool rando_owl(GB *gb, uint8_t subid) {
+  if (!R.on || gb != R.gb) return false;
+  int g = game_seasons ? 1 : 0;
+  uint16_t text = (uint16_t)(0x3900 | subid);
+  subid &= OWLS - 1;
+  if (owls.gb) { texts_drop(owls.gb, owls.shown); owls.gb = NULL; }
+  if (owls.read[g][subid]++ & 1) return false;                  // now what it says in the game
+  int statue = my_world() * OWLS + subid, place = -1;
+  look_around();
+  for (int i = 0; i < owls.n; i++) if (owls.statue[i] == statue && have_now[owls.place[i]] != 1 && open_now[owls.place[i]]) place = owls.place[i];
+  if (place < 0) place = rando_next_place();
+  if (place < 0) return false;
+  char line[220], lines[260];
+  exact_text(place, german(gb), true, line, sizeof line);
+  wrap(line, lines, sizeof lines);
+  texts_put(gb, text, lines);
+  owls.gb = gb;
+  owls.shown = text;
+  hint_known(place, R.run.player, statue, true);
+  exact_text(place, false, false, line, sizeof line);
+  fprintf(stderr, "randomizer: owl %d: %s\n", subid, line);
+  return true;
 }
 
 void rando_buy_hint(int place) {
   char line[200];
   hint_known(place, R.run.player, BOUGHT, true);
-  exact_text(place, false, line, sizeof line);
+  exact_text(place, false, false, line, sizeof line);
   fprintf(stderr, "randomizer: hint bought: %s\n", line);
 }
 
 int rando_hints(void) { return R.on ? owls.n : 0; }
-RandoHint rando_hint(int i) {
+RandoHint rando_hint(int i) {               // begin with 0
   RandoHint h = {0};
   int k = owls.n - 1 - i;
   if (k < 0 || i < 0) return h;
   h.bought = owls.statue[k] == BOUGHT;
-  (h.bought ? exact_text : hint_text)(owls.place[k], false, h.text[0], sizeof h.text[0]);
-  (h.bought ? exact_text : hint_text)(owls.place[k], true, h.text[1], sizeof h.text[1]);
+  int place = owls.place[k];
+  exact_text(place, false, false, h.text[0], sizeof h.text[0]);
+  exact_text(place, true, false, h.text[1], sizeof h.text[1]);
   h.finder = owls.by[k];
-  h.done = R.finder[owls.place[k]] != 0;
+  if (!i) look_around();                // for the whole list
+  h.done = have_now[place] == 1;
+  h.open = open_now[place];
   return h;
 }
 
@@ -1465,7 +1487,73 @@ static void warp_in(uint8_t w[4], int g, int d) {
   w[0] = 0x80 | doors[g][d].in_group; w[1] = doors[g][d].in_room; w[2] = 0x93; w[3] = 0xff;          // walks in from below
 }
 
-void rando_other_world(bool started, bool mermaid_suit, uint8_t essences) { trip.started = started; trip.mermaid_suit = mermaid_suit; trip.essences[!game_seasons] = essences; }
+void rando_other_world(bool started, const Progress *p) {
+  trip.started = started;
+  trip.mermaid_suit = p && p->mermaid_suit;
+  trip.essences[!game_seasons] = p ? p->essences : 0;
+  asleep.there = p != NULL;
+  asleep.seasons = !game_seasons;
+  if (p) asleep.p = *p;
+}
+
+// What is behind an entrance is a secret until somebody has gone through it. That is kept in entrances.txt, a line "world dungeon" for each,
+// and with the worlds shared everybody hears of it.
+static void door_known(int g, int e, bool store) {
+  if (g < 0 || g > 1 || e < 1 || e > 8 || gates.seen[g] >> (e - 1) & 1) return;
+  gates.seen[g] |= (uint8_t)(1u << (e - 1));
+  if (!store) return;
+  gates.tell = true;
+  char path[1200];
+  snprintf(path, sizeof path, "%sentrances.txt", R.dir);
+  FILE *f = fopen(path, "a");
+  if (!f) { fprintf(stderr, "randomizer: could not write %s\n", path); return; }
+  fprintf(f, "%d %d\n", g, e);
+  fclose(f);
+  int to = R.behind[my_world() / 2][g][e];
+  fprintf(stderr, "randomizer: entrance %s D%d is known: %s D%d\n", world_name(g), e, world_name(to >> 4), to & 15);
+}
+static void read_doors(void) {
+  char path[1200];
+  int g, e;
+  memset(&gates, 0, sizeof gates);
+  snprintf(path, sizeof path, "%sentrances.txt", R.dir);
+  FILE *f = fopen(path, "r");
+  if (!f) return;
+  while (fscanf(f, "%d %d", &g, &e) == 2) door_known(g, e, false);
+  fclose(f);
+}
+int rando_door(bool seasons, int e) {
+  if (!R.on || R.run.mode == RANDO_RUSH || e < 1 || e > 8) return 0;
+  if (!(R.run.options & RANDO_ENTRANCES)) return seasons << 4 | e;
+  return gates.seen[seasons] >> (e - 1) & 1 ? R.behind[my_world() / 2][seasons][e] : 0;
+}
+// Whoever has been in a dungeon's first room went in by the entrance it is behind: so runs from before 1.4.2 know theirs, too.
+static void doors_used(GB *gb) {
+  enum { VISITED = 0x10 };
+  if (!(R.run.options & RANDO_ENTRANCES)) return;
+  int g = game_seasons ? 1 : 0;
+  for (int d = 1; d <= 8; d++) {
+    const Door *in = &doors[g][d];
+    if (!(gb->wram[0][(in->in_group == 4 ? 0x900 : 0xa00) + in->in_room] & VISITED)) continue;
+    int at = entrance_of(my_world() / 2, g, d);
+    door_known(at >> 4, at & 15, true);
+  }
+}
+static void send_doors(void) {
+  if (!gates.tell || R.run.mode != RANDO_SHARED) return;
+  uint8_t e[NET_EVENT_BYTES] = {E_DOORS, (uint8_t)R.id, (uint8_t)(R.id >> 8), (uint8_t)(R.id >> 16), (uint8_t)(R.id >> 24), gates.seen[0], gates.seen[1]};
+  if (net_send_event(e)) gates.tell = false;
+}
+static void hear_doors(const uint8_t *e, int from) {
+  int g = -1, d = 0, news = 0;
+  for (int w = 0; w < 2; w++) for (int k = 1; k <= 8; k++) if (e[5 + w] >> (k - 1) & 1 && !(gates.seen[w] >> (k - 1) & 1)) { g = w; d = k; news++; }
+  bool tell = gates.tell, de = !R.gb || german(R.gb);
+  for (int w = 0; w < 2; w++) for (int k = 1; k <= 8; k++) if (e[5 + w] >> (k - 1) & 1) door_known(w, k, true);
+  gates.tell = tell;                    // he told everybody
+  if (!news || message[0] || !(R.run.options & RANDO_ENTRANCES)) return;
+  int to = R.behind[0][g][d];
+  if (news == 1) snprintf(message, sizeof message, de ? "%s kennt jetzt einen Eingang: %s D%d führt in %s D%d" : "%s knows an entrance now: %s D%d leads to %s D%d", coop_name(from, de), world_name(g), d, world_name(to >> 4), to & 15);
+}
 
 void rando_warp(GB *gb) {
   if (!R.on || gb != R.gb || !(R.run.options & RANDO_ENTRANCES)) return;
@@ -1500,14 +1588,14 @@ void rando_warp(GB *gb) {
     if (stairs) e = 2;
     if (!e) return;
     int to = R.behind[pair][here][e], g = to >> 4, d = to & 15;
-    if (g == here && d == e) return;
+    if (g == here && d == e) { door_known(here, e, true); return; }
     const char *no = NULL;
     if (g != here && !trip.started) no = de ? (g ? "Erst muss Seasons bis Horon-Dorf gespielt sein" : "Erst muss Ages bis Lynna-Stadt gespielt sein") : "Play the other world past its beginning first";
     else if (!g && d == 7 && !(here ? trip.mermaid_suit : owned(gb, T_MERMAID_SUIT))) no = de ? "Dahinter steht alles unter Wasser: nur mit Nixenanzug" : "It is flooded: you need the Mermaid Suit";
     if (no) {
       snprintf(message, sizeof message, "%s", no);
       warp_out(w, here, e);
-    } else if (g == here) warp_in(w, g, d);
+    } else if (door_known(here, e, true), g == here) warp_in(w, g, d);
     else {
       trip.pending = trip.going = true;
       trip.world = g;
@@ -1791,10 +1879,30 @@ static void trades(GB *gb) {
   W8(wTradeItem) = (uint8_t)last;
 }
 
+// The seed trees bear all the time: in every season, however short ago somebody was there, and the one of Crescent Island though nobody has
+// planted it. Whoever comes into the room finds the seeds.
+static void seed_trees(GB *gb) {
+  enum { ISLAND = 0xac, PLANTED = 0x80, SEASON_AT = 97, TREES = 6 };            // in the code of the seeds: a table with three bytes for each tree, the second is its season
+  uint8_t *full = &gb->wram[0][wSeedTreeRefilledBitset & 0xfff];
+  if (R.run.mode == RANDO_RUSH) return;
+  if (!game_seasons) {
+    gb->wram[0][0x700 + ISLAND] |= PLANTED;
+    full[0] |= 0xe0;                    // below that are other things that take their time
+    full[1] = 0xff;
+    return;
+  }
+  full[0] |= 0xfc;
+  static const uint8_t seeds[TREES][2] = {{0, 0x80}, {4, 0x40}, {1, 0x20}, {2, 0x10}, {3, 0x08}, {3, 0x04}};
+  uint8_t *table = (uint8_t *)gb->rom + (size_t)TREE_BANK * 0x4000 + (SYM(enemyCode5a) & 0x3fff) + SEASON_AT;
+  for (int i = 0; i < TREES; i++) if (table[i * 3] != seeds[i][0] || table[i * 3 + 2] != seeds[i][1]) return;
+  for (int i = 0; i < TREES; i++) table[i * 3 + 1] = W8(wRoomStateModifier);
+}
+
 // Impa's scene ends in the Forest of Time, and one bush shuts it off from Lynna City: without a sword to give, it is left out.
 void rando_room_loaded(GB *gb) {
   enum { ROOM = 0x69, AT = 0x42, BUSH = 0xc5, GRASS = 0x3a };
   if (!R.on) return;
+  seed_trees(gb);
   if (!game_seasons) holders(gb), maku_path(gb), maku_tree(gb);
   if (game_seasons || !(R.run.options & SWORDS) || W8(wActiveGroup) || W8(wActiveRoom) != ROOM || owned(gb, T_SWORD)) return;
   uint8_t *tile = &gb->wram[0][(wRoomLayout & 0xfff) + AT];
@@ -1843,6 +1951,7 @@ void rando_frame(GB *gb) {
     coop_world_give(gb, T_SWORD, 1, 0xff);
   }
   if (R.frames % 32 == 0) {
+    doors_used(gb);
     essences(gb);
     lost(gb);
     if (R.run.mode == RANDO_SHARED) taken_by_others(gb);
@@ -1900,9 +2009,9 @@ static void send_found(void) {
 void rando_net(uint32_t with) {
   uint8_t e[NET_EVENT_BYTES];
   if (R.on) {
-    if (with & ~R.with) R.sent = owls.sent = 0;     // someone new: all of it again, each drops what he has
+    if (with & ~R.with) R.sent = owls.sent = 0, gates.tell = gates.seen[0] || gates.seen[1];     // someone new: all of it again, each drops what he has
     R.with = with;
-    if (with && R.run.mode != RANDO_RIVALS) { send_found(); send_hints(); }
+    if (with && R.run.mode != RANDO_RIVALS) { send_found(); send_hints(); send_doors(); }
   }
   // with the worlds shared, or without a run, coop_world takes the others
   bool all = R.on && (R.run.mode != RANDO_SHARED || !with);
@@ -1934,9 +2043,10 @@ void rando_net(uint32_t with) {
       invited.pending = true;
       invited.run = r;
     }
-    if ((e[0] != E_ITEM && e[0] != E_HINT) || !R.on || R.run.mode == RANDO_RIVALS) continue;
+    if ((e[0] != E_ITEM && e[0] != E_HINT && e[0] != E_DOORS) || !R.on || R.run.mode == RANDO_RIVALS) continue;
     uint32_t id = e[1] | (uint32_t)e[2] << 8 | (uint32_t)e[3] << 16 | (uint32_t)e[4] << 24;
     if (id != R.id) continue;
+    if (e[0] == E_DOORS) { if (R.run.mode == RANDO_SHARED) hear_doors(e, from); continue; }
     if (e[0] == E_ITEM) for (int i = 0; i < e[5] && i < ITEMS_AN_EVENT; i++) {
       int v = e[6 + i * 2] | e[7 + i * 2] << 8;
       write_down(v & 0x3fff, v >> 14);
@@ -2037,4 +2147,5 @@ void rando_forget(void) {
   offers.rom = NULL;
   offers.n = 0;
   memset(&trip, 0, sizeof trip);
+  memset(&asleep, 0, sizeof asleep);
 }

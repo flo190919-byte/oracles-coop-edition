@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.4.1
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.4.2
 =======================================================
 
 START
@@ -95,9 +95,10 @@ gefunden, Link bekommt es, sobald er in diese Welt kommt.
 
 EULEN-HINWEISE (RANDOMIZER)
 Stell dich in einem Dungeon vor eine Eulenstatue und drücke A (ein
-Arkanum-Kern geht auch). Beim ersten Lesen verrät sie, wo ein wichtiger
-Gegenstand liegt, beim zweiten sagt sie wieder ihren eigenen Spruch. Jeder
-Hinweis steht danach bei allen Mitspielern unter "Hinweise".
+Arkanum-Kern geht auch). Beim ersten Lesen nennt sie etwas Wichtiges, das du
+jetzt schon holen kannst, und wo es liegt, beim zweiten sagt sie wieder ihren
+eigenen Spruch. Jeder Hinweis steht danach bei allen Mitspielern unter
+"Hinweise".
 Dort lässt sich auch einer kaufen: Für 50 Rubine nennt das Spiel ein wichtiges
 Item, das du jetzt schon holen kannst, und seinen genauen Fundort. Im
 Race-Modus und im Daily Seed geht das nicht.
@@ -307,13 +308,20 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.4.1
-  The final release: fixes only.
+NEW IN 1.4.2
+  Seed trees: in the randomizer all of them are grown from the beginning and
+    full at every visit, in every season.
+  Pause > Items & checklist > Entrances: what is behind the 16 dungeon
+    entrances, ??? until somebody has gone in. Shared in co-op.
+  Owls and bought hints name the next important thing you can get right now,
+    and exactly where it lies.
+  Everybody needs 1.4.2.
+
+IN 1.4.1
   Switching friendly fire off counts at once: stunned players get up, and no
     blow or loss of rupees comes after it.
   No late blows after the pause menu, and dropped rupees can be picked up
     while their owner is in his menu.
-  Everybody needs 1.4.1.
 
 IN 1.4.0
   Friendly fire / PvP: a switch for the host, in the setup and in the

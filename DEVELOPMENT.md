@@ -329,10 +329,14 @@ lies in Ages and Seasons in one pool: 317 places, once when one plays or all sha
 for each player in a multiworld. Each of four kinds (chests, dungeon items, gifts, bosses and essences) can
 be left as it is.
 
-Owl statues (`rando_owl`, part `$13`): the first reading shows where a key item lies, chosen by the seed and the statue among those nobody has
-found or been told of; the second is the game's own text. Bought hints are in the same list with statue 255 (`rando_next_hint`: what is in reach by
-the places found so far, the one that opens the most first; `rando_places.h` has the German names of the places). A in front of one wakes it as a mystery seed does. `hints.txt` in the run's
-folder keeps them, `E_HINT` passes them on.
+Owl statues (`rando_owl`, part `$13`) and the hints for rupees both ask `rando_next_place`. It plays the logic with exactly what the players have
+(`look_around`: finds by `found.txt`, what is not mixed by the room flags and treasures of the saves) and picks among the places within reach the one
+whose thing opens the most new ones. `exact_text` makes the words, always from the table itself; `tests/test_rando.c` follows the hints through whole
+seeds and compares each with `spoiler.txt`. An owl repeats its hint until the thing is found. The second reading is the game's own text. All of it is
+kept in `hints.txt`: place, player, statue (255: bought).
+
+`entrances.txt` lists the entrances somebody went through, a line `world dungeon` for each, and `E_DOORS` tells the others of a co-op run. `seed_trees`
+fills the seed trees as their room is loaded and writes the season of the moment into the game's table, in the app's own copy of the ROM.
 
 The menus speak German or English: `TR(german, english)` by `menu_english`, which follows the running game's language and is
 kept in `language.txt`.

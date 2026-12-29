@@ -7,6 +7,22 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.4.2 – Kern-Bäume, Eingänge und verlässliche Hinweise (2026-12-29)
+
+Alle Mitspieler brauchen 1.4.2. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Neu
+- **Tab „Eingänge“** unter Pause > Items & Checkliste: alle 16 Dungeon-Eingänge mit ihrer Region. Bei gemischten Eingängen steht dort `???`, bis jemand hineingeht. Dann zeigt der Tab den Dungeon dahinter mit Schlüsseln, Großem Schlüssel und Essenz. Das bleibt gespeichert, und im Koop erfahren es alle sofort. In angefangenen Durchgängen trägt das Spiel die schon besuchten Dungeons nach.
+- Im Hinweis-Log steht bei jedem Eintrag, ob er schon erreichbar ist.
+
+#### Geändert
+- **Kern-Bäume tragen im Randomizer immer**: Alle Bäume beider Welten sind von Anfang an ausgewachsen und bei jedem Betreten des Bildschirms voll. Bisher trugen sie in Holodrum nur in ihrer eigenen Jahreszeit, nach dem Ernten musste man erst acht andere Bildschirme besuchen, und der Baum auf der Sichelinsel fehlte, bis man ihn gepflanzt hatte.
+- **Eulen nennen jetzt etwas Erreichbares**: Bisher zog jede Eule einen festen Gegenstand aus dem Seed, egal ob man schon hinkam, und nannte nur die Gegend. Jetzt nennt sie wie der gekaufte Hinweis das nächste Fortschritts-Item, das mit dem jetzigen Stand zu holen ist, mit genauem Fundort. Ist es gefunden, weiß sie das nächste.
+- **Der gekaufte Hinweis rechnet genauer**: Er zählt nur, was wirklich geholt ist. Bisher galten Essenzen und andere nicht gemischte Dinge schon als vorhanden, sobald man hinkam. Was schon im Log steht, wird nicht noch einmal verkauft. Öffnet nur ein geschaffter Dungeon den Weg, sagt der Hinweis das.
+
+#### Behoben
+- In `spoiler.txt` klebten lange Ortsnamen am Namen des Gegenstands.
+
 ### v1.4.1 – Final Release (2026-12-28)
 
 Die letzte große Version, die hier geplant ist: keine neuen Funktionen, nur Korrekturen und Prüfungen. Alle Mitspieler brauchen 1.4.1. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -463,6 +479,22 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.4.2 – Seed trees, entrances and hints to rely on (2026-12-29)
+
+All players need 1.4.2. Saves, runs already begun and setup codes stay valid.
+
+#### New
+- **Tab "Entrances"** under pause > Items & checklist: all 16 dungeon entrances with their region. With the entrances mixed each reads `???` until somebody goes in. Then it shows the dungeon behind it, with keys, boss key and essence. That is kept, and in co-op everybody hears of it at once. In runs already begun the dungeons visited before are filled in.
+- Each entry of the hint log says whether it is within reach yet.
+
+#### Changed
+- **Seed trees always bear in the randomizer**: all trees of both worlds are grown from the beginning and full whenever one comes to their screen. Before, those of Holodrum bore only in their own season, after a harvest one had to visit eight other screens, and the tree of Crescent Island was missing until it was planted.
+- **Owls name something within reach**: each owl used to draw a fixed thing from the seed, whether one could get there or not, and told only the area. Now, like the hint that is bought, it names the next thing that brings you on and that you can get as things are, and exactly where it lies. Once that is found it knows the next one.
+- **The bought hint counts more strictly**: only what was really taken. Essences and other things that are not mixed used to count as soon as one could get there. What is in the log already is not sold again. When only a finished dungeon opens the way, the hint says so.
+
+#### Fixed
+- In `spoiler.txt` long names of places ran into the name of the thing.
 
 ### v1.4.1 – Final Release (2026-12-28)
 

@@ -146,12 +146,14 @@ void gui_race_results(const char *title, const char *const lines[], int n, const
 #define CHECKLIST_ROWS 9
 #define TRACKED 12
 #define CHECKLIST_HINTS 48
-enum { CHECK_ITEMS, CHECK_AGES, CHECK_SEASONS, CHECK_TRADES, CHECK_HINTS, CHECK_PAGES, CHECK_BUY };          // CHECK_BUY: a tap on the button that buys a hint
+enum { CHECK_ITEMS, CHECK_AGES, CHECK_SEASONS, CHECK_DOORS, CHECK_TRADES, CHECK_HINTS, CHECK_PAGES, CHECK_BUY };          // CHECK_BUY: a tap on the button that buys a hint
 // trades: the things of the trading sequences, only when they are mixed
 enum { DUNGEON_KEY, DUNGEON_BOSS_KEY, DUNGEON_MAP, DUNGEON_COMPASS, DUNGEON_ESSENCE, DUNGEON_THINGS };
 typedef struct { const char *name; int keys, total; bool have[DUNGEON_THINGS]; SDL_Texture *icon[DUNGEON_THINGS]; } ChecklistRow;
 typedef struct { const char *name; char badge[16]; bool have, waits; SDL_Texture *icon; } TrackedItem;           // waits: found, and there when Link goes to that world
-typedef struct { char text[200], by[64]; bool done; } ChecklistHint;    // done: the thing it is about was found
+typedef struct { char text[220], by[64]; bool done, open; } ChecklistHint;      // done: the thing it is about was found; open: Link can get there now
+// An entrance: where it is, and once somebody went through it, what is behind and how far one is there. inside: "" while that is not known
+typedef struct { const char *where; char inside[64]; int world, keys, total; bool boss_key, essence; SDL_Texture *icon[3]; } ChecklistDoor;              // icon: small key, boss key, essence
 typedef struct {
   int page, rows, hints, scroll;        // scroll: the hint to be seen
   bool there;                   // the page's world has a save file
@@ -159,9 +161,11 @@ typedef struct {
   ChecklistRow row[CHECKLIST_ROWS];
   TrackedItem item[2][TRACKED];
   ChecklistHint hint[CHECKLIST_HINTS];
+  ChecklistDoor door[2][8];     // by world
+  int known;                    // how many of them
   int found[2], all[2];         // checks, by world
-  char note[160], goal[100];    // goal: the essences the finale takes
-  bool goal_met, trades;
+  char note[260], goal[100];    // goal: the essences the finale takes
+  bool goal_met, trades, doors;
   bool sells, sure;             // the hints page: one can be bought; the button was pressed once
   const char *offer, *offer_note;               // what the button says, and beside it why not, or what Link has
 } Checklist;

@@ -124,6 +124,30 @@ static void dungeons(const Checklist *c) {
   }
 }
 
+static void doors(const Checklist *c) {
+  CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .childGap = gui_px(14)}}) {
+    for (int g = 0; g < 2; g++) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.5f), CLAY_SIZING_GROW(0)}, .padding = CLAY_PADDING_ALL(gui_px(10)), .childGap = gui_px(5), .layoutDirection = CLAY_TOP_TO_BOTTOM},
+                                      .backgroundColor = gui_rgba(worlds[g].tile, 70), .cornerRadius = corner(14), .border = edge(worlds[g].accent, 130, 1)}) {
+      text(gui_str(TR("Eingänge in %s", "Entrances in %s"), g ? "Holodrum (Seasons)" : "Labrynna (Ages)").chars, 15, FONT_BOLD, worlds[g].accent);
+      for (int d = 0; d < 8; d++) {
+        const ChecklistDoor *r = &c->door[g][d];
+        bool known = r->inside[0] != 0;
+        CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .padding = {gui_px(10), gui_px(8), 0, 0}, .childGap = gui_px(4), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
+              .backgroundColor = known ? gui_rgb(worlds[r->world].tile) : gui_rgb(NIGHT), .cornerRadius = corner(10), .border = edge(known ? worlds[r->world].accent : SLATE, 255, 1.5f)}) {
+          CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(1), .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
+            text(gui_str("%s D%d", r->where, d + 1).chars, 12.5f, FONT_TEXT, SOFT);
+            text(gui_str("\xc2\xbb %s", known ? r->inside : "???").chars, 13, FONT_BOLD, known ? WHITE : SOFT);
+          }
+          if (known) for (int k = 0; k < 3; k++) {
+            if (r->icon[k]) CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(20)), CLAY_SIZING_FIXED(gui_px(20))}}, .image = {.imageData = r->icon[k]}}) {}
+            if (!k) text(gui_str("%d/%d", r->keys, r->total).chars, 13, FONT_BOLD, r->keys ? WHITE : SOFT);
+          }
+        }
+      }
+    }
+  }
+}
+
 // True when the button that buys one is tapped.
 static bool hint_shop(const Checklist *c) {
   if (!c->offer) return false;
@@ -141,8 +165,8 @@ static bool hint_shop(const Checklist *c) {
 static void hints(const Checklist *c) {
   if (!c->hints) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .padding = {gui_px(60), gui_px(60), gui_px(60), 0}}})
-      words(c->run ? TR("Noch keine Hinweise. Stell dich in den Dungeons vor eine Eulenstatue und drücke A, oder triff sie mit einem Arkanum-Kern. Jede verrät, wo ein wichtiger Gegenstand liegt.",
-                       "No hints yet. In the dungeons, stand in front of an owl statue and press A, or hit it with a Mystery Seed. Each one tells where something important lies.")
+      words(c->run ? TR("Noch keine Hinweise. Stell dich in den Dungeons vor eine Eulenstatue und drücke A, oder triff sie mit einem Arkanum-Kern. Jede nennt etwas Wichtiges, das du jetzt schon holen kannst, und wo es liegt.",
+                       "No hints yet. In the dungeons, stand in front of an owl statue and press A, or hit it with a Mystery Seed. Each one names something important you can get right now, and where it lies.")
                    : TR("Hinweise gibt es im Randomizer: Dort verraten die Eulenstatuen, wo wichtige Gegenstände liegen.", "Hints are for the randomizer: there the owl statues tell where important things lie."), 16, FONT_TEXT, SOFT, true);
     return;
   }
@@ -155,7 +179,7 @@ static void hints(const Checklist *c) {
           words(h->text, 15, h->done ? FONT_TEXT : FONT_BOLD, h->done ? SOFT : WHITE, false);
           text(h->by, 12, FONT_TEXT, SOFT);
         }
-        badge(h->done ? TR("gefunden", "found") : TR("offen", "open"), h->done ? GREEN : AMBER, NIGHT);
+        badge(h->done ? TR("gefunden", "found") : h->open ? TR("erreichbar", "in reach") : TR("später", "later"), h->done ? GREEN : h->open ? AMBER : SOFT, NIGHT);
       }
     }
   }
@@ -163,7 +187,7 @@ static void hints(const Checklist *c) {
 }
 
 int gui_checklist(const Checklist *c, const GuiFrame *f) {
-  static const char *const pages[2][CHECK_PAGES] = {{"Items", "Dungeons Ages", "Dungeons Seasons", "Tausch", "Hinweise"}, {"Items", "Dungeons Ages", "Dungeons Seasons", "Trades", "Hints"}};
+  static const char *const pages[2][CHECK_PAGES] = {{"Items", "Dungeons Ages", "Dungeons Seasons", "Eingänge", "Tausch", "Hinweise"}, {"Items", "Dungeons Ages", "Dungeons Seasons", "Entrances", "Trades", "Hints"}};
   gui_theme_hub(&theme);
   gui_set_hub(true);
   gui_begin(fminf(f->safe.w / 900, f->safe.h / 640));
@@ -172,10 +196,10 @@ int gui_checklist(const Checklist *c, const GuiFrame *f) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
       if (back_button()) tapped = GUI_BACK;
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(6)), CLAY_SIZING_FIXED(1)}}}) {}
-      text(TR("Items & Checkliste", "Items & checklist"), 19, FONT_BOLD, WHITE);
+      if (!c->trades) text(TR("Items & Checkliste", "Items & checklist"), 16, FONT_BOLD, WHITE);       // all the tabs need its room
       spacer();
       for (int i = 0; i < CHECK_PAGES; i++) {
-        if (i == CHECK_TRADES && !c->trades) continue;
+        if ((i == CHECK_TRADES && !c->trades) || (i == CHECK_DOORS && !c->doors)) continue;
         Clay_ElementId id = CLAY_IDI("Tab", i);
         bool on = i == c->page;
         UiColor lit = i == CHECK_AGES ? worlds[0].accent : i == CHECK_SEASONS ? worlds[1].accent : i == CHECK_HINTS ? AMBER : WHITE;
@@ -189,6 +213,7 @@ int gui_checklist(const Checklist *c, const GuiFrame *f) {
     }
     progress(c);
     if (c->page == CHECK_ITEMS || c->page == CHECK_TRADES) items(c);
+    else if (c->page == CHECK_DOORS) doors(c);
     else if (c->page == CHECK_HINTS) { if (hint_shop(c)) tapped = CHECK_BUY; hints(c); }
     else dungeons(c);
     if (c->note[0]) words(c->note, 12.5f, FONT_TEXT, SOFT, false);

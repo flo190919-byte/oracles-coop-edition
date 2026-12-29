@@ -1,5 +1,6 @@
 // The randomizer's table: every seed can be finished by its own rules, whatever is mixed, and is the same everywhere.
 #include "unit.h"
+#include "game/coop.h"
 #include "game/rando.h"
 #include "game/setup_code.h"
 
@@ -44,29 +45,98 @@ static void hints_are_kept(void) {
   ASSERT(rando_start(&r, HINTS));
   ASSERT_EQ(rando_hints(), 1);
   RandoHint h = rando_hint(0);
-  ASSERT(h.finder == 2 && !h.done && strstr(h.text[1], "Dungeon 3 in Holodrum") && strstr(h.text[0], "Dungeon 3 in Holodrum"));
+  ASSERT(h.finder == 2 && !h.done && strstr(h.text[1], "Seasons: D3: ") && strstr(h.text[0], "Seasons: D3 "));
   remove(path);
 }
 
 // Whoever finds only what the bought hints name can still finish: each is within reach, and there is one until nothing is left.
-static void bought_hints_lead_through(void) {
+// The line of the spoiler file about a place: "  where   thing   für Seasons", under the heading of its world and dungeon.
+static bool in_spoiler(const char *path, const RandoPlace *p, bool several) {
+  FILE *f = fopen(path, "r");
+  char line[400], head[100], player[40] = "";
+  bool all = false, here = false, found = false;
+  if (several) snprintf(player, sizeof player, "%s, ", coop_name(p->world / 2 + 1, true));
+  if (p->dungeon) snprintf(head, sizeof head, "%s%s, Dungeon %d\n", player, p->world & 1 ? "Seasons" : "Ages", p->dungeon);
+  else snprintf(head, sizeof head, "%s%s, Oberwelt\n", player, p->world & 1 ? "Seasons" : "Ages");
+  while (f && fgets(line, sizeof line, f)) {
+    if (!strcmp(line, "ALLE FUNDORTE\n")) all = true;
+    if (!strcmp(line, "LÖSUNG SCHRITT FÜR SCHRITT\n")) all = false;
+    if (line[0] != ' ') here = all && !strcmp(line, head);
+    size_t n = strlen(p->where);
+    if (!here || strncmp(line, "  ", 2) || strncmp(line + 2, p->where, n) || line[2 + n] != ' ') continue;
+    const char *thing = line + 2 + n + strspn(line + 2 + n, " "), *to = strstr(thing, "für ");
+    size_t m = strlen(p->item_de);
+    found = !strncmp(thing, p->item_de, m) && thing[m] == ' ' && to && strstr(to, p->to_world & 1 ? "Seasons" : "Ages");
+    break;
+  }
+  if (f) fclose(f);
+  return found;
+}
+
+// Played through by the hints alone. Each must name a thing that brings Link on, in a place that the table opens with what was found so far: when all that
+// lies in its first rounds is found, that is the next round. And what it says is what the spoiler file says.
+static void hints_tell_the_truth(void) {
   static const struct { RandoMode mode; int players; uint32_t options; } kinds[] = {
-    {RANDO_SOLO, 1, EVERYTHING & ~RANDO_RACE}, {RANDO_SOLO, 1, 5119}, {RANDO_SOLO, 1, RANDO_CHESTS | RANDO_GIFTS}, {RANDO_SHARED, 2, 5119 | RANDO_ENTRANCES | RANDO_BAG | RANDO_CROSS}};
-  char found[200], hints[200];
+    {RANDO_SOLO, 1, EVERYTHING & ~RANDO_RACE}, {RANDO_SOLO, 1, 5119}, {RANDO_SOLO, 1, RANDO_CHESTS | RANDO_GIFTS}, {RANDO_SHARED, 2, 5119 | RANDO_ENTRANCES | RANDO_BAG | RANDO_CROSS}, {RANDO_MULTI, 2, 5119 | RANDO_ENTRANCES}};
+  char found[200], hints[200], spoiler[200];
   snprintf(found, sizeof found, "%sfound.txt", HINTS);
   snprintf(hints, sizeof hints, "%shints.txt", HINTS);
-  for (size_t m = 0; m < sizeof kinds / sizeof *kinds; m++) {
+  snprintf(spoiler, sizeof spoiler, "%sspoiler.txt", HINTS);
+  int seeds = getenv("SEEDS") ? atoi(getenv("SEEDS")) : 1, told = 0;
+  for (size_t m = 0; m < sizeof kinds / sizeof *kinds; m++) for (int seed = 0; seed < seeds; seed++) {
+    char name[RANDO_SEED_MAX + 1];
+    snprintf(name, sizeof name, "KAUF%d", seed);
+    RandoRun r = run_of(kinds[m].mode, kinds[m].players, 1, rando_new_options(kinds[m].options), name);
+    // round by round: everything of the rounds before is found, so a hint must be from the next one
     remove(found);
     remove(hints);
-    RandoRun r = run_of(kinds[m].mode, kinds[m].players, 1, kinds[m].options, "KAUF");
+    ASSERT(rando_start(&r, HINTS) && rando_spoiler(spoiler));
+    int last = 0, places = rando_places();
+    for (int i = 0; i < places; i++) if (rando_place(i).sphere > last) last = rando_place(i).sphere;
+    for (int s = 0; s < last; s++) {
+      FILE *f = fopen(found, "w");
+      ASSERT(f != NULL);
+      for (int i = 0; i < places; i++) if (rando_place(i).mixed && rando_place(i).sphere <= s) fprintf(f, "%d 1\n", i);
+      fclose(f);
+      ASSERT(rando_start(&r, HINTS));
+      int place = rando_next_hint();
+      if (place < 0) continue;
+      RandoPlace p = rando_place(place);
+      // nothing is known of a save here, so what is not mixed counts as taken as soon as it can be
+      ASSERT(p.sphere > s && (p.sphere == s + 1 || kinds[m].options != (EVERYTHING & ~RANDO_RACE)));
+    }
+    // and one after the other
+    remove(found);
     ASSERT(rando_start(&r, HINTS));
     int n = 0;
-    for (int place; (place = rando_next_hint()) >= 0; n++) {
+    static bool his[2000];              // what the other one has found
+    memset(his, 0, sizeof his);
+    for (int place;; n++) {
+      // in a multiworld one may have to wait until the other has opened all he can
+      while ((place = rando_next_hint()) < 0 && r.mode == RANDO_MULTI) {
+        FILE *f = fopen(found, "a");
+        ASSERT(f != NULL);
+        int more = 0;
+        for (int i = 0; i < places; i++) if (rando_place(i).mixed && rando_place(i).world / 2 && !his[i] && rando_reach(i)) { fprintf(f, "%d 2\n", i); his[i] = true; more++; }
+        fclose(f);
+        if (!more) break;
+        ASSERT(rando_start(&r, HINTS));
+      }
+      if (place < 0) break;
       RandoPlace p = rando_place(place);
-      ASSERT(p.mixed);
+      bool end = p.treasure == 0x40;
+      ASSERT(p.key || end || strstr(p.item, "Bomb"));                    // bombs, where they stand in for a sword
+      ASSERT(p.world / 2 == 0);
+      if (p.mixed && !in_spoiler(spoiler, &p, r.mode == RANDO_MULTI)) fprintf(stderr, "  %d %d %s / %s / %d\n", p.world, p.dungeon, p.where, p.item_de, p.to_world);
+      ASSERT(!p.mixed || in_spoiler(spoiler, &p, r.mode == RANDO_MULTI));
       rando_buy_hint(place);
       RandoHint h = rando_hint(0);
-      ASSERT(h.bought && !h.done && strstr(h.text[1], p.world & 1 ? "Seasons: " : "Ages: ") && !strstr(h.text[1], p.where));       // a German name for each
+      ASSERT(h.bought && !h.done && h.open);
+      if (p.key) {
+        ASSERT(strstr(h.text[1], p.world & 1 ? "Seasons: " : "Ages: ") && !strstr(h.text[1], p.where));         // a German name for each
+        ASSERT(strncasecmp(strstr(h.text[0], p.world & 1 ? "Seasons: " : "Ages: ") + (p.world & 1 ? 9 : 6), p.where, strlen(p.where)) == 0 && !strncmp(h.text[0], p.item, strlen(p.item)));
+      }
+      ASSERT(rando_next_hint() != place);       // nobody pays twice for the same
       FILE *f = fopen(found, "a");
       ASSERT(f != NULL);
       fprintf(f, "%d 1\n", place);
@@ -74,18 +144,40 @@ static void bought_hints_lead_through(void) {
       ASSERT(rando_start(&r, HINTS));
       ASSERT(rando_hints() == n + 1 && rando_hint(0).done);
     }
-    // `key` belongs to the thing that lies there
-    int keys = 0;
-    for (int k = 0; k < rando_places(); k++) keys += rando_place(k).mixed && rando_place(k).key;
-    fprintf(stderr, "  %d hints for %d key items\n", n, keys);
-    ASSERT(n >= keys && n > 20);
+    fprintf(stderr, "  %s, mode %d, options %x: %d hints\n", name, r.mode, r.options, n);
+    ASSERT(n > 10);
+    told += n;
+    int shut = 0;                       // whoever follows them has everything within reach
+    for (int i = 0; i < places; i++) shut += !rando_reach(i);
+    ASSERT_EQ(shut, 0);
   }
+  fprintf(stderr, "  %d hints\n", told);
   remove(found);
   remove(hints);
+  remove(spoiler);
   RandoRun race = run_of(RANDO_SOLO, 1, 1, 5119 | RANDO_RACE, "KAUF"), day;
   ASSERT(rando_start(&race, DIR) && !rando_sells_hints() && rando_next_hint() < 0);
   setup_daily(2026, 12, 27, &day);
   ASSERT(rando_start(&day, DIR) && !rando_sells_hints() && rando_next_hint() < 0);
+}
+
+static void entrances_are_a_secret(void) {
+  char path[200];
+  snprintf(path, sizeof path, "%sentrances.txt", HINTS);
+  remove(path);
+  RandoRun r = run_of(RANDO_SOLO, 1, 1, 5119 | RANDO_ENTRANCES, "TUER");
+  ASSERT(rando_start(&r, HINTS));
+  for (int g = 0; g < 2; g++) for (int d = 1; d <= 8; d++) ASSERT(!rando_door(g, d));
+  FILE *f = fopen(path, "w");
+  ASSERT(f != NULL);
+  fprintf(f, "0 3\n1 8\n1 8\n7 1\n0 9\n");
+  fclose(f);
+  ASSERT(rando_start(&r, HINTS));
+  for (int g = 0; g < 2; g++) for (int d = 1; d <= 8; d++) ASSERT_EQ(rando_door(g, d), (g == 0 && d == 3) || (g == 1 && d == 8) ? rando_behind(g, d) : 0);
+  remove(path);
+  r.options &= ~(uint32_t)RANDO_ENTRANCES;
+  ASSERT(rando_start(&r, HINTS));
+  for (int g = 0; g < 2; g++) for (int d = 1; d <= 8; d++) ASSERT_EQ(rando_door(g, d), g << 4 | d);
 }
 
 static void nothing_is_lost_or_doubled(void) {
@@ -354,7 +446,8 @@ int main(void) {
   RUN(one_bag_does_for_both_worlds);
   if (!getenv("QUICK")) RUN(every_seed_can_be_finished);
   RUN(hints_are_kept);
-  RUN(bought_hints_lead_through);
+  RUN(hints_tell_the_truth);
+  RUN(entrances_are_a_secret);
   RUN(nothing_is_lost_or_doubled);
   RUN(all_players_get_the_same_table);
   RUN(entrances_and_bosses_only_change_places);

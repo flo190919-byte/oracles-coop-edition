@@ -12,6 +12,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "game/progress.h"
+
 struct GB;
 #define RANDO_SEED_MAX 16               // characters
 
@@ -113,13 +115,12 @@ void rando_warp(struct GB *gb);
 bool rando_trip(void);
 void rando_arrive(struct GB *gb);
 // What the world that is not active is ready for: Link can come there; he can dive in it.
-// essences: a bit for each that lies in its save.
-void rando_other_world(bool started, bool mermaid_suit, uint8_t essences);
+void rando_other_world(bool started, const Progress *save);                // save: NULL when there is none
 
 // An owl statue speaks: in a run it tells where something lies. rando_owl: showText is about to show the text of the
 // statue with this subid; true when a hint was put in its place. What was told, by anybody, is kept in the run's folder.
 bool rando_owl(struct GB *gb, uint8_t subid);
-typedef struct { char text[2][200]; int finder; bool done, bought; } RandoHint;     // English, German; finder: who read or bought it; done: the thing is found
+typedef struct { char text[2][220]; int finder; bool done, open, bought; } RandoHint;       // English, German; finder: who read or bought it; done: the thing is found; open: Link can get there now
 int rando_hints(void);
 RandoHint rando_hint(int i);            // the newest first
 // For rupees the logic itself gives a hint: a thing that brings Link on and that he can get to with what he has now, and exactly
@@ -127,7 +128,9 @@ RandoHint rando_hint(int i);            // the newest first
 enum { HINT_PRICE = 50 };
 bool rando_sells_hints(void);
 int rando_next_hint(void);
+int rando_next_place(void);             // the same, for the owls: they speak in every run
 void rando_buy_hint(int place);
+bool rando_reach(int place);            // Link can get there with what he has now
 
 // For tests, the menu and the spoiler file.
 typedef struct {
@@ -156,6 +159,9 @@ const char *rando_hash(void);
 int rando_count(uint32_t options);           // places mixed per pair of worlds
 // Behind the entrance of dungeon d (1-8) of a world: that dungeon, as world * 16 + number.
 int rando_behind(int world, int d);
+// What the players know of that: what is behind an entrance as above, 0 while nobody has gone through it. Always known when nothing is mixed.
+int rando_door(bool seasons, int d);
+extern const char *const rando_dungeon_names[2][9][2], *const rando_door_names[2][9][2];                // by world and number: English, German; the region the entrance is in
 // The room outside that a dungeon of the active player's world is entered from now. False when that is in the other world.
 bool rando_entrance(bool seasons, int d, uint8_t *group, uint8_t *room);
 const char *rando_boss(int world, int d);       // who waits at the end of it

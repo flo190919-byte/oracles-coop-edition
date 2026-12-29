@@ -3,7 +3,7 @@
 **Two classic Zelda adventures, connected into one game, for one to three players.**
 Native PC port · online co-op · a randomizer across both worlds · Windows & Linux
 
-[**Download v1.4.1**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
+[**Download v1.4.2**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
 
 ![Three players fight a boss together and share its health bar](docs/coop.png)
 
@@ -49,11 +49,11 @@ Built on **[kirby-letsgo/oracles-decomp](https://github.com/kirby-letsgo/oracles
 You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodified **European** versions (the USA versions work, too). The randomizer and travelling between the worlds need both.
 
 **Windows**
-1. Download `Oracles-Coop-v1.4.1-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
+1. Download `Oracles-Coop-v1.4.2-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
 2. Start `Oracles.exe`. If Windows warns about an unknown program (the file is not signed), choose "More info", then "Run anyway".
 
 **Linux and Steam Deck**
-1. Download `Oracles-Coop-v1.4.1-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
+1. Download `Oracles-Coop-v1.4.2-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
 2. Start `./Oracles`. If it is not executable: `chmod +x Oracles`. The Steam Deck has not been tested yet.
 
 **Then, on both**
@@ -97,7 +97,9 @@ You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodifi
 - **Reverse finale:** whoever plays as an unlocked character meets somebody else in the last fight.
 - **Mods:** Lua mods from the `mods/` folder, switched on and off in the hub, with an example to start from ([MODDING.md](MODDING.md)).
 - **Companion flutes:** optionally three separate flutes for Ricky, Dimitri and Moosh in the pool; `Select` on the flute changes between the ones found.
-- **Owl hints:** owl statues tell where important things lie. All players share the log.
+- **Owl hints:** owl statues name something important you can get right now, and exactly where it lies. All players share the log.
+- **Entrances:** with the dungeon entrances mixed, `Items & checklist > Entrances` lists all 16. Each reads `???` until somebody goes in; from then on it tells the dungeon behind it, with its keys and essence, to all players of a co-op run.
+- **Seed trees always bear:** in a run every seed tree of both worlds is grown from the beginning and full whenever you come to it, in all seasons.
 - **Bought hints:** in the pause menu, `Items & checklist > Hints`, 50 rupees buy a progress hint: something important you can get right now, and exactly where it is. Not in race mode and not with a daily seed.
 - **Extra rules**, each with its own switch: hero mode (no hearts from grass and enemies, double damage), shared hearts (one bar of life for all), chaos chests (every tenth to fifteenth chest has a surprise) and music shuffle across both games.
 - **Setup code:** copies seed, mode and all switches as a short text (`ORC12-...`) and takes one over from the clipboard.
@@ -148,7 +150,7 @@ cmake -S . -B build-win -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.c
 cmake --build build-win --target release
 ```
 
-**Building on this:** 1.4.1 is the last big release planned here, and everybody is welcome to go on from it, under the same license. [DEVELOPMENT.md](DEVELOPMENT.md#getting-started) explains the code and how to begin, [MODDING.md](MODDING.md) the Lua mods, which need no compiler. The original project's Android app, test ROMs, memory dumps and input recordings are not included here. Tests that need them are skipped.
+**Building on this:** 1.4.2 is the last big release planned here, and everybody is welcome to go on from it, under the same license. [DEVELOPMENT.md](DEVELOPMENT.md#getting-started) explains the code and how to begin, [MODDING.md](MODDING.md) the Lua mods, which need no compiler. The original project's Android app, test ROMs, memory dumps and input recordings are not included here. Tests that need them are skipped.
 
 ### License
 
@@ -211,11 +213,11 @@ Die Screenshots stehen [oben im englischen Teil](#screenshots). Das Spiel selbst
 Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die unveränderten **Europa-Fassungen** (die USA-Fassungen gehen auch). Für Randomizer und Weltenreise sind beide nötig.
 
 **Windows**
-1. `Oracles-Coop-v1.4.1-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
+1. `Oracles-Coop-v1.4.2-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
 2. `Oracles.exe` starten. Warnt Windows vor einem unbekannten Programm (die Datei ist nicht signiert): „Weitere Informationen“, dann „Trotzdem ausführen“.
 
 **Linux und Steam Deck**
-1. `Oracles-Coop-v1.4.1-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
+1. `Oracles-Coop-v1.4.2-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
 2. `./Oracles` starten. Ist die Datei nicht ausführbar: `chmod +x Oracles`. Auf dem Steam Deck ist es noch nicht getestet.
 
 **Danach auf beiden**
@@ -259,7 +261,9 @@ Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die
 - **Finale andersherum:** Wer eine freigeschaltete Figur spielt, trifft im letzten Kampf auf jemand anderen.
 - **Mods:** Lua-Mods aus dem `mods/`-Ordner, im Hub ein- und ausschaltbar, mit einem Beispiel zum Anfangen ([MODDING.md](MODDING.md), auch auf Deutsch).
 - **Begleiter-Flöten:** auf Wunsch drei einzelne Flöten für Ricky, Dimitri und Moosh im Pool; `Select` auf der Flöte wechselt zwischen den gefundenen.
-- **Eulen-Hinweise:** Eulenstatuen verraten, wo wichtige Gegenstände liegen. Das Logbuch teilen alle Mitspieler.
+- **Eulen-Hinweise:** Eulenstatuen nennen etwas Wichtiges, das du jetzt schon holen kannst, mit genauem Fundort. Das Logbuch teilen alle Mitspieler.
+- **Eingänge:** Sind die Dungeon-Eingänge gemischt, stehen unter `Items & Checkliste > Eingänge` alle 16. Bei jedem steht `???`, bis jemand hineingeht. Ab dann steht dort der Dungeon dahinter mit Schlüsseln und Essenz, im Koop für alle.
+- **Kern-Bäume tragen immer:** Im Randomizer sind alle Kern-Bäume beider Welten von Anfang an ausgewachsen und bei jedem Besuch voll, zu jeder Jahreszeit.
 - **Gekaufte Hinweise:** Im Pausemenü unter `Items & Checkliste > Hinweise` gibt es für 50 Rubine einen Fortschritts-Hinweis: ein wichtiges Item, das du jetzt schon holen kannst, mit genauem Fundort. Nicht im Race-Modus und nicht im Daily Seed.
 - **Zusatzregeln**, einzeln schaltbar: Hero-Mode (keine Herzen aus Gras und von Gegnern, doppelter Schaden), Koop-Seelenband (eine Lebensleiste für alle), Chaos-Truhen (jede zehnte bis fünfzehnte Truhe hält eine Überraschung bereit) und Musik-Shuffle über beide Spiele.
 - **Setup-Code:** kopiert Seed, Modus und alle Schalter als kurzen Text (`ORC12-...`) und übernimmt einen aus der Zwischenablage.
@@ -309,7 +313,7 @@ cmake -S . -B build-win -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.c
 cmake --build build-win --target release
 ```
 
-**Weiterbauen:** 1.4.1 ist die letzte große Version, die hier geplant ist. Jeder darf unter derselben Lizenz darauf aufbauen. Wie der Code aufgebaut ist und wie man anfängt, steht in [DEVELOPMENT.md](DEVELOPMENT.md#getting-started) (englisch), Lua-Mods, für die man keinen Compiler braucht, in [MODDING.md](MODDING.md). Android-App, Test-ROMs, Speicherauszüge und Eingabeaufzeichnungen des Originalprojekts sind hier nicht enthalten. Tests, die sie brauchen, werden übersprungen.
+**Weiterbauen:** 1.4.2 ist die letzte große Version, die hier geplant ist. Jeder darf unter derselben Lizenz darauf aufbauen. Wie der Code aufgebaut ist und wie man anfängt, steht in [DEVELOPMENT.md](DEVELOPMENT.md#getting-started) (englisch), Lua-Mods, für die man keinen Compiler braucht, in [MODDING.md](MODDING.md). Android-App, Test-ROMs, Speicherauszüge und Eingabeaufzeichnungen des Originalprojekts sind hier nicht enthalten. Tests, die sie brauchen, werden übersprungen.
 
 ### Lizenz
 
