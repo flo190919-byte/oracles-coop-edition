@@ -32,7 +32,7 @@ static void whose(FILE *f, int w, bool several) {
 
 bool rando_spoiler(const char *path) {
   static const char *const modes[] = {"", "Singleplayer", "Koop (geteilter Fortschritt)", "Multiworld (jeder hat eigene Welten)", "Rennen gegeneinander", "Boss-Rush"};
-  static const char *const options[] = {"Truhen & Oberwelt-Funde", "Dungeon-Schlüssel, Karten, Kompasse", "NPC-Geschenke, Läden, Minispiele", "Boss-Drops & Essenzen",
+  static const char *const options[] = {"Truhen & Oberwelt-Funde", "Dungeon-Schlüssel, Karten, Kompasse", "Geschenke, Läden, Minispiele", "Boss-Beute & Essenzen",
                                         "Start-Schwert", "Zufällige Ladenpreise", "Dungeon-Eingänge getauscht", "Endbosse getauscht", "Gasha-Nuss-Funde (Herzteil, Ringe)", "Normale Ladenwaren"};
   const RandoRun *run = rando_run();
   if (!rando_on() || run->options & RANDO_RACE) return false;            // nobody is to look anything up
@@ -57,7 +57,7 @@ bool rando_spoiler(const char *path) {
   fprintf(f, "%dx\n", gDifficulty.damage);
   column(f, "Gegner-Geschwindigkeit", 40);
   fprintf(f, "%s\n", gDifficulty.fast ? "Schnell" : "Normal");
-  static const char *const rules[] = {"Hero-Mode", "Koop-Seelenband", "Chaos-Truhen", "Musik-Shuffle"};
+  static const char *const rules[] = {"Heldenmodus", "Koop-Seelenband", "Chaos-Truhen", "Musik mischen"};
   for (int i = 0; i < 4; i++) { column(f, rules[i], 40); fprintf(f, "%s\n", gDifficulty.rules >> i & 1 ? "An" : "Aus"); }
 
   title(f, "DUNGEON-EINGÄNGE");

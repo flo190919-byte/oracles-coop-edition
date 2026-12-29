@@ -1,11 +1,14 @@
 // The tracker (Pause > Items & Checkliste): what Link has of the things that matter, the dungeons, and the owls' hints; and the
 // world inventory, the other world's things in the same tiles.
 #include "gui/widgets.h"
+#include "gui/look.h"
 #include <math.h>
 
-static const UiColor WHITE = {255, 255, 255}, NIGHT = {24, 29, 43}, SLATE = {58, 67, 90}, SOFT = {188, 198, 218}, AMBER = {255, 176, 46}, GREEN = {116, 214, 92};
-typedef struct { UiColor accent, second, tile; const char *name; } World;
-static const World worlds[2] = {{{84, 190, 255}, {60, 226, 226}, {30, 78, 126}, "Oracle of Ages"}, {{246, 200, 72}, {116, 214, 92}, {92, 84, 26}, "Oracle of Seasons"}};
+// On wood and on the page: LIGHT and SOFT; on parchment: INK and SEPIA. A world has a colour for each of the two.
+static const UiColor LIGHT = {0xfb, 0xf1, 0xd4}, SOFT = {0xd6, 0xc4, 0x98}, SEPIA = {0x6b, 0x4a, 0x28}, STONE = {0x55, 0x4c, 0x3c}, SHUT = {0x33, 0x21, 0x13},
+                     AMBER = {0xf0, 0xb0, 0x3c}, GREEN = {0x8e, 0xe0, 0x78}, MOSS = {0x2c, 0x74, 0x36}, RUST = {0x9c, 0x4a, 0x14};
+typedef struct { UiColor accent, deep, board; const char *name; } World;
+static const World worlds[2] = {{{0x8f, 0xd2, 0xff}, {0x1c, 0x5a, 0x94}, {0x1c, 0x34, 0x44}, "Oracle of Ages"}, {{0xff, 0xb5, 0x5c}, {0xa4, 0x46, 0x12}, {0x4c, 0x2a, 0x16}, "Oracle of Seasons"}};
 static GuiTheme theme;
 
 static void text(const char *s, float points, int font, UiColor c) {
@@ -15,27 +18,26 @@ static void words(const char *s, float points, int font, UiColor c, bool centred
   CLAY_TEXT(gui_str("%s", s), CLAY_TEXT_CONFIG({.textColor = gui_rgb(c), .fontId = (uint16_t)font, .fontSize = gui_px(points), .lineHeight = gui_px(points * 1.25f), .wrapMode = CLAY_TEXT_WRAP_WORDS,
                                                 .textAlignment = centred ? CLAY_TEXT_ALIGN_CENTER : CLAY_TEXT_ALIGN_LEFT}));
 }
-static Clay_CornerRadius corner(float points) { return CLAY_CORNER_RADIUS(gui_px(points)); }
-static Clay_BorderElementConfig edge(UiColor c, uint8_t alpha, float points) { return (Clay_BorderElementConfig){.color = gui_rgba(c, alpha), .width = CLAY_BORDER_OUTSIDE(gui_px(points))}; }
 
-// Two or one colours in a rounded bar.
-static void bar(float height, float first, UiColor a, float second, UiColor b) {
-  CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(height))}}, .backgroundColor = gui_rgb(SLATE), .cornerRadius = corner(height / 2)}) {
-    if (first > 0) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(first), CLAY_SIZING_GROW(0)}}, .backgroundColor = gui_rgb(a), .cornerRadius = corner(height / 2)}) {}
-    if (second > 0) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(second), CLAY_SIZING_GROW(0)}}, .backgroundColor = gui_rgb(b), .cornerRadius = corner(height / 2)}) {}
+// One or two colours in a golden frame; gems: one at each end.
+static void bar(float height, float first, UiColor a, float second, UiColor b, bool gems) {
+  uint16_t p = (uint16_t)(2 * gui_look_pixel()), side = (uint16_t)(gems ? 7 * gui_look_pixel() : p);
+  CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED((float)(gui_px(height) > 3 * p ? gui_px(height) : 3 * p))}, .padding = {side, side, p, p}}, .backgroundColor = gui_rgb(GOLD), .userData = gui_look(LOOK_BAR, GOLD, gems)}) {
+    if (first > 0) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(first), CLAY_SIZING_GROW(0)}}, .backgroundColor = gui_rgb(a), .userData = gui_look(LOOK_FILL, GOLD, false)}) {}
+    if (second > 0) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(second), CLAY_SIZING_GROW(0)}}, .backgroundColor = gui_rgb(b), .userData = gui_look(LOOK_FILL, GOLD, false)}) {}
   }
 }
 
 static void badge(const char *s, UiColor back, UiColor ink) {
-  CLAY({.layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(18))}, .padding = {gui_px(6), gui_px(6), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}, .backgroundColor = gui_rgb(back), .cornerRadius = corner(9)})
+  CLAY({.layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(19))}, .padding = {gui_px(7), gui_px(7), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}, .backgroundColor = gui_rgb(back), .userData = gui_look(LOOK_PLAQUE, GOLD, false)})
     text(s, 12, FONT_BOLD, ink);
 }
 
-// Glass over whatever is behind, with a title, what goes back, and tabs. begin/end by the macro below.
+// A framed board over whatever is behind, with a title, what goes back, and tabs. begin/end by the macro below.
 static Clay_ElementDeclaration page(const GuiFrame *f, float w, float h) {
   return (Clay_ElementDeclaration){.id = CLAY_ID("Glass"), .layout = {.sizing = {CLAY_SIZING_FIXED(fminf(f->safe.w - 2 * gui_px(8), gui_px(w))), CLAY_SIZING_FIXED(fminf(f->safe.h - 2 * gui_px(8), gui_px(h)))},
-            .padding = {gui_px(18), gui_px(18), gui_px(12), gui_px(12)}, .childGap = gui_px(10), .layoutDirection = CLAY_TOP_TO_BOTTOM},
-          .backgroundColor = {14, 17, 27, 244}, .cornerRadius = corner(18), .border = edge(WHITE, 60, 1)};
+            .padding = {gui_px(22), gui_px(22), gui_px(15), gui_px(18)}, .childGap = gui_px(8), .layoutDirection = CLAY_TOP_TO_BOTTOM},
+          .backgroundColor = gui_rgb(theme.ink), .userData = gui_look(LOOK_PANEL, GOLD, false)};
 }
 static Clay_ElementDeclaration screen(const GuiFrame *f) {
   return (Clay_ElementDeclaration){.id = CLAY_ID("Page"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}};
@@ -44,7 +46,7 @@ static bool back_button(void) {
   Clay_ElementId back = CLAY_ID("Back");
   bool tapped = gui_tapped(back);
   CLAY({.id = back, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(32))}, .padding = {gui_px(12), gui_px(14), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = gui_rgba(WHITE, Clay_PointerOver(back) && gui_mouse_hovering() ? 50 : 24), .cornerRadius = corner(16)}) text(TR("< Zurück", "< Back"), 13, FONT_TEXT, WHITE);
+        .backgroundColor = gui_rgb(STONE), .userData = gui_look(LOOK_PLAQUE, GOLD, Clay_PointerOver(back) && gui_mouse_hovering())}) text(TR("< Zurück", "< Back"), 13, FONT_BOLD, LIGHT);
   return tapped;
 }
 
@@ -54,26 +56,26 @@ static void progress(const Checklist *c) {
   int found = c->found[0] + c->found[1], all = c->all[0] + c->all[1];
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(5), .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}, .childGap = gui_px(10)}}) {
-      text(gui_str(TR("Fortschritt: %d / %d Checks", "Progress: %d / %d checks"), found, all).chars, 16, FONT_BOLD, WHITE);
+      text(gui_str(TR("Fortschritt: %d / %d Fundorte", "Progress: %d / %d checks"), found, all).chars, 18, FONT_TITLE, LIGHT);
       spacer();
       text(gui_str("%d %%", all ? found * 100 / all : 0).chars, 18, FONT_BOLD, GREEN);
     }
-    bar(14, part_of(c->found[0], all), worlds[0].accent, part_of(c->found[1], all), worlds[1].accent);
+    bar(16, part_of(c->found[0], all), (UiColor){0x3f, 0x9c, 0xe0}, part_of(c->found[1], all), (UiColor){0xe8, 0x86, 0x2e}, true);
     if (c->goal[0]) text(c->goal, 14, FONT_BOLD, c->goal_met ? GREEN : AMBER);
   }
 }
 
 // A thing with its picture, its name, and in the corner how good it is.
 static void tile(Clay_ElementId id, const World *w, const char *name, const char *mark, SDL_Texture *icon, bool have, bool waits, bool selected, float height) {
-  UiColor line = selected ? WHITE : have ? w->accent : waits ? AMBER : SLATE;
+  bool lit = have || waits;
   CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(height))}, .padding = {gui_px(4), gui_px(4), gui_px(8), gui_px(6)}, .childGap = gui_px(5), .layoutDirection = CLAY_TOP_TO_BOTTOM,
                              .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = have || waits ? gui_rgb(w->tile) : gui_rgb(NIGHT), .cornerRadius = corner(12), .border = edge(line, 255, selected ? 3 : have ? 2 : 1.5f)}) {
+        .backgroundColor = gui_rgb(lit ? PAPER : SHUT), .userData = gui_look(lit ? LOOK_PAPER : LOOK_WOOD, have ? GOLD : waits ? AMBER : GOLD_DARK, selected)}) {
     float s = height - 56;
-    CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(s)), CLAY_SIZING_FIXED(gui_px(s))}}, .image = {.imageData = icon}, .backgroundColor = icon ? gui_clear() : gui_rgba(SLATE, 120), .cornerRadius = corner(icon ? 0 : 8)}) {}
-    CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(32))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}}) words(name, 11.5f, FONT_BOLD, have || waits ? WHITE : SOFT, true);
+    CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(s)), CLAY_SIZING_FIXED(gui_px(s))}}, .image = {.imageData = icon}, .backgroundColor = icon ? gui_clear() : gui_rgba(GOLD_DARK, 90)}) {}
+    CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(32))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}}) words(name, 12, FONT_BOLD, lit ? INK : SOFT, true);
     if (mark[0]) CLAY({.floating = {.attachTo = CLAY_ATTACH_TO_PARENT, .attachPoints = {.element = CLAY_ATTACH_POINT_RIGHT_TOP, .parent = CLAY_ATTACH_POINT_RIGHT_TOP}, .offset = {-gui_px(5), gui_px(5)}, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH}})
-      badge(mark, have ? w->accent : AMBER, NIGHT);
+      badge(mark, have ? w->deep : RUST, LIGHT);
   }
 }
 
@@ -81,18 +83,18 @@ static void items(const Checklist *c) {
   enum { COLUMNS = 4 };
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .childGap = gui_px(14)}}) {
     for (int g = 0; g < 2; g++) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.5f), CLAY_SIZING_GROW(0)}, .padding = CLAY_PADDING_ALL(gui_px(10)), .childGap = gui_px(8), .layoutDirection = CLAY_TOP_TO_BOTTOM},
-                                      .backgroundColor = gui_rgba(worlds[g].tile, 70), .cornerRadius = corner(14), .border = edge(worlds[g].accent, 130, 1)}) {
+                                      .backgroundColor = gui_rgb(worlds[g].board), .userData = gui_look(LOOK_WOOD, GOLD, false)}) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
-        text(worlds[g].name, 17, FONT_BOLD, worlds[g].accent);
+        text(worlds[g].name, 19, FONT_TITLE, worlds[g].accent);
         spacer();
-        text(gui_str("%d / %d", c->found[g], c->all[g]).chars, 14, FONT_BOLD, WHITE);
+        text(gui_str("%d / %d", c->found[g], c->all[g]).chars, 14, FONT_BOLD, LIGHT);
       }
-      bar(6, part_of(c->found[g], c->all[g]), worlds[g].accent, 0, WHITE);
+      bar(8, part_of(c->found[g], c->all[g]), worlds[g].accent, 0, LIGHT, false);
       for (int row = 0; row < TRACKED / COLUMNS; row++) CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(8)}}) {
         for (int k = 0; k < COLUMNS; k++) {
           int i = row * COLUMNS + k;
           const TrackedItem *q = &c->item[g][i];
-          CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / COLUMNS)}}}) tile(CLAY_IDI("Tracked", g * TRACKED + i), &worlds[g], q->name, q->badge, q->icon, q->have, q->waits, false, 127);
+          CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / COLUMNS)}}}) tile(CLAY_IDI("Tracked", g * TRACKED + i), &worlds[g], q->name, q->badge, q->icon, q->have, q->waits, false, 119);
         }
       }
     }
@@ -105,19 +107,19 @@ static void dungeons(const Checklist *c) {
   if (!c->there) { words(TR("In dieser Welt gibt es noch keinen Spielstand.", "There is no save in this world yet."), 15, FONT_TEXT, SOFT, false); CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}}}) {} return; }
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .childGap = gui_px(4), .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .padding = {gui_px(14), gui_px(14), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
-      CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.22f)}}}) text("Dungeon", 13, FONT_BOLD, w->accent);
-      for (int k = 0; k < DUNGEON_THINGS; k++) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.156f)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}}}) text(heads[menu_english][k], 13, FONT_BOLD, w->accent);
+      CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.22f)}}}) text("Dungeon", 15, FONT_TITLE, w->accent);
+      for (int k = 0; k < DUNGEON_THINGS; k++) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.156f)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}}}) text(heads[menu_english][k], 15, FONT_TITLE, w->accent);
     }
     for (int i = 0; i < c->rows; i++) {
       const ChecklistRow *r = &c->row[i];
       bool done = r->have[DUNGEON_ESSENCE];
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(40))}, .padding = {gui_px(14), gui_px(14), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = done ? gui_rgb(w->tile) : gui_rgb(NIGHT), .cornerRadius = corner(10), .border = edge(done ? w->accent : SLATE, 255, 1.5f)}) {
-        CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.22f)}}}) text(r->name, 16, FONT_BOLD, WHITE);
+            .backgroundColor = gui_rgb(done ? PAPER : OAK), .userData = gui_look(done ? LOOK_PAPER : LOOK_WOOD, done ? GOLD : GOLD_DARK, false)}) {
+        CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.22f)}}}) text(r->name, 16, FONT_BOLD, done ? INK : LIGHT);
         for (int k = 0; k < DUNGEON_THINGS; k++) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.156f)}, .childGap = gui_px(6), .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}}) {
           if (r->icon[k]) CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(32)), CLAY_SIZING_FIXED(gui_px(32))}}, .image = {.imageData = r->icon[k]}}) {}
-          else text(r->have[k] ? "[x]" : "[ ]", 14, FONT_BOLD, r->have[k] ? w->accent : SOFT);
-          if (k == DUNGEON_KEY) text(gui_str("%d/%d", r->keys, r->total).chars, 15, FONT_BOLD, r->keys ? WHITE : SOFT);
+          else text(r->have[k] ? "[x]" : "[ ]", 14, FONT_BOLD, done ? r->have[k] ? w->deep : SEPIA : r->have[k] ? w->accent : SOFT);
+          if (k == DUNGEON_KEY) text(gui_str("%d/%d", r->keys, r->total).chars, 15, FONT_BOLD, done ? r->keys ? INK : SEPIA : r->keys ? LIGHT : SOFT);
         }
       }
     }
@@ -126,21 +128,21 @@ static void dungeons(const Checklist *c) {
 
 static void doors(const Checklist *c) {
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .childGap = gui_px(14)}}) {
-    for (int g = 0; g < 2; g++) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.5f), CLAY_SIZING_GROW(0)}, .padding = CLAY_PADDING_ALL(gui_px(10)), .childGap = gui_px(5), .layoutDirection = CLAY_TOP_TO_BOTTOM},
-                                      .backgroundColor = gui_rgba(worlds[g].tile, 70), .cornerRadius = corner(14), .border = edge(worlds[g].accent, 130, 1)}) {
-      text(gui_str(TR("Eingänge in %s", "Entrances in %s"), g ? "Holodrum (Seasons)" : "Labrynna (Ages)").chars, 15, FONT_BOLD, worlds[g].accent);
+    for (int g = 0; g < 2; g++) CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(0.5f), CLAY_SIZING_GROW(0)}, .padding = {gui_px(10), gui_px(10), gui_px(7), gui_px(9)}, .childGap = gui_px(4), .layoutDirection = CLAY_TOP_TO_BOTTOM},
+                                      .backgroundColor = gui_rgb(worlds[g].board), .userData = gui_look(LOOK_WOOD, GOLD, false)}) {
+      text(gui_str(TR("Eingänge in %s", "Entrances in %s"), g ? "Holodrum (Seasons)" : "Labrynna (Ages)").chars, 17, FONT_TITLE, worlds[g].accent);
       for (int d = 0; d < 8; d++) {
         const ChecklistDoor *r = &c->door[g][d];
         bool known = r->inside[0] != 0;
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .padding = {gui_px(10), gui_px(8), 0, 0}, .childGap = gui_px(4), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-              .backgroundColor = known ? gui_rgb(worlds[r->world].tile) : gui_rgb(NIGHT), .cornerRadius = corner(10), .border = edge(known ? worlds[r->world].accent : SLATE, 255, 1.5f)}) {
-          CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(1), .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
-            text(gui_str("%s D%d", r->where, d + 1).chars, 12.5f, FONT_TEXT, SOFT);
-            text(gui_str("\xc2\xbb %s", known ? r->inside : "???").chars, 13, FONT_BOLD, known ? WHITE : SOFT);
+              .backgroundColor = gui_rgb(known ? PAPER : SHUT), .userData = gui_look(known ? LOOK_PAPER : LOOK_WOOD, known ? GOLD : GOLD_DARK, false)}) {
+          CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
+            text(gui_str("%s D%d", r->where, d + 1).chars, 11.5f, FONT_TEXT, known ? SEPIA : SOFT);
+            text(gui_str("\xc2\xbb %s", known ? r->inside : "???").chars, 13, FONT_BOLD, known ? worlds[r->world].deep : SOFT);
           }
           if (known) for (int k = 0; k < 3; k++) {
             if (r->icon[k]) CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(20)), CLAY_SIZING_FIXED(gui_px(20))}}, .image = {.imageData = r->icon[k]}}) {}
-            if (!k) text(gui_str("%d/%d", r->keys, r->total).chars, 13, FONT_BOLD, r->keys ? WHITE : SOFT);
+            if (!k) text(gui_str("%d/%d", r->keys, r->total).chars, 13, FONT_BOLD, r->keys ? INK : SEPIA);
           }
         }
       }
@@ -153,10 +155,9 @@ static bool hint_shop(const Checklist *c) {
   if (!c->offer) return false;
   Clay_ElementId id = CLAY_ID("BuyHint");
   bool over = c->sells && gui_mouse_hovering() && Clay_PointerOver(id);
-  UiColor back = c->sure ? AMBER : GREEN;
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(14), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
     CLAY({.id = id, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(40))}, .padding = {gui_px(18), gui_px(18), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-          .backgroundColor = c->sells ? gui_rgba(back, over ? 255 : 225) : gui_rgba(WHITE, 24), .cornerRadius = corner(12)}) text(c->offer, 15, FONT_BOLD, c->sells ? NIGHT : SOFT);
+          .backgroundColor = gui_rgb(!c->sells ? STONE : c->sure ? RUST : MOSS), .userData = gui_look(LOOK_PLAQUE, c->sells ? GOLD : GOLD_DARK, over || (c->sells && c->sure))}) text(c->offer, 17, FONT_TITLE, c->sells ? LIGHT : SOFT);
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}}}) if (c->offer_note) words(c->offer_note, 13, FONT_TEXT, SOFT, false);
   }
   return c->sells && gui_tapped(id);
@@ -174,12 +175,12 @@ static void hints(const Checklist *c) {
     for (int i = 0; i < c->hints; i++) {
       const ChecklistHint *h = &c->hint[i];
       CLAY({.id = CLAY_IDI("Hint", i), .layout = {.sizing = {CLAY_SIZING_GROW(0)}, .padding = {gui_px(14), gui_px(14), gui_px(10), gui_px(10)}, .childGap = gui_px(12), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = gui_rgb(NIGHT), .cornerRadius = corner(12), .border = edge(h->done ? GREEN : AMBER, 255, 1.5f)}) {
+            .backgroundColor = gui_rgb(h->done ? OAK : PAPER), .userData = gui_look(h->done ? LOOK_WOOD : LOOK_PAPER, h->done ? GOLD_DARK : GOLD, false)}) {
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(3), .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
-          words(h->text, 15, h->done ? FONT_TEXT : FONT_BOLD, h->done ? SOFT : WHITE, false);
-          text(h->by, 12, FONT_TEXT, SOFT);
+          words(h->text, 15, h->done ? FONT_TEXT : FONT_BOLD, h->done ? SOFT : INK, false);
+          text(h->by, 12.5f, FONT_TEXT, h->done ? SOFT : SEPIA);
         }
-        badge(h->done ? TR("gefunden", "found") : h->open ? TR("erreichbar", "in reach") : TR("später", "later"), h->done ? GREEN : h->open ? AMBER : SOFT, NIGHT);
+        badge(h->done ? TR("gefunden", "found") : h->open ? TR("erreichbar", "in reach") : TR("später", "later"), h->done ? MOSS : h->open ? RUST : STONE, LIGHT);
       }
     }
   }
@@ -196,18 +197,19 @@ int gui_checklist(const Checklist *c, const GuiFrame *f) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
       if (back_button()) tapped = GUI_BACK;
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(6)), CLAY_SIZING_FIXED(1)}}}) {}
-      if (!c->trades) text(TR("Items & Checkliste", "Items & checklist"), 16, FONT_BOLD, WHITE);       // all the tabs need its room
+      if (!c->trades) text(TR("Items & Checkliste", "Items & checklist"), 18, FONT_TITLE, GOLD);       // all the tabs need its room
       spacer();
       for (int i = 0; i < CHECK_PAGES; i++) {
         if ((i == CHECK_TRADES && !c->trades) || (i == CHECK_DOORS && !c->doors)) continue;
         Clay_ElementId id = CLAY_IDI("Tab", i);
         bool on = i == c->page;
-        UiColor lit = i == CHECK_AGES ? worlds[0].accent : i == CHECK_SEASONS ? worlds[1].accent : i == CHECK_HINTS ? AMBER : WHITE;
+        UiColor lit = i == CHECK_AGES ? worlds[0].accent : i == CHECK_SEASONS ? worlds[1].accent : GOLD;
         if (gui_tapped(id)) tapped = i;
-        CLAY({.id = id, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(32))}, .padding = {gui_px(13), gui_px(13), 0, 0}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-              .backgroundColor = on ? gui_rgb(lit) : gui_rgba(WHITE, Clay_PointerOver(id) && gui_mouse_hovering() ? 50 : 24), .cornerRadius = corner(16)}) {
-          text(pages[menu_english][i], 13.5f, on ? FONT_BOLD : FONT_TEXT, on ? NIGHT : WHITE);
-          if (i == CHECK_HINTS && c->hints) text(gui_str("%d", c->hints).chars, 13.5f, FONT_BOLD, on ? NIGHT : AMBER);
+        CLAY({.id = id, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(32))}, .padding = {gui_px(on ? 7 : 9), gui_px(9), 0, 0}, .childGap = gui_px(5), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
+              .backgroundColor = gui_rgb(on ? lit : STONE), .userData = gui_look(on ? LOOK_MARK : LOOK_PLAQUE, on ? GOLD_LIGHT : GOLD_DARK, !on && Clay_PointerOver(id) && gui_mouse_hovering())}) {
+          if (on) CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(13)), CLAY_SIZING_FIXED(gui_px(13))}}, .backgroundColor = gui_rgb(GOLD), .userData = gui_look(LOOK_CURSOR, GOLD, false)}) {}
+          text(pages[menu_english][i], 14.5f, FONT_TITLE, on ? INK : LIGHT);
+          if (i == CHECK_HINTS && c->hints) text(gui_str("%d", c->hints).chars, 13.5f, FONT_BOLD, on ? INK : AMBER);
         }
       }
     }
@@ -234,14 +236,14 @@ bool gui_world_strip(bool seasons, const char *keys, bool beside, const GuiFrame
     float side = (f->game.w - 160 * px) / 2;
     CLAY({.floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .offset = {f->game.x + f->game.w - side, f->game.y + 15 * px}}, .layout = {.sizing = {CLAY_SIZING_FIXED(side), CLAY_SIZING_FIXED(10 * px)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}})
       CLAY({.id = id, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(10 * px)}, .padding = {gui_px(5), gui_px(5), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = gui_rgb(NIGHT), .cornerRadius = corner(8), .border = edge(g->accent, 255, 1)})
+            .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD, false)})
         text(seasons ? "Holodrum" : "Labrynna", 8.5f, FONT_BOLD, g->accent);
     return tapped;
   }
   // over the frame between the bag and the line of text under it
   CLAY({.floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .offset = {f->game.x, f->game.y + 112 * px}}, .layout = {.sizing = {CLAY_SIZING_FIXED(f->game.w), CLAY_SIZING_FIXED(11 * px)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}})
     CLAY({.id = id, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(11 * px)}, .padding = {gui_px(9), gui_px(9), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-          .backgroundColor = gui_rgb(NIGHT), .cornerRadius = corner(8), .border = edge(g->accent, 255, 1)})
+          .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD, false)})
       text(gui_str(TR("[%s] Welt-Inventar: %s", "[%s] World inventory: %s"), keys, seasons ? "Holodrum" : "Labrynna").chars, 9.5f, FONT_BOLD, g->accent);
   return tapped;
 }

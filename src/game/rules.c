@@ -255,7 +255,7 @@ void rules_frame(GB *gb, uint32_t together, bool can_travel) {
     if (hero.refund && loadout_can_give(gb)) {
       hero.refund = false;
       add_rupees(gb, HEART_PRICE);
-      say("Hero-Mode: Gekaufte Herzen heilen nicht, 10 Rubine zurück", "Hero mode: bought hearts don't heal, 10 rupees back");
+      say("Heldenmodus: Gekaufte Herzen heilen nicht, 10 Rubine zurück", "Hero mode: bought hearts don't heal, 10 rupees back");
     }
   }
   one_bar(gb, rule_on(RULE_HEARTS) ? together : 0);

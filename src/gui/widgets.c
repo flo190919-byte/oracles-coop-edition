@@ -1,4 +1,5 @@
 #include "gui/widgets.h"
+#include "gui/look.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,6 +12,10 @@ Clay_TextElementConfig *text_line(float points, UiColor c) {
 
 Clay_TextElementConfig *text_spaced(float points, UiColor c, float spacing) {
   return CLAY_TEXT_CONFIG({.textColor = gui_rgb(c), .fontId = gui_page_font(), .fontSize = gui_px(points * gui_page_font_size()), .letterSpacing = gui_px(spacing), .wrapMode = CLAY_TEXT_WRAP_NONE});
+}
+
+Clay_TextElementConfig *title_line(float points, UiColor c) {
+  return CLAY_TEXT_CONFIG({.textColor = gui_rgb(c), .fontId = FONT_TITLE, .fontSize = gui_px(points), .wrapMode = CLAY_TEXT_WRAP_NONE});
 }
 
 void label(const char *s, float points, UiColor c) { CLAY_TEXT(gui_german(gui_str("%s", s)), text_line(points, c)); }
@@ -75,12 +80,12 @@ Clay_ElementDeclaration row_box(const GuiTheme *t, Clay_ElementId id, bool selec
       .layout = {.sizing = {CLAY_SIZING_GROW(0), tall ? CLAY_SIZING_FIT(gui_px(min_h)) : CLAY_SIZING_FIXED(gui_px(ROW_H))},
                  .padding = {gui_px(tall ? 12 : 14), gui_px(tall ? 12 : 14), gui_px(tall ? 8 : 0), gui_px(tall ? 8 : 0)},
                  .childGap = gui_px(tall ? 14 : 10), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-      .backgroundColor = selected ? gui_rgb(t->hi) : gui_clear(),
-      .cornerRadius = CLAY_CORNER_RADIUS(gui_hub() ? gui_px(8) : 0)};
+      .backgroundColor = selected ? gui_rgb(t->hi) : gui_clear(), .userData = selected ? gui_look(LOOK_PLAQUE, GOLD_LIGHT, false) : NULL};
 }
 
 void row_cursor(const GuiTheme *t, bool selected) {
-  CLAY_TEXT(CLAY_STRING(">"), CLAY_TEXT_CONFIG({.textColor = selected ? gui_rgb(t->on_hi) : gui_clear(), .fontId = gui_page_font(), .fontSize = gui_px(TEXT * gui_page_font_size()), .wrapMode = CLAY_TEXT_WRAP_NONE}));
+  (void)t;
+  CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(16)), CLAY_SIZING_FIXED(gui_px(16))}}, .backgroundColor = selected ? gui_rgb(GOLD) : gui_clear(), .userData = gui_look(LOOK_CURSOR, GOLD, false)}) {}
 }
 
 void row(const GuiTheme *t, Row r) {
@@ -120,7 +125,7 @@ bool list_row(const GuiTheme *t, Row r, int *sel, int i) {
 
 void section(const GuiTheme *t, const char *s) {
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .padding = {gui_px(14), gui_px(14), gui_px(18), gui_px(6)}}}) {
-    CLAY_TEXT(gui_german(gui_str("%s", s)), text_spaced(SMALL, t->muted, 1));
+    CLAY_TEXT(gui_german(gui_str("%s", s)), title_line(SMALL - 2, t->hi));
   }
 }
 
@@ -138,7 +143,7 @@ bool header(const GuiTheme *t, const char *title, const char *hint) {
       }
     }
     spacer();
-    CLAY_TEXT(gui_german(gui_str("%s", title)), text_spaced(SMALL, t->soft, 2));
+    CLAY_TEXT(gui_german(gui_str("%s", title)), title_line(SMALL, t->hi));
     spacer();
     CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(side)}, .childAlignment = {.x = CLAY_ALIGN_X_RIGHT}}}) {
       if (hint) label(hint, TAG, t->muted);
@@ -150,19 +155,17 @@ bool header(const GuiTheme *t, const char *title, const char *hint) {
 int tab_bar(const GuiTheme *t, const char *id, const char *const *labels, int n, int selected, bool focus) {
   int tapped = GUI_NONE;
   Clay_String name = {.length = (int32_t)strlen(id), .chars = id};
-  CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(52))}, .childGap = gui_px(4), .childAlignment = {.y = CLAY_ALIGN_Y_BOTTOM},
-                   .padding = {0, 0, 0, gui_px(4)}},
-        .border = {.color = gui_rgb(t->line), .width = {.bottom = 1}}}) {
+  CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(52))}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_BOTTOM},
+                   .padding = {0, 0, 0, gui_px(9)}}}) {
     for (int i = 0; i < n; i++) {
       Clay_ElementId tab = Clay_GetElementIdWithIndex(name, (uint32_t)i);
       if (gui_tapped(tab)) tapped = i;
       bool on = i == selected;
       CLAY({.id = tab,
-            .layout = {.sizing = {CLAY_SIZING_FIT(0), CLAY_SIZING_FIXED(gui_px(ROW_H))}, .padding = {gui_px(14), gui_px(14), 0, 0},
+            .layout = {.sizing = {CLAY_SIZING_FIT(0), CLAY_SIZING_FIXED(gui_px(38))}, .padding = {gui_px(14), gui_px(14), 0, 0},
                        .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-            .border = {.color = gui_rgb(t->hi), .width = {.bottom = on ? gui_px(3) : 0}},
-            .backgroundColor = on && focus ? gui_rgba(t->hi, 60) : gui_clear()}) {
-        label(labels[i], TEXT, on ? t->accent : t->muted);
+            .backgroundColor = gui_rgb(on ? t->hi : (UiColor){0x55, 0x4c, 0x3c}), .userData = gui_look(on ? LOOK_MARK : LOOK_PLAQUE, on ? GOLD_LIGHT : GOLD_DARK, on && focus)}) {
+        CLAY_TEXT(gui_german(gui_str("%s", labels[i])), title_line(18, on ? t->on_hi : t->paper));
       }
     }
   }
@@ -191,7 +194,7 @@ void paragraph(Clay_String s, float points, UiColor c, float top, float bottom) 
 }
 
 float page_scale(const GuiFrame *f) {
-  float d = gui_display_scale(), fit = fminf(f->w / (COLUMN_W + 2 * SIDE_PAD), f->h / 640.0f);
+  float d = gui_display_scale(), fit = fminf(f->w / (COLUMN_W + 80 + 2 * SIDE_PAD), f->h / 660.0f);
   return fmaxf(d, fminf(fit, d * 1.5f));
 }
 
@@ -199,20 +202,16 @@ Clay_ElementDeclaration page_box(const GuiTheme *t, const GuiFrame *f) {
   return (Clay_ElementDeclaration){
       .id = CLAY_ID("Page"),
       .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)},
-                 .padding = {(uint16_t)f->safe.x, (uint16_t)(f->w - f->safe.x - f->safe.w), (uint16_t)f->safe.y, (uint16_t)(f->h - f->safe.y - f->safe.h)},
+                 .padding = {(uint16_t)(f->safe.x + gui_px(8)), (uint16_t)(f->w - f->safe.x - f->safe.w + gui_px(8)), (uint16_t)(f->safe.y + gui_px(10)), (uint16_t)(f->h - f->safe.y - f->safe.h + gui_px(8))},
                  .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
-      .backgroundColor = gui_hub() ? gui_clear() : gui_rgb(t->ink)};
+      .backgroundColor = gui_hub() ? gui_clear() : gui_rgb(t->ink), .userData = gui_look(LOOK_GROUND, GOLD, false)};
 }
 
-Clay_ElementDeclaration column_box(void) {
-  if (gui_hub()) return (Clay_ElementDeclaration){          // the glass, as the hub has it
-      .layout = {.sizing = {CLAY_SIZING_GROW(0, gui_px(COLUMN_W + 80)), CLAY_SIZING_GROW(0)},
-                 .padding = {gui_px(20), gui_px(20), gui_px(8), gui_px(12)}, .layoutDirection = CLAY_TOP_TO_BOTTOM},
-      .backgroundColor = {12, 15, 24, 236}, .cornerRadius = CLAY_CORNER_RADIUS(gui_px(16))};
+Clay_ElementDeclaration column_box(const GuiTheme *t) {
   return (Clay_ElementDeclaration){
-      .layout = {.sizing = {CLAY_SIZING_GROW(0, gui_px(COLUMN_W)), CLAY_SIZING_GROW(0)},
-                 .padding = {gui_px(SIDE_PAD), gui_px(SIDE_PAD), gui_px(8), gui_px(12)},
-                 .layoutDirection = CLAY_TOP_TO_BOTTOM}};
+      .layout = {.sizing = {CLAY_SIZING_GROW(0, gui_px(COLUMN_W + 80)), CLAY_SIZING_GROW(0)},
+                 .padding = {gui_px(24), gui_px(24), gui_px(14), gui_px(18)}, .layoutDirection = CLAY_TOP_TO_BOTTOM},
+      .backgroundColor = gui_rgb(t->ink), .userData = gui_look(LOOK_PANEL, GOLD, false)};
 }
 
 Clay_ElementDeclaration list_box(Clay_ElementId id) {

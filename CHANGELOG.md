@@ -7,6 +7,22 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.4.3 – Ein neues Gewand für alle Menüs (2026-12-29)
+
+Am Spiel und am Netzwerk ändert sich nichts: 1.4.3 und 1.4.2 können zusammen spielen. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Geändert
+- **Alle Menüs sehen aus, als gehörten sie zum Spiel**: Start-Hub, Setup, Pausemenü, Tracker, Ringe, Erfolge, Einstellungen, Meldungen und die Statistik am Ende. Waldgrün, dunkles Holz und Pergament ersetzen das dunkle Blaugrau, jede Seite hat einen doppelten Goldrahmen mit Pixel-Ornamenten in den Ecken.
+- Reiter sind Plaketten mit Goldkante, der offene ist ein goldenes Lesezeichen. Neben dem, was ausgewählt ist, steht ein kleiner goldener Pfeil.
+- Im Tracker liegt Gefundenes auf Pergament und Fehlendes auf dunklem Holz. Der Fortschrittsbalken hat einen Goldrahmen mit einem Edelstein an jedem Ende.
+- Neue Schriften: Almendra für Überschriften, Alegreya Sans für alles andere.
+- Namen, die nicht in ihre Zeile passen, werden kleiner gesetzt statt abgeschnitten.
+- Deutsche Texte: „Heldenhöhle“ statt „Heroenhöhle“, dazu Heldenmodus, Rennmodus, Musik mischen, Boss-Beute, Schatten-Link und „Fundorte“ statt „Checks“. Cheats und mehrere Einstellungen waren noch englisch.
+
+#### Behoben
+- Die Hinweiszeile ganz unten im Tracker hat jetzt immer Abstand zum Rand.
+- In schmalen Fenstern (4:3) ragten Knöpfe der Kopfzeile ineinander.
+
 ### v1.4.2 – Kern-Bäume, Eingänge und verlässliche Hinweise (2026-12-29)
 
 Alle Mitspieler brauchen 1.4.2. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -479,6 +495,22 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.4.3 – New clothes for all menus (2026-12-29)
+
+Nothing changes in the game or on the network: 1.4.3 and 1.4.2 can play together. Saves, runs already begun and setup codes stay valid.
+
+#### Changed
+- **All menus look as if they belonged to the game**: start hub, setup, pause menu, tracker, rings, achievements, settings, messages and the statistics at the end. Forest green, dark wood and parchment take the place of the dark blue-grey, and each page has a double gold frame with pixel ornaments in its corners.
+- Tabs are plaques with a gold edge, the open one is a golden bookmark. A small golden arrow stands beside what is chosen.
+- In the tracker what was found lies on parchment, what is missing on dark wood. The progress bar has a gold frame with a gem at each end.
+- New typefaces: Almendra for headings, Alegreya Sans for everything else.
+- Names that do not fit their row are set smaller instead of being cut off.
+- German texts: a wrong place name and several English words were put right, and the cheats and some settings were still in English.
+
+#### Fixed
+- The line at the bottom of the tracker always keeps its distance from the edge.
+- In narrow windows (4:3) the buttons of the head line ran into each other.
 
 ### v1.4.2 – Seed trees, entrances and hints to rely on (2026-12-29)
 

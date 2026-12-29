@@ -166,7 +166,7 @@ if(NOT WIN32)
   target_link_libraries(oraclesui PUBLIC m)
 endif()
 
-# The menus at screen resolution (src/gui): Clay lays them out, SDL draws them, in VT323 (OFL),
+# The menus at screen resolution (src/gui): Clay lays them out, SDL draws them, in the fonts of third_party/fonts (OFL),
 # which is embedded in the binary. Only the app links it; the engine libraries and headless
 # runners never see SDL or the font.
 if(ORACLES_SDL OR ANDROID)
@@ -195,16 +195,18 @@ if(ORACLES_SDL OR ANDROID)
   add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/gui_vt323.c
     COMMAND ${CMAKE_COMMAND} -DIN=${ORACLES_FONT} -DOUT=${CMAKE_BINARY_DIR}/gui_vt323.c -DNAME=gui_vt323 -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
     DEPENDS ${ORACLES_FONT} ${CMAKE_SOURCE_DIR}/cmake/embed.cmake)
-  foreach(face Medium Bold)
-    string(TOLOWER ${face} name)
-    set(ttf ${CMAKE_SOURCE_DIR}/third_party/fonts/Poppins-${face}.ttf)
-    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/gui_poppins_${name}.c
-      COMMAND ${CMAKE_COMMAND} -DIN=${ttf} -DOUT=${CMAKE_BINARY_DIR}/gui_poppins_${name}.c -DNAME=gui_poppins_${name} -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
+  foreach(face text:AlegreyaSans-Medium bold:AlegreyaSans-ExtraBold title:Almendra-Bold)
+    string(REPLACE ":" ";" face ${face})
+    list(GET face 0 name)
+    list(GET face 1 ttf)
+    set(ttf ${CMAKE_SOURCE_DIR}/third_party/fonts/${ttf}.ttf)
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/gui_font_${name}.c
+      COMMAND ${CMAKE_COMMAND} -DIN=${ttf} -DOUT=${CMAKE_BINARY_DIR}/gui_font_${name}.c -DNAME=gui_font_${name} -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
       DEPENDS ${ttf} ${CMAKE_SOURCE_DIR}/cmake/embed.cmake)
   endforeach()
-  add_library(oraclesgui STATIC src/gui/gui.c src/gui/widgets.c src/gui/pause.c src/gui/achievements.c src/gui/slots.c src/gui/settings.c
+  add_library(oraclesgui STATIC src/gui/gui.c src/gui/look.c src/gui/widgets.c src/gui/pause.c src/gui/achievements.c src/gui/slots.c src/gui/settings.c
     src/gui/mods.c src/gui/home.c src/gui/controls.c src/gui/sync.c src/gui/multiplayer.c src/gui/hub.c src/gui/german.c src/gui/pad.c src/gui/vendor.c ${CMAKE_BINARY_DIR}/gui_vt323.c
-    ${CMAKE_BINARY_DIR}/gui_poppins_medium.c ${CMAKE_BINARY_DIR}/gui_poppins_bold.c)
+    ${CMAKE_BINARY_DIR}/gui_font_text.c ${CMAKE_BINARY_DIR}/gui_font_bold.c ${CMAKE_BINARY_DIR}/gui_font_title.c)
   target_include_directories(oraclesgui PUBLIC src third_party/clay PRIVATE third_party/stb)
   set_source_files_properties(src/gui/vendor.c PROPERTIES COMPILE_OPTIONS "-w")
   # Clay's macros build its structs from partial initializers on purpose

@@ -1,5 +1,6 @@
 // What sits over the game picture: the pause menu, a message, and the wait while a sync runs.
 #include "gui/widgets.h"
+#include "gui/look.h"
 #include <math.h>
 
 int gui_error(int *sel, bool issue, bool has_log, const GuiTheme *t, const GuiFrame *f) {
@@ -30,22 +31,24 @@ int gui_pause(PauseMenu *m, const GuiTheme *t, const GuiFrame *f) {
   // a big picture grows it up to half again the display's scale
   int lines = 0;
   while (lines < 5 && m->lines[lines]) lines++;
-  float need_h = 20 + 14 + (lines ? 34 + 21 * lines : 0) + PAUSE_ITEMS * ROW_H + (f->hints ? 36 : 0) + TOAST_ROOM + 24, need_w = 334;
+  float need_h = 64 + 20 + 14 + (lines ? 34 + 21 * lines : 0) + PAUSE_ITEMS * ROW_H + (f->hints ? 36 : 0) + TOAST_ROOM + 24, need_w = 390;
   gui_begin(fminf(gui_display_scale() * 1.5f, fminf(f->game.h / need_h, f->game.w / need_w)));
   int tapped = GUI_NONE, sel = (int)m->sel;
-  CLAY({.id = CLAY_ID("Dim"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}}, .backgroundColor = gui_rgba(t->ink, 200)}) {
+  CLAY({.id = CLAY_ID("Dim"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}}, .backgroundColor = {12, 8, 4, 150}}) {
     CLAY({.floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .offset = {f->game.x, f->game.y}},
           .layout = {.sizing = {CLAY_SIZING_FIXED(f->game.w), CLAY_SIZING_FIXED(f->game.h)}, .layoutDirection = CLAY_TOP_TO_BOTTOM,
                      .padding = {0, 0, 0, gui_px(TOAST_ROOM)},
-                     .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}, .childGap = gui_px(14)}}) {
-      CLAY_TEXT(CLAY_STRING("Pause"), text_spaced(SMALL, t->paper, 2));
+                     .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}, .childGap = gui_px(14)}})
+    CLAY({.layout = {.layoutDirection = CLAY_TOP_TO_BOTTOM, .padding = {gui_px(26), gui_px(26), gui_px(16), gui_px(18)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}, .childGap = gui_px(10)},
+          .backgroundColor = gui_rgb(t->ink), .userData = gui_look(LOOK_PANEL, GOLD, false)}) {
+      CLAY_TEXT(CLAY_STRING("Pause"), title_line(TEXT, t->hi));
       if (m->lines[0]) CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(310))}, .padding = {gui_px(12), gui_px(12), gui_px(7), gui_px(7)}, .childGap = gui_px(3), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
-                             .backgroundColor = gui_rgba(t->accent, 40), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(8))})
+                             .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD_DARK, false)})
         for (int i = 0; i < 5 && m->lines[i]; i++) label(m->lines[i], i ? 15 : 22, i ? t->paper : t->accent);
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(310))}, .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
         for (int i = 0; i < PAUSE_ITEMS; i++) {
           Clay_ElementId id = CLAY_IDI("Pause", i);
-          if (list_row(t, (Row){.id = id, .label = gui_str("%s", m->race && i == PAUSE_RESCUE ? m->rush ? TR("Boss-Rush aufgeben", "Give up the boss rush") : TR("Race aufgeben", "Give up the race") : pause_labels[menu_english][i]), .enabled = pause_enabled(m, (PauseItem)i)}, &sel, i)) tapped = i;
+          if (list_row(t, (Row){.id = id, .label = gui_str("%s", m->race && i == PAUSE_RESCUE ? m->rush ? TR("Boss-Rush aufgeben", "Give up the boss rush") : TR("Rennen aufgeben", "Give up the race") : pause_labels[menu_english][i]), .enabled = pause_enabled(m, (PauseItem)i)}, &sel, i)) tapped = i;
         }
       }
       if (f->hints) label(hint_of(f, TR("wählen", "select"), TR("zurück", "back")), TAG, t->muted);
@@ -83,11 +86,10 @@ void gui_unlocked(const char *title, const char *says, SDL_Texture *face, uint64
                      .offset = {f->game.x + f->game.w / 2, f->game.y + f->game.h * 0.14f - (1 - in) * (f->game.h * 0.14f + gui_px(110))},
                      .attachPoints = {.element = CLAY_ATTACH_POINT_CENTER_TOP, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
         .layout = {.sizing = {CLAY_SIZING_FIT(0), CLAY_SIZING_FIT(0)}, .padding = {gui_px(14), gui_px(22), gui_px(10), gui_px(10)}, .childGap = gui_px(16), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = gui_rgb(t->ink), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(10)),
-        .border = {.color = gui_rgb(bright ? t->paper : t->accent), .width = CLAY_BORDER_OUTSIDE(gui_px(2))}}) {
+        .backgroundColor = gui_rgb(t->ink), .userData = gui_look(LOOK_WOOD, bright ? t->paper : GOLD, true)}) {
     if (face) CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(72)), CLAY_SIZING_FIXED(gui_px(72))}}, .image = {.imageData = face}}) {}
     CLAY({.layout = {.layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(4)}}) {
-      label(title, 26, t->accent);
+      CLAY_TEXT(gui_german(gui_str("%s", title)), title_line(20, t->hi));
       label(says, 20, t->paper);
     }
   }
@@ -102,8 +104,7 @@ bool gui_toast(const char *msg, const char *action, SDL_Texture *badge, const Gu
                      .attachPoints = {.element = CLAY_ATTACH_POINT_CENTER_BOTTOM, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
         .layout = {.sizing = {CLAY_SIZING_FIT(0), CLAY_SIZING_FIXED(gui_px(ROW_H))}, .padding = {gui_px(16), gui_px(action ? 4 : 16), 0, 0},
                    .childGap = gui_px(14), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = gui_rgb(t->ink),
-        .border = {.color = gui_rgb(t->line_strong), .width = CLAY_BORDER_OUTSIDE(1)}}) {
+        .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD, false)}) {
     if (badge) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(34)), CLAY_SIZING_FIXED(gui_px(34))}},
             .image = {.imageData = badge}}) {}
@@ -125,8 +126,7 @@ void gui_wait(const char *msg, uint64_t ticks, const GuiTheme *t, const GuiFrame
         .backgroundColor = gui_rgba(t->ink, 200)}) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_FIT(gui_px(200))}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(14),
                      .padding = {gui_px(24), gui_px(24), gui_px(18), gui_px(20)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
-          .backgroundColor = gui_rgb(t->ink),
-          .border = {.color = gui_rgb(t->line_strong), .width = CLAY_BORDER_OUTSIDE(1)}}) {
+          .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD, true)}) {
       label(msg, TEXT, t->paper);
       // three squares, lit in turn: it is working, without a percentage it cannot know
       int lit = (int)(ticks / 300 % 3);
@@ -143,7 +143,7 @@ void gui_race_clock(const char *time, const char *hash, bool done, const GuiThem
         .floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 90, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
                      .offset = {f->game.x + gui_px(8), f->game.y + f->game.h - gui_px(8)}, .attachPoints = {.element = CLAY_ATTACH_POINT_LEFT_BOTTOM, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
         .layout = {.padding = {gui_px(9), gui_px(9), gui_px(4), gui_px(4)}, .childGap = gui_px(1), .layoutDirection = CLAY_TOP_TO_BOTTOM},
-        .backgroundColor = gui_rgba(t->ink, 165), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(7))}) {
+        .backgroundColor = gui_rgba(OAK, 200), .userData = gui_look(LOOK_WOOD, GOLD_DARK, false)}) {
     label(time, 21, done ? t->accent : t->paper);
     label(hash, 13, t->muted);
   }
@@ -154,8 +154,8 @@ void gui_reward(const char *title, const char *name, const char *line, const cha
         .floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 94, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
                      .offset = {f->game.x + f->game.w / 2, f->game.y + f->game.h * 0.97f}, .attachPoints = {.element = CLAY_ATTACH_POINT_CENTER_BOTTOM, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
         .layout = {.padding = {gui_px(18), gui_px(18), gui_px(8), gui_px(10)}, .childGap = gui_px(3), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
-        .backgroundColor = gui_rgba(t->ink, 235), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(10)), .border = {.color = gui_rgb(t->accent), .width = CLAY_BORDER_OUTSIDE(gui_px(2))}}) {
-    label(name[0] ? name : title, name[0] ? 24 : 19, t->accent);
+        .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD, true)}) {
+    CLAY_TEXT(gui_str("%s", name[0] ? name : title), title_line(name[0] ? 19 : 16, t->hi));
     if (line[0]) label(line, 18, t->paper);
     if (hint[0]) label(hint, 18, t->accent);
     if (status[0]) label(status, 16, t->paper);
@@ -167,10 +167,10 @@ int gui_lost(int *sel, bool again, const char *why_not, const char *const lines[
   float need_h = 40 + 40 + 26.0f * (float)n + 24 + LOST_ACTIONS * ROW_H + (why_not ? 28 : 0) + (f->hints ? 30 : 0) + 70, need_w = 470;
   gui_begin(fminf(gui_display_scale() * 1.5f, fminf(f->game.h / need_h, f->w / need_w)));
   int tapped = GUI_NONE;
-  CLAY({.id = CLAY_ID("Dim"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}, .backgroundColor = gui_rgba(t->ink, 215)}) {
-    CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(440))}, .padding = {gui_px(18), gui_px(18), gui_px(16), gui_px(14)}, .childGap = gui_px(12), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
-          .backgroundColor = gui_rgba(t->ink, 240), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(10)), .border = {.color = gui_rgb(t->accent), .width = CLAY_BORDER_OUTSIDE(gui_px(2))}}) {
-      label("GAME OVER", 34, t->accent);
+  CLAY({.id = CLAY_ID("Dim"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}, .backgroundColor = {12, 8, 4, 190}}) {
+    CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(450))}, .padding = {gui_px(24), gui_px(24), gui_px(18), gui_px(18)}, .childGap = gui_px(12), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
+          .backgroundColor = gui_rgb(t->ink), .userData = gui_look(LOOK_PANEL, GOLD, false)}) {
+      CLAY_TEXT(CLAY_STRING("GAME OVER"), title_line(28, t->hi));
       CLAY({.layout = {.layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(5), .childAlignment = {.x = CLAY_ALIGN_X_CENTER}}}) {
         for (int i = 0; i < n; i++) label(lines[i], i ? 16 : 20, i ? t->muted : t->paper);
       }
@@ -189,8 +189,8 @@ void gui_race_results(const char *title, const char *const lines[], int n, const
         .floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 95, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
                      .offset = {f->game.x + f->game.w / 2, f->game.y + f->game.h * 0.12f}, .attachPoints = {.element = CLAY_ATTACH_POINT_CENTER_TOP, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
         .layout = {.padding = {gui_px(22), gui_px(22), gui_px(12), gui_px(14)}, .childGap = gui_px(6), .layoutDirection = CLAY_TOP_TO_BOTTOM, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}},
-        .backgroundColor = gui_rgba(t->ink, 235), .cornerRadius = CLAY_CORNER_RADIUS(gui_px(10)), .border = {.color = gui_rgb(t->accent), .width = CLAY_BORDER_OUTSIDE(gui_px(2))}}) {
-    label(title, 22, t->accent);
+        .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD, true)}) {
+    CLAY_TEXT(gui_str("%s", title), title_line(19, t->hi));
     for (int i = 0; i < n; i++) label(lines[i], 18, i ? t->paper : t->accent);
   }
 }

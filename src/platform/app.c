@@ -1807,7 +1807,7 @@ static const char *nat_name(NatKind k) {
 // The rules that are on, each after a comma.
 static const char *rules_text(int rules) {
   static char out[120];
-  static const char *const names[2][4] = {{"Hero-Mode", "Seelenband", "Chaos-Truhen", "Musik-Shuffle"}, {"hero mode", "shared hearts", "chaos chests", "music shuffle"}};
+  static const char *const names[2][4] = {{"Heldenmodus", "Seelenband", "Chaos-Truhen", "Musik mischen"}, {"hero mode", "shared hearts", "chaos chests", "music shuffle"}};
   out[0] = 0;
   for (int i = 0; i < 4; i++) if (rules >> i & 1) { size_t n = strlen(out); snprintf(out + n, sizeof out - n, ", %s", names[menu_english][i]); }
   return out;
@@ -2408,7 +2408,7 @@ static void race_told(void) {
   show_status(said);
   if (race_state() == RACE_DONE) race_ui.results_until = SDL_GetTicks() + SHOWN_MS;
 }
-static void race_says_no(void) { show_status(TR("Im Race-Modus gesperrt", "Closed in race mode")); }
+static void race_says_no(void) { show_status(TR("Im Rennmodus gesperrt", "Closed in race mode")); }
 static bool race_shown(void) { return race_on() && playing && !ui_layer; }
 static void race_draw(const GuiFrame *f) {
   char t[16], code[40];
@@ -3933,9 +3933,9 @@ static const struct { const char *label[2], *about[2]; } row_text[ROW_ACTIONS] =
     "Mixes small keys, boss keys, maps and compasses of all 16 dungeons among all places. A key only fits its own dungeon but can lie anywhere, in the other world, too. All doors can always be opened."}},
   [SETUP_SHOPS] = {{"Läden & Preise", "Shops & prices"}, {"Lynna-Laden, Horon-Laden, Syrups Hütte und der Markt von Subrosia: Der erste Kauf jeder Ware ist ein gemischter Fund und kostet 10 bis 300 Rubine (oder Erz). Danach gibt es dort wieder Herzen, Bomben, Schilde und Tränke wie im Original.",
     "Lynna shop, Horon shop, Syrup's hut and the market of Subrosia: the first of each of the goods is a mixed find for 10 to 300 rupees (or ore). After that they sell hearts, bombs, shields and potions as always."}},
-  [SETUP_GIFTS] = {{"NPC-Geschenke & Spiele", "Gifts & minigames"}, {"Mischt, was dir Leute geben oder beibringen: Saatbeutel vom Maku-Baum, Schaufel, Zoras Flossen, die drei Harfenlieder und die vier Jahreszeiten, dazu die besonderen Waren der Läden und die Gewinne der Minispiele.",
+  [SETUP_GIFTS] = {{"Geschenke & Minispiele", "Gifts & minigames"}, {"Mischt, was dir Leute geben oder beibringen: Saatbeutel vom Maku-Baum, Schaufel, Zoras Flossen, die drei Harfenlieder und die vier Jahreszeiten, dazu die besonderen Waren der Läden und die Gewinne der Minispiele.",
     "Mixes what people give or teach you: the Maku Tree's Seed Satchel, the Shovel, Zora's Flippers, the harp's three tunes and the four seasons, and also the shops' special goods and the minigames' prizes."}},
-  [SETUP_BOSSES] = {{"Boss-Drops & Essenzen", "Boss drops & essences"}, {"Mischt die Herzcontainer der 16 Dungeon-Bosse und die acht Essenzen jeder Welt. Eine Essenz, die du woanders findest, zählt, sobald du am Ende ihres Dungeons warst.",
+  [SETUP_BOSSES] = {{"Boss-Beute & Essenzen", "Boss drops & essences"}, {"Mischt die Herzcontainer der 16 Dungeon-Bosse und die acht Essenzen jeder Welt. Eine Essenz, die du woanders findest, zählt, sobald du am Ende ihres Dungeons warst.",
     "Mixes the heart containers of the 16 dungeon bosses and each world's eight essences. An essence found elsewhere counts once you have been at the end of its dungeon."}},
   [SETUP_GASHA] = {{"Gasha-Nüsse", "Gasha nuts"}, {"Die ersten fünf Gasha-Nüsse, die du in jeder Welt erntest, enthalten gemischte Funde statt Ring, Herzteil oder Rubinen. Nötiges liegt dort nie, sie sind reine Zugabe.",
     "The first five Gasha nuts you harvest in each world hold mixed finds instead of a ring, a piece of heart or rupees. Nothing you need is ever in them."}},
@@ -3963,20 +3963,20 @@ static const struct { const char *label[2], *about[2]; } row_text[ROW_ACTIONS] =
     "Fast: all enemies and bosses move, shoot and jump about 45 % faster. Link, traps, puzzles and music stay as they are."}},
   [SETUP_TRADES] = {{"Tauschquest & freie Herzteile", "Trades & heart pieces"}, {"Mischt beide Tauschketten (Poe-Uhr bis Zerbrochenes Schwert, Cuccodex bis Grammofon) und alle freien Herzteile. Tauscher wollen ihr Ding wie im Original sehen, geben aber einen gemischten Fund her. Was du tauschst, behältst du.",
     "Mixes both trading sequences (Poe Clock to Broken Sword, Cuccodex to Phonograph) and all free pieces of heart. Traders still want to see their thing, but give a mixed find. What you trade you keep."}},
-  [SETUP_RACE] = {{"Race-Modus", "Race mode"}, {"Stoppuhr vom ersten Schritt bis zum Sieg über Ganon, danach Rangliste. Aus sind: spoiler.txt, Save-States, F5-Sprung, Notfall-Warp, Vorspulen, Cheats und Mods, die das Spiel ändern. Alle sehen denselben Seed-Code. Aufgeben hebt die Sperren auf.",
+  [SETUP_RACE] = {{"Rennmodus", "Race mode"}, {"Stoppuhr vom ersten Schritt bis zum Sieg über Ganon, danach Rangliste. Aus sind: spoiler.txt, Speicherplätze, F5-Sprung, Notfall-Warp, Vorspulen, Cheats und Mods, die das Spiel ändern. Alle sehen denselben Seed-Code. Aufgeben hebt die Sperren auf.",
     "A clock from the first step until Ganon falls, then a ranking. Off are: spoiler.txt, save states, F5 jump, emergency warp, fast-forward, cheats and mods that change the game. All see the same seed code. Giving up lifts the locks."}},
   [SETUP_GOAL] = {{"Essenz-Ziel", "Essence goal"}, {"So viele Essenzen will der Maku-Baum für den Maku-Samen und damit das Finale. Pro Welt: 1 bis 8 in jeder. Gesamt: 1 bis 16 aus beiden zusammen. Zufällig: Der Seed lost 4 bis 14 aus. Tracker und Maku-Baum nennen die Zahl.",
     "So many essences the Maku Tree wants for the Maku Seed, and so for the finale. Per world: 1 to 8 in each. Total: 1 to 16 of both together. Random: the seed draws 4 to 14. The tracker and the Maku Tree tell the number."}},
   [SETUP_GOAL_N] = {{"Anzahl", "Number"}, {"Links und Rechts ändern die Zahl der Essenzen.", "Left and right change the number of essences."}},
-  [SETUP_HERO] = {{"Hero-Mode", "Hero mode"}, {"Für Könner: Aus Gras, Krügen und Gegnern kommen keine Herzen mehr, und Herz-Ringe und gekaufte Herzen heilen nicht. Nur Feen und Tränke helfen. Jeder Treffer zählt doppelt, zusätzlich zum Gegner-Schaden.",
+  [SETUP_HERO] = {{"Heldenmodus", "Hero mode"}, {"Für Könner: Aus Gras, Krügen und Gegnern kommen keine Herzen mehr, und Herz-Ringe und gekaufte Herzen heilen nicht. Nur Feen und Tränke helfen. Jeder Treffer zählt doppelt, zusätzlich zum Gegner-Schaden.",
     "For experts: grass, pots and enemies drop no hearts, and heart rings and bought hearts don't heal. Only fairies and potions help. Every hit counts twice, on top of the enemy damage."}},
   [SETUP_HEARTS] = {{"Koop-Seelenband", "Shared hearts"}, {"Eine Lebensleiste für alle, die verbunden sind. Wird einer getroffen, verlieren alle. Heilt sich einer oder findet ein Herzteil, haben alle etwas davon. Fällt sie auf null, fallen alle.",
     "One bar of life for all who are connected. When one is hit, all lose. When one heals or finds a piece of heart, all gain. When it is empty, all fall."}},
   [SETUP_CHAOS] = {{"Chaos-Truhen", "Chaos chests"}, {"Etwa jede 10. bis 15. Truhe hat es in sich: Rubinregen, eine Fee, Windeseile, 8 Sekunden verkehrte Steuerung, ungebetener Besuch oder eine Reise in die andere Welt. Was in der Truhe liegt, bekommst du trotzdem.",
     "About every 10th to 15th chest has more in it: a rain of rupees, a fairy, great speed, 8 seconds of reversed controls, unasked company or a trip to the other world. You still get what is in the chest."}},
-  [SETUP_PVP] = {{"Friendly Fire / PvP", "Friendly fire / PvP"}, {"Eure Waffen treffen euch gegenseitig: Schwert, Bomben, Glutkerne und Somaria-Stab kosten Herzen, Bumerang, Duft- und Arkanumkerne betäuben, Sturmkerne wirbeln weg. Harte Treffer und ein K.o. kosten Rubine, die am Boden liegen bleiben. Nur der Host schaltet um, jederzeit. Im Boss-Rush und im Versus-Rennen gesperrt.",
+  [SETUP_PVP] = {{"Friendly Fire / PvP", "Friendly fire / PvP"}, {"Eure Waffen treffen euch gegenseitig: Schwert, Bomben, Glutkerne und Somaria-Stab kosten Herzen, Bumerang, Duft- und Arkanumkerne betäuben, Sturmkerne wirbeln weg. Harte Treffer und ein K.o. kosten Rubine, die am Boden liegen bleiben. Nur der Host schaltet um, jederzeit. Im Boss-Rush und beim Gegeneinander gesperrt.",
     "Your weapons hit each other: sword, bombs, Ember Seeds and the Cane of Somaria cost hearts, boomerang, Scent and Mystery Seeds stun, Gale Seeds blow away. Hard hits and a knockout cost rupees, which lie on the ground. Only the host switches it, at any time. Closed in the boss rush and the versus race."}},
-  [SETUP_MUSIC] = {{"Musik-Shuffle", "Music shuffle"}, {"Mischt die Musik beider Spiele: In Lynna-Stadt kann das Lied eines Dungeons aus Seasons laufen. Der Seed bestimmt, was wo spielt. Kurze Melodien und Szenen bleiben. Braucht beide Spiele.",
+  [SETUP_MUSIC] = {{"Musik mischen", "Music shuffle"}, {"Mischt die Musik beider Spiele: In Lynna-Stadt kann das Lied eines Dungeons aus Seasons laufen. Der Seed bestimmt, was wo spielt. Kurze Melodien und Szenen bleiben. Braucht beide Spiele.",
     "Shuffles the music of both games: a dungeon tune of Seasons may play in Lynna City. The seed decides what plays where. Jingles and scenes stay. Needs both games."}},
   [SETUP_COPY] = {{"Code kopieren", "Copy code"}, {"Legt Seed, Modus und alle Schalter als kurzen Code (ORC12-...) in die Zwischenablage. Wer ihn einfügt, spielt genau dasselbe. Ohne Seed wird erst einer gewürfelt.",
     "Puts the seed, the mode and all switches as a short code (ORC12-...) on the clipboard. Whoever pastes it plays exactly the same. Without a seed one is rolled first."}},
@@ -3996,7 +3996,7 @@ static const struct { const char *label[2], *about[2]; } row_text[ROW_ACTIONS] =
     "There are no games here yet. Choose your own ROM of Oracle of Ages or Oracle of Seasons (USA or Europe, .gbc or .zip). After that you are back here."}},
   [START_NORMAL] = {{"Normales Spiel fortsetzen", "Continue normal game"}, {"Macht mit deinem letzten normalen Spielstand weiter.", "Goes on with your last normal save."}},
   [START_RANDO] = {{"Randomizer fortsetzen", "Continue randomizer"}, {"Zeigt alle begonnenen Durchgänge mit Modus, Seed, Fortschritt und Spielzeit. Such dir einen aus und spiel weiter. Gibt es nur einen, geht es sofort los.", "Shows all runs you have begun, with mode, seed, progress and time played. Choose one and go on. With only one it starts at once."}},
-  [START_NEW] = {{"Neues Spiel & Randomizer", "New game & randomizer"}, {"Modus, Presets und Optionen wählen, allein spielen oder eine Lobby öffnen. Vorhandene Spielstände bleiben erhalten.", "Choose mode, presets and options, play alone or open a lobby. Saves you have are kept."}},
+  [START_NEW] = {{"Neues Spiel & Randomizer", "New game & randomizer"}, {"Modus, Schnellauswahl und Optionen wählen, allein spielen oder eine Lobby öffnen. Vorhandene Spielstände bleiben erhalten.", "Choose mode, presets and options, play alone or open a lobby. Saves you have are kept."}},
   [START_FILES] = {{"Spielstände & Einstellungen", "Saves & settings"}, {"Spielstände, ROMs, Steuerung, Bild und Ton.", "Saves, ROMs, controls, picture and sound."}},
   [START_QUIT] = {{"Beenden", "Quit"}, {"Schließt das Programm.", "Closes the program."}},
   [MULTI_HERO] = {{"Charakter", "Character"}, {"Als wer du unterwegs bist. Nur das Aussehen ändert sich, und alle Mitspieler sehen es. Enter zeigt alle Charaktere.", "Who you go about as. Only the looks change, and everybody sees them. Enter shows all characters."}},
@@ -4012,12 +4012,12 @@ static const struct { const char *name[2], *who[2], *how[2]; } heroes[HEROES] = 
   [HERO_FARORE] = {{"Farore", "Farore"}, {"Orakel der Geheimnisse", "Oracle of Secrets"}},
   [HERO_ZELDA] = {{"Prinzessin Zelda", "Princess Zelda"}, {"Prinzessin von Hyrule", "Princess of Hyrule"}},
   [HERO_IMPA] = {{"Impa", "Impa"}, {"Zeldas Amme und Beschützerin", "Zelda's nurse and guardian"}},
-  [HERO_SHADOW] = {{"Shadow Link", "Shadow Link"}, {"Dein Schatten, mit jeder von Links Bewegungen", "Your shadow, with every move of Link's"}, {"Meistere die Dunkelheit in den Tiefen eines Dungeons.", "Master the darkness in the depths of a dungeon."}},
+  [HERO_SHADOW] = {{"Schatten-Link", "Shadow Link"}, {"Dein Schatten, mit jeder von Links Bewegungen", "Your shadow, with every move of Link's"}, {"Meistere die Dunkelheit in den Tiefen eines Dungeons.", "Master the darkness in the depths of a dungeon."}},
   [HERO_VERAN] = {{"Veran", "Veran"}, {"Die Zauberin der Schatten", "The Sorceress of Shadows"}, {"Besiege die Herrscherin der Schatten in Ages.", "Defeat the mistress of shadows in Ages."}},
   [HERO_ONOX] = {{"Onox", "Onox"}, {"Der General der Finsternis", "The General of Darkness"}, {"Bezwinge den General der Finsternis in Seasons.", "Overcome the general of darkness in Seasons."}},
   [HERO_TWINROVA] = {{"Twinrova", "Twinrova"}, {"Eine der Hexenschwestern", "One of the witch sisters"}, {"Vollende das wahre gemeinsame Finale.", "Complete the true shared finale."}},
   [HERO_GOLD] = {{"Link in Gold", "Link in gold"}, {"Die Tunika derer, die Ganon bezwungen haben.", "The tunic of those who beat Ganon."}, {"Erfolg \"Das wahre Finale\": Besiege Ganon.", "Achievement \"The true finale\": defeat Ganon."}},
-  [HERO_BLACK] = {{"Link in Schwarz", "Link in black"}, {"Für alle, die im Hero-Mode bestanden haben.", "For those who came through hero mode."}, {"Erfolg \"Echter Held\": Schaffe einen Randomizer im Hero-Mode.", "Achievement \"A true hero\": finish a randomizer in hero mode."}},
+  [HERO_BLACK] = {{"Link in Schwarz", "Link in black"}, {"Für alle, die im Heldenmodus bestanden haben.", "For those who came through hero mode."}, {"Erfolg \"Echter Held\": Schaffe einen Randomizer im Heldenmodus.", "Achievement \"A true hero\": finish a randomizer in hero mode."}},
   [HERO_VIOLET] = {{"Link in Violett", "Link in violet"}, {"Neunzehn Kämpfe, eine Farbe.", "Nineteen fights, one colour."}, {"Erfolg \"Einer nach dem anderen\": Schaffe den Boss-Rush.", "Achievement \"One after the other\": finish the boss rush."}},
   [HERO_WHITE] = {{"Link in Weiß", "Link in white"}, {"Ein ganzer Daily Seed an einem Stück Stoff.", "A whole daily seed in a piece of cloth."}, {"Erfolg \"Tagewerk\": Beende einen Daily Seed.", "Achievement \"A day's work\": finish a daily seed."}},
   [HERO_PINK] = {{"Link in Rosa", "Link in pink"}, {"Für Freunde, die sich ein Herz geteilt haben.", "For friends who shared a heart."}, {"Erfolg \"Ein Herz und eine Seele\": Schafft einen Durchgang mit Koop-Seelenband.", "Achievement \"One heart, one soul\": finish a run with shared hearts."}},
@@ -4327,7 +4327,7 @@ static void run_rows(MultiplayerMenu *m, int action[MULTI_ROWS]) {
     else {
       n = snprintf(r->sub, sizeof r->sub, TR("Essenzen %d", "Essences %d"), e->essences);
       if (e->goal) n += snprintf(r->sub + n, sizeof r->sub - (size_t)n, "/%d", e->goal);
-      n += snprintf(r->sub + n, sizeof r->sub - (size_t)n, "   Checks %d/%d", e->found, e->all);
+      n += snprintf(r->sub + n, sizeof r->sub - (size_t)n, TR("   Fundorte %d/%d", "   Checks %d/%d"), e->found, e->all);
     }
     snprintf(r->sub + n, sizeof r->sub - (size_t)n, TR("   %d:%02d Std.   %s", "   %d:%02d h   %s"), minutes / 60, minutes % 60, when);
     r = add_row(m, action, RUN_DROP + i, true);
@@ -4881,7 +4881,7 @@ static void multi_refresh(int action[MULTI_ROWS]) {
         "Allein: Ages und Seasons teilen sich einen Topf. Was du in Labrynna brauchst, kann in einer Truhe in Holodrum liegen und umgekehrt.",
         "Ihr spielt dieselben beiden Welten zusammen. Was einer findet, bekommen alle, und jede Truhe, Tür und jeder Schalter zählt für jeden.",
         "Jeder hat ein eigenes Ages und Seasons. Was du findest, kann jedem gehören und kommt von selbst bei ihm an, auch wenn er gerade nicht da ist.",
-        "Ein Wettrennen: Jeder spielt denselben Seed für sich, alle zur selben Zeit. Wer Ganon zuerst besiegt, gewinnt. Der Race-Modus ist dabei immer an.",
+        "Ein Wettrennen: Jeder spielt denselben Seed für sich, alle zur selben Zeit. Wer Ganon zuerst besiegt, gewinnt. Der Rennmodus ist dabei immer an.",
         "19 Kämpfe in vier Akten, von Aquamentus bis Ganon, auf Zeit. Du beginnst mit 5 Herzen und einfacher Ausrüstung. Nach jedem Sieg kommen 2 Herzen zurück, und auf drei Podesten liegen Belohnungen. Jeder Spieler hat seine eigenen drei und wählt eine."}, {
         "Both games as they were, but linked: items, rings and rupees travel with Link. Alone or together in one world. Nothing is mixed.",
         "Alone: Ages and Seasons share one pool. What you need in Labrynna may lie in a chest in Holodrum, and the other way round.",
@@ -5587,12 +5587,12 @@ static const struct { const char *name[2]; uint8_t treasure, picture; Track what
    {{"Bumerang", "Boomerang"}, 0x06, 0x1c, TRACK_BOOMERANG}, {{"Saatbeutel", "Seed Satchel"}, 0x19, 0x20, TRACK_SATCHEL}, {{"Schaufel", "Shovel"}, 0x15, 0x1b, TRACK_HAVE}, {{"Bomben", "Bombs"}, 0x03, 0x05, TRACK_HAVE}}};
 
 // A thing's picture out of the ROM, in the colours the game has its sprites in and with a bright rim, so it stands out from any
-// ground. Without the thing: its shape in greys, darker but plain to see. slot: ICON_ and up.
+// ground. Without the thing: its shape in browns, darker but plain to see. slot: ICON_ and up.
 enum { ICON_TRACKED = 16, ICON_DUNGEON = ICON_TRACKED + 2 * TRACKED, ICON_WORLD = ICON_DUNGEON + 16, ICON_DOORS = 96, ICON_SIZE = 18 };
 static SDL_Texture *track_icon(int slot, int g, int picture, bool lit) {
   const Picture *p = picture_of(g, picture);
   if (!p) return NULL;
-  static const uint8_t grey[3][3] = {{150, 158, 178}, {104, 112, 134}, {62, 70, 92}};
+  static const uint8_t grey[3][3] = {{158, 136, 98}, {112, 90, 58}, {70, 52, 32}};
   uint8_t kind[ICON_SIZE][ICON_SIZE] = {{0}}, rgba[ICON_SIZE * ICON_SIZE * 4] = {0};
   for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
     const uint8_t *row = p->tiles + x / 8 * 32 + y * 2;
@@ -5604,7 +5604,7 @@ static SDL_Texture *track_icon(int slot, int g, int picture, bool lit) {
     int c = kind[y][x];
     if (c) { memcpy(out, lit ? sprite_colours[p->palette & 7][c - 1] : grey[c - 1], 3); out[3] = 255; continue; }
     bool rim = (y && kind[y - 1][x]) || (x && kind[y][x - 1]) || (y + 1 < ICON_SIZE && kind[y + 1][x]) || (x + 1 < ICON_SIZE && kind[y][x + 1]);
-    if (rim) { out[0] = out[1] = out[2] = lit ? 255 : 120; out[3] = lit ? 230 : 110; }
+    if (rim) { memcpy(out, lit ? (const uint8_t[]){255, 246, 216} : (const uint8_t[]){20, 12, 6}, 3); out[3] = lit ? 230 : 150; }
   }
   return gui_picture(slot, rgba, ICON_SIZE, ICON_SIZE, (uint32_t)(1 + picture * 4 + g * 2 + lit + (is_ages(playing) ? 0x1000 : 0)));
 }
@@ -5693,7 +5693,7 @@ static void hint_offer(Checklist *c) {
   if (!c->sells) hint_sure = false;
   c->sure = hint_sure;
   if (SDL_GetTicks() < hint_said.until) snprintf(note, sizeof note, "%s", hint_said.text);
-  else if (!rando_sells_hints()) snprintf(note, sizeof note, "%s", TR("Im Race-Modus und im Daily Seed gibt es keine gekauften Hinweise.", "In race mode and with a daily seed no hints are sold."));
+  else if (!rando_sells_hints()) snprintf(note, sizeof note, "%s", TR("Im Rennmodus und im Daily Seed gibt es keine gekauften Hinweise.", "In race mode and with a daily seed no hints are sold."));
   else if (!open) snprintf(note, sizeof note, "%s", TR("Gerade nicht möglich.", "Not possible right now."));
   else if (rupees < HINT_PRICE) snprintf(note, sizeof note, TR("Dafür fehlen dir noch %d Rubine.", "You need %d more rupees."), HINT_PRICE - rupees);
   else snprintf(note, sizeof note, TR("Enter/A. Nennt ein wichtiges Item, das du jetzt schon holen kannst. Du hast %d Rubine.", "Enter/A. Names something important you can get right now. You have %d rupees."), rupees);
@@ -5735,7 +5735,7 @@ static void checklist_fill(int page) {
   c->scroll = hint_at;
   if (page == CHECK_ITEMS) {
     if (rando_on()) snprintf(c->note, sizeof c->note, "%s", TR("Wartet: schon gefunden. Link bekommt es, sobald er in diese Welt kommt.", "Waits: found already. Link gets it as soon as he comes to that world."));
-    else snprintf(c->note, sizeof c->note, "%s", TR("Checks: Truhen, Schlüssel, Boss-Belohnungen und alles, was es nur einmal gibt.", "Checks: chests, keys, what bosses leave, and everything there is only once."));
+    else snprintf(c->note, sizeof c->note, "%s", TR("Fundorte: Truhen, Schlüssel, Boss-Belohnungen und alles, was es nur einmal gibt.", "Checks: chests, keys, what bosses leave, and everything there is only once."));
     return;
   }
   if (page == CHECK_TRADES) {

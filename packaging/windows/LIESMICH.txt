@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.4.2
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.4.3
 =======================================================
 
 START
@@ -101,7 +101,7 @@ eigenen Spruch. Jeder Hinweis steht danach bei allen Mitspielern unter
 "Hinweise".
 Dort lässt sich auch einer kaufen: Für 50 Rubine nennt das Spiel ein wichtiges
 Item, das du jetzt schon holen kannst, und seinen genauen Fundort. Im
-Race-Modus und im Daily Seed geht das nicht.
+Rennmodus und im Daily Seed geht das nicht.
 
 ITEMS AUS DER ANDEREN WELT (RANDOMIZER)
 Ist "Cross-Items nutzbar" eingeschaltet, stehen die Items der anderen Welt
@@ -140,7 +140,7 @@ Finale (Veran, Onox, dann Twinrova und Ganon):
 Die Zahl nennen der Maku-Baum, der Tracker und die spoiler.txt.
 
 RACE-MODUS UND GEGENEINANDER (RANDOMIZER)
-Der Schalter "Race-Modus" macht aus jedem Durchgang ein Rennen, allein, im Koop
+Der Schalter "Rennmodus" macht aus jedem Durchgang ein Rennen, allein, im Koop
 oder im Multiworld. Mit dem Modus "Gegeneinander" spielt jeder denselben Seed für
 sich, dort ist er immer an.
   Uhr:       unten links im Bild und im Pausemenü. Sie läuft vom ersten Schritt
@@ -151,7 +151,7 @@ sich, dort ist er immer an.
              und Mods, die das Spiel ändern. Speichern im Spiel geht wie immer.
   Ergebnis:  Im Ziel sehen alle die Rangliste mit Zeiten. Im Koop kommen alle
              gemeinsam an.
-  Aufgeben:  Pause > "Race aufgeben", zweimal auswählen. Die Uhr stoppt, und alle
+  Aufgeben:  Pause > "Rennen aufgeben", zweimal auswählen. Die Uhr stoppt, und alle
              Sperren fallen weg, auch der Notfall-Warp geht dann wieder.
 
 DAILY SEED UND BOSS-RUSH
@@ -180,12 +180,12 @@ Mantel, Bumerang und Somaria-Stab stehen in der anderen Welt rechts neben dem
 Item-Menü (Q / E oder L / R). Ringe wechselst du unter Pause > "Ringe".
 
 ZUSATZREGELN IM SETUP
-  Hero-Mode:       Gras, Krüge und Gegner geben keine Herzen, Herz-Ringe und
+  Heldenmodus:       Gras, Krüge und Gegner geben keine Herzen, Herz-Ringe und
                    gekaufte Herzen heilen nicht (es gibt 10 Rubine zurück). Nur
                    Feen und Tränke helfen. Doppelter Schaden.
   Koop-Seelenband: Eine Lebensleiste für alle, die verbunden sind.
   Chaos-Truhen:    Etwa jede 10. bis 15. Truhe löst zusätzlich etwas aus.
-  Musik-Shuffle:   Mischt die Musik beider Spiele, je nach Seed.
+  Musik mischen:   Mischt die Musik beider Spiele, je nach Seed.
 Der Host schaltet sie für alle. Sie gelten auch im normalen Spiel.
 
 SETUP-CODE
@@ -308,14 +308,18 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.4.2
+NEW IN 1.4.3
+  All menus have a new look: gold frames, wood, parchment and bookmarks.
+  1.4.3 and 1.4.2 can play together.
+
+IN 1.4.2
   Seed trees: in the randomizer all of them are grown from the beginning and
     full at every visit, in every season.
   Pause > Items & checklist > Entrances: what is behind the 16 dungeon
     entrances, ??? until somebody has gone in. Shared in co-op.
   Owls and bought hints name the next important thing you can get right now,
     and exactly where it lies.
-  Everybody needs 1.4.2.
+  Everybody needs 1.4.2 or newer.
 
 IN 1.4.1
   Switching friendly fire off counts at once: stunned players get up, and no

@@ -213,7 +213,7 @@ so everyone gets their own. Changing a packet means raising the version in `net.
 
 Started without arguments the app shows its start page (`run_start` in `app.c`): go on with the last randomizer run or the
 usual saves, set up a new game, join a lobby, the name, and the launcher behind "Spielstände & Einstellungen".
-This hub, the setup and the multiplayer page are drawn by `src/gui/hub.c` (Poppins, dark glass over the two games' title
+This hub, the setup and the multiplayer page are drawn by `src/gui/hub.c` (a framed board over the two games' title
 screens: `titles_load` runs each installed ROM up to its title once, `src/game/title.c`, and keeps `title.rgb` beside it; without a ROM its half is a gradient); `multi_refresh` fills its rows, each with a
 line and a column for the arrows. `gui_set_hub` gives the launcher's older pages the same look while no game runs. With more
 than one player the host first opens the lobby and nothing is sent about the game until he starts (`start.open` in
@@ -611,7 +611,8 @@ warning, when they are missing).
   `settings.c`, `controls.c`, `syncui.c`), the touch controls' layout and hit areas (`touch.c`, in
   game pixels), and the screen filters. Keys, pads and taps all go through the same `*_press` functions.
 - `src/gui/`: the menus drawn at the screen's resolution, over the game: Clay lays them out, SDL
-  draws them in VT323 (`gui.c`). `widgets.c` holds the shared pieces (rows, headers, tabs, pages,
+  draws them (`gui.c`): Alegreya Sans, headings in Almendra, VT323 on the touch controls. `look.c` dresses the elements: frames, wood, parchment, plaques, bars and
+  the pointer, all in whole ornament pixels, chosen by `.userData = gui_look(...)`. `widgets.c` holds the shared pieces (rows, headers, tabs, pages,
   lists); each screen has its own file (`pause.c` also has the message and the sync wait,
   `home.c`, `slots.c`, `settings.c`, `controls.c`, `sync.c`), `pad.c` draws the touch controls,
   and `screens.h` is what the app calls. A tap moves the selection and becomes the same button a key would give. Tests tap rows
@@ -630,7 +631,7 @@ warning, when they are missing).
 - `third_party/xbrz/`, `third_party/hqx/`: the two pixel-art scalers (GPLv3 and LGPL 2.1) behind
   the XBRZ and HQX screen filters, wrapped by `src/ui/upscale.cpp`.
 - `third_party/clay/`, `third_party/stb/`, `third_party/fonts/`: the layout library (zlib), the
-  font rasteriser (public domain) and VT323 (OFL) behind `src/gui/`; the font is embedded at build
+  font rasteriser (public domain) and the fonts VT323, Alegreya Sans and Almendra (OFL) behind `src/gui/`; they are embedded at build
   time by `cmake/embed.cmake`. Each folder's `README.md`
   lists what was changed locally.
 - `tools/`: generators and the audits run on every change.

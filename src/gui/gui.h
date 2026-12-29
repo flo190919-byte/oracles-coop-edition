@@ -1,6 +1,6 @@
 #pragma once
 // Menus drawn at the screen's own resolution, over the game picture: Clay lays them out, SDL draws
-// them, in VT323. Everything is in render pixels; the screens size things in design points times
+// them. Everything is in render pixels; the screens size things in design points times
 // the frame's scale (gui_px). The game-pixel canvas in src/ui stays for the touch overlay.
 #include <SDL3/SDL.h>
 #include <stdbool.h>
@@ -8,8 +8,7 @@
 #include "clay.h"
 #include "ui/ui.h"
 
-// The calm theme. The shared colours come from the owner's palette, the highlight and accent from
-// each game's box cover (Ages blue, Seasons orange). Every text colour clears 4.5:1 on what it sits on.
+// The colours of a page, see gui_theme. Every text colour clears 4.5:1 on what it sits on.
 typedef struct {
   UiColor ink;          // page background
   UiColor paper;        // text
@@ -26,9 +25,9 @@ typedef struct {
 
 void gui_theme(GuiTheme *t, bool ages);
 
-// The start hub's look: Poppins, dark glass over the games' title screens, gold and emerald. While it is on (until the next call) the
-// pages drawn by gui/widgets.h take it on, too, and gui_begin paints the picture behind them.
-enum { FONT_VT323, FONT_TEXT, FONT_BOLD, FONTS };
+// All pages: Alegreya Sans, headings in Almendra, frames and boards of gui/look.h. The hub, while it is on (until the next call), stands
+// before the games' title screens: gui_begin paints them behind the page.
+enum { FONT_VT323, FONT_TEXT, FONT_BOLD, FONT_TITLE, FONTS };
 void gui_theme_hub(GuiTheme *t);
 void gui_set_hub(bool on);
 bool gui_hub(void);
@@ -55,6 +54,7 @@ float gui_scale(void);
 uint16_t gui_px(float points);
 // Width in pixels of s on one line at this size.
 uint16_t gui_text_width(const char *s, float points);
+uint16_t gui_width(const char *s, int font, float points);
 // render pixels per point the display asks for (1 on a plain desktop, about 3 on a phone)
 float gui_display_scale(void);
 
@@ -75,7 +75,7 @@ Clay_String gui_str(const char *fmt, ...) SDL_PRINTF_VARARG_FUNC(1);
 Clay_Color gui_rgb(UiColor c);
 Clay_Color gui_rgba(UiColor c, uint8_t alpha);
 Clay_TextElementConfig *gui_text(float points, UiColor c);
-// The face of the pages drawn now, and how big it is beside VT323, which runs narrow.
+// The face of the pages, and how big it is beside VT323, for which the pages' sizes were chosen.
 uint16_t gui_page_font(void);
 float gui_page_font_size(void);
 // Drawn at once, outside any frame: text centred on (cx, cy) by its capitals, size in pixels.

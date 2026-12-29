@@ -18,7 +18,9 @@
 Clay_Color gui_clear(void);
 // One line of text that never wraps.
 Clay_TextElementConfig *text_line(float points, UiColor c);
-// A label set in small capitals' place: muted and letter-spaced.
+// A heading.
+Clay_TextElementConfig *title_line(float points, UiColor c);
+// Letter-spaced.
 Clay_TextElementConfig *text_spaced(float points, UiColor c, float spacing);
 void label(const char *s, float points, UiColor c);
 
@@ -96,8 +98,8 @@ float page_scale(const GuiFrame *f);
 // A full-screen page: the theme's background, one column centred inside the safe area.
 //   gui_begin(page_scale(f)); PAGE(t, f) { header(...); LIST("Name") { rows } }
 Clay_ElementDeclaration page_box(const GuiTheme *t, const GuiFrame *f);
-Clay_ElementDeclaration column_box(void);
-#define PAGE(t, f) CLAY(page_box((t), (f))) CLAY(column_box())
+Clay_ElementDeclaration column_box(const GuiTheme *t);
+#define PAGE(t, f) CLAY(page_box((t), (f))) CLAY(column_box(t))
 // A list that scrolls (drag, wheel) inside the rest of the page.
 Clay_ElementDeclaration list_box(Clay_ElementId id);
 #define LIST(name) CLAY(list_box(CLAY_ID(name)))

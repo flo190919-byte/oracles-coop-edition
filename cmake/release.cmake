@@ -39,7 +39,7 @@ file(COPY_FILE "${SOURCE}/CHANGELOG.md" "${OUT}/CHANGELOG.md")
 file(COPY_FILE "${SOURCE}/packaging/windows/LIESMICH.txt" "${OUT}/LIESMICH.txt")
 set(all "")
 foreach(one "SDL3;${SDL_SOURCE}/LICENSE.txt" "Clay;${SOURCE}/third_party/clay/LICENSE.md" "hqx;${SOURCE}/third_party/hqx/COPYING"
-            "rcheevos;${RC_SOURCE}/LICENSE" "Fonts;${SOURCE}/third_party/fonts/OFL.txt" "Poppins;${SOURCE}/third_party/fonts/OFL-Poppins.txt")
+            "rcheevos;${RC_SOURCE}/LICENSE" "Fonts;${SOURCE}/third_party/fonts/OFL.txt" "Alegreya Sans;${SOURCE}/third_party/fonts/OFL-AlegreyaSans.txt" "Almendra;${SOURCE}/third_party/fonts/OFL-Almendra.txt")
   list(GET one 0 what)
   list(GET one 1 path)
   if(EXISTS "${path}")

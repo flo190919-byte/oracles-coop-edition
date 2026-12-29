@@ -3,7 +3,7 @@
 **Two classic Zelda adventures, connected into one game, for one to three players.**
 Native PC port · online co-op · a randomizer across both worlds · Windows & Linux
 
-[**Download v1.4.2**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
+[**Download v1.4.3**](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) · [English](#english) · [Deutsch](#deutsch) · [FAQ](#faq-and-first-aid) · [Changelog](CHANGELOG.md) · License: [GPL-3.0](LICENSE)
 
 ![Three players fight a boss together and share its health bar](docs/coop.png)
 
@@ -49,11 +49,11 @@ Built on **[kirby-letsgo/oracles-decomp](https://github.com/kirby-letsgo/oracles
 You need your own ROMs of *Oracle of Ages* and *Oracle of Seasons*: the unmodified **European** versions (the USA versions work, too). The randomizer and travelling between the worlds need both.
 
 **Windows**
-1. Download `Oracles-Coop-v1.4.2-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
+1. Download `Oracles-Coop-v1.4.3-Windows.zip` from the [releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) and unpack it.
 2. Start `Oracles.exe`. If Windows warns about an unknown program (the file is not signed), choose "More info", then "Run anyway".
 
 **Linux and Steam Deck**
-1. Download `Oracles-Coop-v1.4.2-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
+1. Download `Oracles-Coop-v1.4.3-Linux.zip` and unpack it (64-bit, glibc 2.35 or newer).
 2. Start `./Oracles`. If it is not executable: `chmod +x Oracles`. The Steam Deck has not been tested yet.
 
 **Then, on both**
@@ -150,7 +150,7 @@ cmake -S . -B build-win -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.c
 cmake --build build-win --target release
 ```
 
-**Building on this:** 1.4.2 is the last big release planned here, and everybody is welcome to go on from it, under the same license. [DEVELOPMENT.md](DEVELOPMENT.md#getting-started) explains the code and how to begin, [MODDING.md](MODDING.md) the Lua mods, which need no compiler. The original project's Android app, test ROMs, memory dumps and input recordings are not included here. Tests that need them are skipped.
+**Building on this:** 1.4.3 is the last big release planned here, and everybody is welcome to go on from it, under the same license. [DEVELOPMENT.md](DEVELOPMENT.md#getting-started) explains the code and how to begin, [MODDING.md](MODDING.md) the Lua mods, which need no compiler. The original project's Android app, test ROMs, memory dumps and input recordings are not included here. Tests that need them are skipped.
 
 ### License
 
@@ -201,7 +201,7 @@ The original project and this extension were written largely with the help of AI
 | **Beide Welten in einem Spiel** | Jederzeit zwischen Labrynna (*Ages*) und Holodrum (*Seasons*) reisen, mit Items, die in beiden Welten gehen. |
 | **Randomizer** | Solo, Koop, Multiworld oder gegeneinander, über bis zu 359 Fundorte in beiden Spielen. |
 | **Daily Seed & Boss-Rush** | Jeden Tag derselbe Seed für alle, oder ein Roguelike-Lauf durch 19 Bosse mit Belohnungen zur Wahl. |
-| **Race-Modus** | Stoppuhr, ein Seed-Code für alle, keine Abkürzungen und am Ende eine Rangliste. |
+| **Rennmodus** | Stoppuhr, ein Seed-Code für alle, keine Abkürzungen und am Ende eine Rangliste. |
 | **Charaktere** | Spiele als Link, Nayru, Din, Farore, Zelda oder Impa schalte vier weitere frei und verdiene dir Tunika-Farben mit Erfolgen. |
 | **Finale andersherum** | Mit einer freigeschalteten Figur wartet im letzten Kampf jemand anderes auf dich. |
 | **Tracker** | Items, Dungeons, Schlüssel und Hinweise auf einen Blick im Pausemenü. |
@@ -213,11 +213,11 @@ Die Screenshots stehen [oben im englischen Teil](#screenshots). Das Spiel selbst
 Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die unveränderten **Europa-Fassungen** (die USA-Fassungen gehen auch). Für Randomizer und Weltenreise sind beide nötig.
 
 **Windows**
-1. `Oracles-Coop-v1.4.2-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
+1. `Oracles-Coop-v1.4.3-Windows.zip` bei den [Releases](https://github.com/flo190919-byte/oracles-coop-edition/releases/latest) herunterladen und entpacken.
 2. `Oracles.exe` starten. Warnt Windows vor einem unbekannten Programm (die Datei ist nicht signiert): „Weitere Informationen“, dann „Trotzdem ausführen“.
 
 **Linux und Steam Deck**
-1. `Oracles-Coop-v1.4.2-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
+1. `Oracles-Coop-v1.4.3-Linux.zip` herunterladen und entpacken (64 Bit, glibc ab 2.35).
 2. `./Oracles` starten. Ist die Datei nicht ausführbar: `chmod +x Oracles`. Auf dem Steam Deck ist es noch nicht getestet.
 
 **Danach auf beiden**
@@ -251,8 +251,8 @@ Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die
 - Mischt Truhen, Schlüssel, Läden und Preise, Geschenke, Minispiele, Essenzen, Gasha-Nüsse, Dungeon-Eingänge und Endbosse, jeweils einzeln schaltbar.
 - **Tauschquest & freie Herzteile:** Beide Tauschketten (24 Stationen und die beiden Edelschwerter) und 16 freie Herzteile kommen in den Pool. Wer tauscht, will sein Ding wie immer sehen, gibt aber einen gemischten Fund her, und du behältst, was du tauschst.
 - **Essenz-Ziel:** 8 Essenzen je Welt wie im Original, 1 bis 8 je Welt, 1 bis 16 aus beiden Welten zusammen oder eine Zahl von 4 bis 14, die der Seed auslost. Der Maku-Baum und der Tracker sagen, wie viele es sein müssen.
-- **Race-Modus:** Stoppuhr im Bild vom ersten Schritt bis zum Sieg über Ganon, ein Seed-Code zum Vergleichen, eine Rangliste für alle. Ohne `spoiler.txt`, Save-States, F5-Sprung, Notfall-Warp, Vorspulen, Cheats und Mods, die das Spiel ändern.
-- Jeder Seed ist schaffbar. Eine `spoiler.txt` zeigt den Lösungsweg (nicht im Race-Modus). Sie entsteht beim Start eines Durchgangs, in einem eigenen Ordner je Durchgang:
+- **Rennmodus:** Stoppuhr im Bild vom ersten Schritt bis zum Sieg über Ganon, ein Seed-Code zum Vergleichen, eine Rangliste für alle. Ohne `spoiler.txt`, Save-States, F5-Sprung, Notfall-Warp, Vorspulen, Cheats und Mods, die das Spiel ändern.
+- Jeder Seed ist schaffbar. Eine `spoiler.txt` zeigt den Lösungsweg (nicht im Rennmodus). Sie entsteht beim Start eines Durchgangs, in einem eigenen Ordner je Durchgang:
   - Windows: `%APPDATA%\oracles-decomp\oracles\randomizer\<Durchgang>\spoiler.txt`
   - Linux: `~/.local/share/oracles-decomp/oracles/randomizer/<Durchgang>/spoiler.txt`
 - **Cross-Items:** Tauschhaken, Somaria-Stab und Blasrohr in Holodrum, Magnethandschuhe, Schleuder, Greifenmantel und magischer Bumerang in Labrynna, rechts neben dem Item-Menü. Saatbeutel, Bomben, Feder, Armband und was sonst beide Spiele kennen, bleiben in ihrer Welt, außer du schaltest das Gemeinsame Inventar ein.
@@ -264,8 +264,8 @@ Du brauchst deine eigenen ROMs von *Oracle of Ages* und *Oracle of Seasons*: die
 - **Eulen-Hinweise:** Eulenstatuen nennen etwas Wichtiges, das du jetzt schon holen kannst, mit genauem Fundort. Das Logbuch teilen alle Mitspieler.
 - **Eingänge:** Sind die Dungeon-Eingänge gemischt, stehen unter `Items & Checkliste > Eingänge` alle 16. Bei jedem steht `???`, bis jemand hineingeht. Ab dann steht dort der Dungeon dahinter mit Schlüsseln und Essenz, im Koop für alle.
 - **Kern-Bäume tragen immer:** Im Randomizer sind alle Kern-Bäume beider Welten von Anfang an ausgewachsen und bei jedem Besuch voll, zu jeder Jahreszeit.
-- **Gekaufte Hinweise:** Im Pausemenü unter `Items & Checkliste > Hinweise` gibt es für 50 Rubine einen Fortschritts-Hinweis: ein wichtiges Item, das du jetzt schon holen kannst, mit genauem Fundort. Nicht im Race-Modus und nicht im Daily Seed.
-- **Zusatzregeln**, einzeln schaltbar: Hero-Mode (keine Herzen aus Gras und von Gegnern, doppelter Schaden), Koop-Seelenband (eine Lebensleiste für alle), Chaos-Truhen (jede zehnte bis fünfzehnte Truhe hält eine Überraschung bereit) und Musik-Shuffle über beide Spiele.
+- **Gekaufte Hinweise:** Im Pausemenü unter `Items & Checkliste > Hinweise` gibt es für 50 Rubine einen Fortschritts-Hinweis: ein wichtiges Item, das du jetzt schon holen kannst, mit genauem Fundort. Nicht im Rennmodus und nicht im Daily Seed.
+- **Zusatzregeln**, einzeln schaltbar: Heldenmodus (keine Herzen aus Gras und von Gegnern, doppelter Schaden), Koop-Seelenband (eine Lebensleiste für alle), Chaos-Truhen (jede zehnte bis fünfzehnte Truhe hält eine Überraschung bereit) und Musik mischen über beide Spiele.
 - **Setup-Code:** kopiert Seed, Modus und alle Schalter als kurzen Text (`ORC12-...`) und übernimmt einen aus der Zwischenablage.
 - Presets, Start-Schwert, Intro überspringen, Gegner-Schaden 1x bis 4x, schnellere Gegner.
 
@@ -313,7 +313,7 @@ cmake -S . -B build-win -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.c
 cmake --build build-win --target release
 ```
 
-**Weiterbauen:** 1.4.2 ist die letzte große Version, die hier geplant ist. Jeder darf unter derselben Lizenz darauf aufbauen. Wie der Code aufgebaut ist und wie man anfängt, steht in [DEVELOPMENT.md](DEVELOPMENT.md#getting-started) (englisch), Lua-Mods, für die man keinen Compiler braucht, in [MODDING.md](MODDING.md). Android-App, Test-ROMs, Speicherauszüge und Eingabeaufzeichnungen des Originalprojekts sind hier nicht enthalten. Tests, die sie brauchen, werden übersprungen.
+**Weiterbauen:** 1.4.3 ist die letzte große Version, die hier geplant ist. Jeder darf unter derselben Lizenz darauf aufbauen. Wie der Code aufgebaut ist und wie man anfängt, steht in [DEVELOPMENT.md](DEVELOPMENT.md#getting-started) (englisch), Lua-Mods, für die man keinen Compiler braucht, in [MODDING.md](MODDING.md). Android-App, Test-ROMs, Speicherauszüge und Eingabeaufzeichnungen des Originalprojekts sind hier nicht enthalten. Tests, die sie brauchen, werden übersprungen.
 
 ### Lizenz
 

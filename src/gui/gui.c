@@ -1,4 +1,5 @@
 #include "gui/gui.h"
+#include "gui/look.h"
 #include "stb_truetype.h"
 #include <math.h>
 #include <stdarg.h>
@@ -8,31 +9,19 @@
 
 extern const unsigned char gui_vt323[];
 extern const unsigned int gui_vt323_size;
-extern const unsigned char gui_poppins_medium[], gui_poppins_bold[];
+extern const unsigned char gui_font_text[], gui_font_bold[], gui_font_title[];
 
-static const UiColor PAPER = {0xf2, 0xf0, 0xe5}, MUTED = {0x93, 0x8e, 0x96}, SOFT = {0xb8, 0xb5, 0xb9},
-                     LINE = {0x45, 0x44, 0x4f}, LINE_STRONG = {0x77, 0x73, 0x7f}, ERROR = {0xe0, 0x7a, 0x6e};
-
-void gui_theme(GuiTheme *t, bool ages) {
-  *t = (GuiTheme){.paper = PAPER, .muted = MUTED, .soft = SOFT, .line = LINE, .line_strong = LINE_STRONG, .error = ERROR};
-  if (ages) {
-    t->ink = (UiColor){0x16, 0x19, 0x2a};
-    t->hi = (UiColor){0x3a, 0x68, 0xa0};
-    t->on_hi = PAPER;
-    t->hi_dim = (UiColor){0x28, 0x4c, 0x78};
-    t->accent = (UiColor){0x68, 0xc2, 0xd3};
-  } else {
-    t->ink = (UiColor){0x26, 0x1a, 0x15};
-    t->hi = (UiColor){0xe5, 0x56, 0x0b};
-    t->on_hi = (UiColor){0x14, 0x0c, 0x08};
-    t->hi_dim = (UiColor){0xa6, 0x3e, 0x07};
-    t->accent = (UiColor){0xe2, 0x9b, 0x0c};
-  }
+// One look for all pages: cream on forest green and dark wood, gold for what is chosen. In a game the ground is that world's: the
+// deep green of Labrynna's past, or the autumn brown of Holodrum.
+void gui_theme_hub(GuiTheme *t) {
+  *t = (GuiTheme){.ink = FOREST, .paper = CREAM, .muted = {0xc9, 0xb8, 0x8a}, .soft = {0xe8, 0xd9, 0xb0}, .line = {0x5c, 0x48, 0x28}, .line_strong = {0xa5, 0x83, 0x48},
+                  .hi = GOLD, .on_hi = INK, .hi_dim = GOLD_DARK, .accent = {0x8e, 0xe0, 0x78}, .error = {0xff, 0x9a, 0x7c}};
 }
 
-void gui_theme_hub(GuiTheme *t) {
-  *t = (GuiTheme){.ink = {0x0f, 0x12, 0x1c}, .paper = {0xf4, 0xf2, 0xe9}, .muted = {0xa4, 0xab, 0xbd}, .soft = {0xd3, 0xd7, 0xe2}, .line = {0x34, 0x3b, 0x4f},
-                  .line_strong = {0x6a, 0x74, 0x8e}, .hi = {0xe8, 0xb9, 0x3e}, .on_hi = {0x17, 0x13, 0x08}, .hi_dim = {0x9a, 0x78, 0x20}, .accent = {0x4f, 0xd1, 0x95}, .error = {0xf0, 0x82, 0x76}};
+void gui_theme(GuiTheme *t, bool ages) {
+  gui_theme_hub(t);
+  t->ink = ages ? (UiColor){0x1b, 0x3a, 0x35} : (UiColor){0x3f, 0x28, 0x16};
+  t->accent = ages ? (UiColor){0x8f, 0xdc, 0xf0} : (UiColor){0xff, 0xc4, 0x5e};
 }
 
 static bool hub;
@@ -58,13 +47,15 @@ typedef struct {
 } Face;
 
 static stbtt_fontinfo fonts[FONTS];
-static const unsigned char *const font_data[FONTS] = {gui_vt323, gui_poppins_medium, gui_poppins_bold};
+static const unsigned char *const font_data[FONTS] = {gui_vt323, gui_font_text, gui_font_bold, gui_font_title};
 static Face faces[ATLAS_SIZES];
 static uint64_t face_clock;
 static SDL_Renderer *ren;
 
 static Face *face(int which, int size) {
   if (which < 0 || which >= FONTS) which = 0;
+  if (which == FONT_TEXT || which == FONT_BOLD) size = (int)roundf((float)size * 1.17f);        // a face with small letters
+  if (which == FONT_TITLE) size = (int)roundf((float)size * 1.12f);
   if (size < 4) size = 4;
   Face *f = NULL, *oldest = &faces[0];
   for (int i = 0; i < ATLAS_SIZES && !f; i++) {
@@ -89,6 +80,8 @@ static Face *face(int which, int size) {
         {STBTT_POINT_SIZE((float)size), 0, extra_glyphs, EXTRA_GLYPHS, f->chars + GLYPHS - EXTRA_GLYPHS, 0, 0},
       };
       bool ok = stbtt_PackFontRanges(&pc, font_data[which], 0, ranges, 2) != 0;
+      // the headings' own figures are hard to read: they take those of the bold face
+      if (which == FONT_TITLE && ok) ok = stbtt_PackFontRange(&pc, font_data[FONT_BOLD], 0, STBTT_POINT_SIZE((float)size * 1.04f), '0', 10, f->chars + '0' - 32) != 0;
       stbtt_PackEnd(&pc);
       if (ok || f->atlas_h >= 8192) break;
       free(f->alpha);
@@ -98,6 +91,7 @@ static Face *face(int which, int size) {
     float s = stbtt_ScaleForMappingEmToPixels(&fonts[which], (float)size);
     f->ascent = ascent * s;
     f->line = (ascent - descent) * s;
+    if (which == FONT_TEXT || which == FONT_BOLD) f->chars[0].xadvance += (float)size * 0.05f;          // its spaces are narrow
   }
   f->used = ++face_clock;
   return f;
@@ -388,8 +382,8 @@ Clay_String gui_str(const char *fmt, ...) {
 Clay_Color gui_rgb(UiColor c) { return (Clay_Color){c.r, c.g, c.b, 255}; }
 Clay_Color gui_rgba(UiColor c, uint8_t alpha) { return (Clay_Color){c.r, c.g, c.b, alpha}; }
 
-uint16_t gui_page_font(void) { return hub ? FONT_TEXT : FONT_VT323; }
-float gui_page_font_size(void) { return hub ? 0.7f : 1; }
+uint16_t gui_page_font(void) { return FONT_TEXT; }
+float gui_page_font_size(void) { return 0.74f; }
 
 Clay_TextElementConfig *gui_text(float points, UiColor c) {
   return CLAY_TEXT_CONFIG({.textColor = gui_rgb(c), .fontId = gui_page_font(), .fontSize = gui_px(points * gui_page_font_size()), .wrapMode = CLAY_TEXT_WRAP_WORDS});
@@ -397,6 +391,11 @@ Clay_TextElementConfig *gui_text(float points, UiColor c) {
 
 uint16_t gui_text_width(const char *s, float points) {
   Clay_Dimensions d = measure((Clay_StringSlice){.length = (int32_t)strlen(s), .chars = s}, &(Clay_TextElementConfig){.fontId = gui_page_font(), .fontSize = gui_px(points * gui_page_font_size())}, NULL);
+  return (uint16_t)ceilf(d.width);
+}
+
+uint16_t gui_width(const char *s, int font, float points) {
+  Clay_Dimensions d = measure((Clay_StringSlice){.length = (int32_t)strlen(s), .chars = s}, &(Clay_TextElementConfig){.fontId = (uint16_t)font, .fontSize = gui_px(points)}, NULL);
   return (uint16_t)ceilf(d.width);
 }
 
@@ -432,18 +431,17 @@ static void shade(SDL_FRect r, SDL_FColor a, SDL_FColor b, bool down) {
 
 // The window in two halves; a title screen is as wide as its half, and its edge rows run on where that is not high enough.
 static void paint_picture(int w, int h) {
-  static const SDL_FColor top[2] = {{0.09f, 0.17f, 0.36f, 1}, {0.42f, 0.17f, 0.09f, 1}}, low[2] = {{0.05f, 0.08f, 0.17f, 1}, {0.16f, 0.07f, 0.07f, 1}};
   float half = ceilf(w / 2.0f), s = half / GUI_TITLE_W, th = GUI_TITLE_H * s, y = floorf((h - th) / 2);
   SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
   for (int g = 0; g < 2; g++) {
     SDL_FRect side = {g ? half : 0, 0, half, (float)h};
-    if (!titles[g]) { shade(side, top[g], low[g], true); continue; }
+    if (!titles[g]) { gui_look_draw((Clay_BoundingBox){side.x, side.y, side.w, side.h}, gui_rgb(g ? (UiColor){0x5a, 0x36, 0x1a} : (UiColor){0x1f, 0x48, 0x46}), &(GuiLook){LOOK_GROUND, GOLD, false}); continue; }
     SDL_Rect clip = {(int)side.x, 0, (int)half, h};
     SDL_SetRenderClipRect(ren, &clip);
     SDL_FRect at = {side.x, y, half, th}, first = {0, 0, GUI_TITLE_W, 1}, last = {0, GUI_TITLE_H - 1, GUI_TITLE_W, 1};
     SDL_RenderTexture(ren, titles[g], NULL, &at);
     if (y > 0) {
-      static const SDL_FColor in = {0.03f, 0.04f, 0.07f, 0}, out = {0.03f, 0.04f, 0.07f, 0.75f};
+      static const SDL_FColor in = {0.06f, 0.04f, 0.02f, 0}, out = {0.06f, 0.04f, 0.02f, 0.75f};
       SDL_FRect over = {side.x, 0, half, y + 1}, under = {side.x, y + th - 1, half, h - y - th + 1};
       SDL_RenderTexture(ren, titles[g], &first, &over);
       SDL_RenderTexture(ren, titles[g], &last, &under);
@@ -451,12 +449,12 @@ static void paint_picture(int w, int h) {
       shade(under, in, out, true);
     }
     SDL_SetRenderClipRect(ren, NULL);
-    SDL_SetRenderDrawColor(ren, 8, 10, 18, 125);
+    SDL_SetRenderDrawColor(ren, 24, 15, 6, 110);
     SDL_RenderFillRect(ren, &side);
   }
   // where they meet
   float soft = w * 0.09f;
-  static const SDL_FColor clear = {0.03f, 0.04f, 0.07f, 0}, dark = {0.03f, 0.04f, 0.07f, 0.9f};
+  static const SDL_FColor clear = {0.06f, 0.04f, 0.02f, 0}, dark = {0.06f, 0.04f, 0.02f, 0.9f};
   shade((SDL_FRect){half - soft, 0, soft, (float)h}, clear, dark, false);
   shade((SDL_FRect){half, 0, soft, (float)h}, dark, clear, false);
 }
@@ -466,6 +464,7 @@ void gui_begin(float s) {
   gui_init(NULL);
   scale = s > 0.25f ? s : 0.25f;
   strings_used = 0;
+  gui_look_begin();
   int w = 0, h = 0;
   SDL_GetCurrentRenderOutputSize(r, &w, &h);
   Clay_SetLayoutDimensions((Clay_Dimensions){(float)w, (float)h});
@@ -512,6 +511,7 @@ static void fill(Clay_BoundingBox b, Clay_Color c);
 static void fill_round(Clay_BoundingBox b, Clay_Color c, float radius, int ring) {
   float x0 = roundf(b.x), y0 = roundf(b.y), x1 = roundf(b.x + b.width), y1 = roundf(b.y + b.height);
   int r = (int)fminf(roundf(radius), floorf(fminf(x1 - x0, y1 - y0) / 2));
+  if (x1 - x0 > y1 - y0 + 1 || y1 - y0 > x1 - x0 + 1 || r * 2 < (int)(x1 - x0) - 1) { gui_look_steps(b, c, radius, ring); return; }        // only what is a disc stays round
   SDL_Texture *t = r > 0 && c.a > 0 ? round_texture(r, ring) : NULL;
   if (!t) { if (!ring) fill(b, c); return; }
   float f = (float)r;
@@ -548,6 +548,7 @@ void gui_end(void) {
     Clay_BoundingBox b = c->boundingBox;
     switch (c->commandType) {
     case CLAY_RENDER_COMMAND_TYPE_RECTANGLE: {
+      if (c->userData) { gui_look_draw(b, c->renderData.rectangle.backgroundColor, c->userData); break; }
       float r = c->renderData.rectangle.cornerRadius.topLeft;
       if (r > 0) fill_round(b, c->renderData.rectangle.backgroundColor, r, 0); else fill(b, c->renderData.rectangle.backgroundColor);
       break;
@@ -563,7 +564,7 @@ void gui_end(void) {
     }
     case CLAY_RENDER_COMMAND_TYPE_TEXT: draw_text(c); break;
     case CLAY_RENDER_COMMAND_TYPE_IMAGE: {
-      fill(b, c->renderData.image.backgroundColor);
+      if (c->userData) gui_look_draw(b, c->renderData.image.backgroundColor, c->userData); else fill(b, c->renderData.image.backgroundColor);
       SDL_FRect f = frect(b);
       if (c->renderData.image.imageData) SDL_RenderTexture(ren, c->renderData.image.imageData, NULL, &f);
       break;

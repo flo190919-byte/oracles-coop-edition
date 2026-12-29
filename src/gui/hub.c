@@ -1,13 +1,14 @@
-// The start hub, the setup of the randomizer and of a lobby, and the pages where a code, a name or a seed is typed: dark
-// glass over the games' title screens, what can be chosen on the left, and on the right what it means and who is there.
+// The start hub, the setup of the randomizer and of a lobby, and the pages where a code, a name or a seed is typed: a
+// framed board before the games' title screens, what can be chosen on the left, and on the right what it means and who is there.
 #include "gui/widgets.h"
+#include "gui/look.h"
 #include <math.h>
 #include <string.h>
 
 const char gui_keys[KEYS + 1] = "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ-.:<";
 
 static const UiColor player_color[3] = {{0x3f, 0xc4, 0x6a}, {0xe8, 0x4a, 0x48}, {0x5b, 0x7d, 0xf5}};       // as their tunics
-static const UiColor AGES = {0x7f, 0xb6, 0xf0}, SEASONS = {0xf2, 0x95, 0x5a}, WHITE = {255, 255, 255};
+static const UiColor AGES = {0x8f, 0xcc, 0xff}, SEASONS = {0xff, 0xa9, 0x5e}, WHITE = {255, 244, 214}, STONE = {0x55, 0x4c, 0x3c}, LEAF = {0x2f, 0x7a, 0x3e}, RED = {0xa8, 0x38, 0x28};
 static GuiTheme theme;
 static const GuiTheme *const t = &theme;
 
@@ -20,6 +21,11 @@ static void words(const char *s, float points, UiColor c) {
 static Clay_CornerRadius corner(float points) { return CLAY_CORNER_RADIUS(gui_px(points)); }
 static Clay_BorderElementConfig edge(UiColor c, uint8_t alpha, float points) { return (Clay_BorderElementConfig){.color = gui_rgba(c, alpha), .width = CLAY_BORDER_OUTSIDE(gui_px(points))}; }
 
+// The golden pointer beside what is chosen.
+static void cursor(float points, bool on_gold) {
+  CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(points)), CLAY_SIZING_FIXED(gui_px(points))}}, .backgroundColor = gui_rgb(GOLD), .userData = gui_look(LOOK_CURSOR, GOLD, !on_gold)}) {}
+}
+
 static void dot(UiColor c, float points, bool full) {
   CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(points)), CLAY_SIZING_FIXED(gui_px(points))}},
         .backgroundColor = full ? gui_rgb(c) : gui_clear(), .cornerRadius = corner(points / 2), .border = edge(c, 255, full ? 0.1f : 1.5f)}) {}
@@ -27,7 +33,7 @@ static void dot(UiColor c, float points, bool full) {
 
 static void chip(const char *s, UiColor c, bool full) {
   CLAY({.layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(26))}, .padding = {gui_px(9), gui_px(10), 0, 0}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = gui_rgba(WHITE, 16), .cornerRadius = corner(13)}) {
+        .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD_DARK, false)}) {
     dot(c, 8, full);
     text(s, 12.5f, FONT_TEXT, t->paper);
   }
@@ -37,44 +43,53 @@ static void chip(const char *s, UiColor c, bool full) {
 static int language_switch(const MultiplayerMenu *m) {
   int tapped = GUI_NONE;
   CLAY({.id = CLAY_ID("Language"), .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(28))}, .padding = CLAY_PADDING_ALL(gui_px(2)), .childGap = gui_px(2), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = gui_rgba(WHITE, 24), .cornerRadius = corner(14), .border = m->on_language ? edge(t->paper, 255, 2) : edge(t->hi, 150, 1)}) {
+        .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD, m->on_language)}) {
     for (int i = 0; i < 2; i++) {
       Clay_ElementId id = CLAY_IDI("Tongue", i);
       bool on = menu_english == (i == 1);
       if (gui_tapped(id)) tapped = GUI_LANGUAGE + i;
       CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(34)), CLAY_SIZING_GROW(0)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = on ? gui_rgb(t->hi) : gui_rgba(WHITE, Clay_PointerOver(id) && gui_mouse_hovering() ? 40 : 0), .cornerRadius = corner(12)})
+            .backgroundColor = on ? gui_rgb(t->hi) : gui_rgba(WHITE, Clay_PointerOver(id) && gui_mouse_hovering() ? 40 : 0), .cornerRadius = corner(2)})
         text(i ? "EN" : "DE", 13, FONT_BOLD, on ? t->on_hi : t->soft);
     }
   }
   return tapped;
 }
 
-static int head(const MultiplayerMenu *m) {
+// room: its width. When it is short, first the lights alone say whether the games are there, then the controller's name goes.
+static int head(const MultiplayerMenu *m, float room) {
+  const char *pad = m->pad[0] ? m->pad : "Controller", *ready[2] = {m->rom[0] ? TR("Bereit", "Ready") : TR("Fehlt", "Missing"), m->rom[1] ? TR("Bereit", "Ready") : TR("Fehlt", "Missing")};
+  float needs = (m->home ? gui_width("Oracle of Ages + Seasons", FONT_TITLE, 23) + gui_width(m->version ? m->version : "", FONT_TEXT, 12) : gui_width(m->title, FONT_TITLE, 22) + gui_width("< Zurück", FONT_BOLD, 13)) + gui_px(44 + 72 + 60 + 4 * 25 + 20)
+              + gui_width("AgesSeasons: : ", FONT_TEXT, 12.5f) + gui_width(ready[0], FONT_TEXT, 12.5f) + gui_width(ready[1], FONT_TEXT, 12.5f) + gui_width(m->name, FONT_TEXT, 12.5f) + gui_width(pad, FONT_TEXT, 12.5f);
+  bool narrow = needs > room, tight = false;
+  if (narrow) {
+    needs -= (float)(gui_width(": : ", FONT_TEXT, 12.5f) + gui_width(ready[0], FONT_TEXT, 12.5f) + gui_width(ready[1], FONT_TEXT, 12.5f));
+    if (needs > room) tight = true;
+  }
   int tapped = GUI_NONE;
   CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(44))}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
     if (m->home) {
-      text("Oracle of", 21, FONT_BOLD, t->paper);
-      text("Ages", 21, FONT_BOLD, AGES);
-      text("+", 21, FONT_BOLD, t->muted);
-      text("Seasons", 21, FONT_BOLD, SEASONS);
+      text("Oracle of", 23, FONT_TITLE, t->paper);
+      text("Ages", 23, FONT_TITLE, AGES);
+      text("+", 23, FONT_TITLE, t->muted);
+      text("Seasons", 23, FONT_TITLE, SEASONS);
       if (m->version) CLAY({.layout = {.padding = {gui_px(6), 0, gui_px(6), 0}}}) text(m->version, 12, FONT_TEXT, t->muted);
     } else {
       Clay_ElementId back = CLAY_ID("Back");
       if (gui_tapped(back)) tapped = GUI_BACK;
       CLAY({.id = back, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(32))}, .padding = {gui_px(12), gui_px(14), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = gui_rgba(WHITE, Clay_PointerOver(back) && gui_mouse_hovering() ? 40 : 18), .cornerRadius = corner(16)}) text(TR("< Zurück", "< Back"), 13, FONT_TEXT, t->soft);
+            .backgroundColor = gui_rgb(STONE), .userData = gui_look(LOOK_PLAQUE, GOLD, Clay_PointerOver(back) && gui_mouse_hovering())}) text(TR("< Zurück", "< Back"), 13, FONT_BOLD, t->paper);
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(4)), CLAY_SIZING_FIXED(1)}}}) {}
-      text(m->title, 20, FONT_BOLD, t->paper);
+      text(m->title, 22, FONT_TITLE, t->hi);
     }
     spacer();
-    for (int i = 0; i < 2; i++) chip(gui_str("%s: %s", i ? "Seasons" : "Ages", m->rom[i] ? TR("Bereit", "Ready") : TR("Fehlt", "Missing")).chars, m->rom[i] ? t->accent : t->error, m->rom[i]);
+    for (int i = 0; i < 2; i++) chip(narrow ? i ? "Seasons" : "Ages" : gui_str("%s: %s", i ? "Seasons" : "Ages", m->rom[i] ? TR("Bereit", "Ready") : TR("Fehlt", "Missing")).chars, m->rom[i] ? t->accent : t->error, m->rom[i]);
     chip(m->name, t->hi, true);
-    chip(m->pad[0] ? m->pad : "Controller", m->pad[0] ? t->accent : t->muted, m->pad[0] != 0);
+    if (!tight) chip(pad, m->pad[0] ? t->accent : t->muted, m->pad[0] != 0);
     int tongue = language_switch(m);
     if (tongue != GUI_NONE) tapped = tongue;
   }
-  CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(1)}}, .backgroundColor = gui_rgba(WHITE, 28)}) {}
+  CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(2))}}, .backgroundColor = gui_rgb(GOLD_DARK)}) {}
   return tapped;
 }
 
@@ -82,8 +97,8 @@ static void toggle(bool on, bool enabled) {
   uint8_t a = enabled ? 255 : 90;
   CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(34)), CLAY_SIZING_FIXED(gui_px(18))}, .padding = CLAY_PADDING_ALL(gui_px(2)),
                    .childAlignment = {.x = on ? CLAY_ALIGN_X_RIGHT : CLAY_ALIGN_X_LEFT, .y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = on ? gui_rgba(t->accent, a) : gui_rgba(t->line_strong, enabled ? 150 : 70), .cornerRadius = corner(9)}) {
-    CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(14)), CLAY_SIZING_FIXED(gui_px(14))}}, .backgroundColor = gui_rgba(WHITE, a), .cornerRadius = corner(7)}) {}
+        .backgroundColor = on ? gui_rgba(LEAF, a) : gui_rgba(BARK, a), .userData = gui_look(LOOK_WOOD, on ? GOLD : GOLD_DARK, false)}) {
+    CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(14)), CLAY_SIZING_FIXED(gui_px(14))}}, .backgroundColor = gui_rgba(on ? GOLD : (UiColor){0xb0, 0xa2, 0x86}, a), .userData = gui_look(LOOK_PLAQUE, on ? GOLD_LIGHT : t->muted, false)}) {}
   }
 }
 
@@ -91,14 +106,14 @@ static int choices(const MultiplayerRow *r, int i, bool selected) {
   int tapped = GUI_NONE;
   bool presets = r->kind == ROW_PRESETS;
   CLAY({.layout = {.childGap = gui_px(presets ? 8 : 2), .padding = CLAY_PADDING_ALL(gui_px(presets ? 0 : 2)), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = presets ? gui_clear() : gui_rgba(WHITE, 14), .cornerRadius = corner(8)}) {
+        .backgroundColor = presets ? gui_clear() : gui_rgba(BARK, 130), .cornerRadius = corner(3)}) {
     for (int k = 0; k < r->choices; k++) {
       Clay_ElementId id = CLAY_IDI("Choice", i * MULTI_CHOICES + k);
       bool on = k == r->at, over = r->enabled && gui_mouse_hovering() && Clay_PointerOver(id), mark = presets && selected && k == r->marked;
       if (r->enabled && gui_tapped(id)) tapped = GUI_CHOICE + i * MULTI_CHOICES + k;
       CLAY({.id = id, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(presets ? 28 : 22))}, .padding = {gui_px(presets ? 13 : 7), gui_px(presets ? 13 : 7), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = on ? gui_rgba(t->hi, r->enabled ? 255 : 90) : over ? gui_rgba(WHITE, 34) : presets ? gui_rgba(WHITE, 18) : gui_clear(),
-            .cornerRadius = corner(presets ? 14 : 6), .border = mark ? edge(t->paper, 255, 1.5f) : (Clay_BorderElementConfig){0}}) {
+            .backgroundColor = on ? gui_rgba(t->hi, r->enabled ? 255 : 90) : presets ? gui_rgb(STONE) : over ? gui_rgba(WHITE, 34) : gui_clear(), .cornerRadius = corner(3),
+            .userData = presets || (on && r->enabled) ? gui_look(LOOK_PLAQUE, on ? GOLD_LIGHT : GOLD_DARK, mark || (presets && over)) : NULL}) {
         text(r->choice[k], 12.5f, on ? FONT_BOLD : FONT_TEXT, on ? t->on_hi : r->enabled ? t->paper : t->muted);
       }
     }
@@ -109,15 +124,18 @@ static int choices(const MultiplayerRow *r, int i, bool selected) {
 // The three parts of the setup. Those that count for nothing in this mode are grey and say so.
 static int tabs(const MultiplayerRow *r, int i, bool selected) {
   int tapped = GUI_NONE;
-  CLAY({.id = CLAY_IDI("Multi", i), .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(38))}, .padding = CLAY_PADDING_ALL(gui_px(3)), .childGap = gui_px(4)},
-        .backgroundColor = gui_rgba(WHITE, 16), .cornerRadius = corner(11), .border = selected ? edge(t->paper, 255, 1.5f) : edge(WHITE, 40, 1)}) {
+  CLAY({.id = CLAY_IDI("Multi", i), .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(38))}, .padding = {0, 0, 0, gui_px(5)}, .childGap = gui_px(6)}}) {
     for (int k = 0; k < r->choices; k++) {
       Clay_ElementId id = CLAY_IDI("Choice", i * MULTI_CHOICES + k);
       bool on = k == r->at, dim = r->dim >> k & 1;
       if (gui_tapped(id)) tapped = GUI_CHOICE + i * MULTI_CHOICES + k;
-      CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / (float)r->choices), CLAY_SIZING_GROW(0)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = on ? dim ? gui_rgb(t->line_strong) : gui_rgb(t->hi) : gui_rgba(WHITE, Clay_PointerOver(id) && gui_mouse_hovering() ? 40 : 0), .cornerRadius = corner(8)})
-        text(r->choice[k], 14, on ? FONT_BOLD : FONT_TEXT, on ? dim ? t->paper : t->on_hi : dim ? t->muted : t->paper);
+      CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / (float)r->choices), CLAY_SIZING_GROW(0)}, .childGap = gui_px(7), .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
+            .backgroundColor = on ? dim ? gui_rgb((UiColor){0x86, 0x76, 0x54}) : gui_rgb(t->hi) : gui_rgb(STONE), .userData = gui_look(on ? LOOK_MARK : LOOK_PLAQUE, on ? GOLD_LIGHT : GOLD_DARK, (on && selected) || (Clay_PointerOver(id) && gui_mouse_hovering()))}) {
+        if (on && selected) cursor(14, true);
+        Clay_ElementData last = Clay_GetElementData(id);
+        float room = last.found ? last.boundingBox.width - gui_px(on && selected ? 40 : 18) : 0, needs = gui_width(r->choice[k], FONT_TITLE, 15);
+        text(r->choice[k], room > 0 && needs > room ? 15 * fmaxf(room / needs, 0.7f) : 15, FONT_TITLE, on ? dim ? t->paper : t->on_hi : dim ? t->muted : t->paper);
+      }
     }
   }
   return tapped;
@@ -134,10 +152,19 @@ static int one_row(MultiplayerMenu *m, int i, float height, bool marked) {
   bool selected = marked && m->sel == i;
   if (own_choices) { if (r->enabled && gui_tapped(id)) m->sel = i; }        // beside the choices: only marks it
   else if (r->enabled && gui_tapped(id)) { m->sel = i; tapped = i; }
-  UiColor fg = r->strong ? t->on_hi : r->enabled ? t->paper : t->muted;
-  Clay_Color back = r->danger ? gui_rgba(t->error, 235) : r->strong ? gui_rgba(t->accent, r->enabled ? selected ? 255 : 215 : 70) : selected ? gui_rgba(t->hi, 38) : gui_rgba(WHITE, m->home || r->side || m->entering || r->kind == ROW_CODE || r->kind == ROW_BUTTON ? 15 : 0);
-  CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(height))}, .padding = {gui_px(12), gui_px(10), 0, 0}, .childGap = gui_px(8), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-        .backgroundColor = back, .cornerRadius = corner(9), .border = selected ? edge(r->strong ? t->paper : t->hi, 255, 1.5f) : (Clay_BorderElementConfig){0}}) {
+  UiColor fg = r->enabled ? t->paper : t->muted;
+  bool solid = r->danger || r->strong, framed = solid || selected || m->home || r->side || m->entering || r->kind == ROW_CODE || r->kind == ROW_BUTTON;
+  Clay_Color back = r->danger ? gui_rgb(RED) : r->strong ? gui_rgba(LEAF, r->enabled ? 255 : 90) : selected ? gui_rgb((UiColor){0x6b, 0x47, 0x22}) : framed ? gui_rgb(OAK) : gui_clear();
+  // a name and a value that do not fit beside each other are set smaller (the width is that of the last frame)
+  float size = r->strong ? 17 : m->home ? 15 : 14, small = 13;
+  Clay_ElementData last = Clay_GetElementData(id);
+  if (last.found && r->value[0] && !r->sub[0] && !own_choices && r->kind != ROW_TOGGLE) {
+    float room = last.boundingBox.width - gui_px(selected ? 6 + 16 + 5 : 12) - gui_px(9 + 8), needs = gui_width(r->label, r->strong ? FONT_TITLE : m->home ? FONT_BOLD : FONT_TEXT, size) + gui_width(r->value, r->done ? FONT_BOLD : FONT_TEXT, small) + (r->kind == ROW_CODE && r->enabled ? gui_px(80) : 0);
+    if (needs > room && room > 0) { float part = fmaxf(room / needs, 0.72f); size *= part; small *= part; }
+  }
+  CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(height))}, .padding = {gui_px(selected ? 6 : 12), gui_px(9), 0, 0}, .childGap = gui_px(selected ? 5 : 8), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
+        .backgroundColor = back, .userData = framed ? gui_look(solid ? LOOK_PLAQUE : LOOK_WOOD, solid ? GOLD : GOLD_DARK, selected) : NULL}) {
+    if (selected) cursor(fminf(16, height - 12), false);
     if (r->strong && !r->value[0]) spacer();
     if (r->sub[0]) CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(3)}}) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
@@ -147,14 +174,14 @@ static int one_row(MultiplayerMenu *m, int i, float height, bool marked) {
       }
       text(r->sub, 12.5f, FONT_TEXT, t->soft);
     }
-    else text(r->label, m->home || r->strong ? 15 : 14, r->strong ? FONT_BOLD : FONT_TEXT, fg);
+    else text(r->label, size, r->strong ? FONT_TITLE : m->home ? FONT_BOLD : FONT_TEXT, fg);
     if (!r->sub[0]) spacer();
     if (own_choices) { int c = choices(r, i, selected); if (c != GUI_NONE) { m->sel = i; tapped = c; } }
     else if (r->kind == ROW_TOGGLE) { if (r->value[0]) text(r->value, 12, FONT_TEXT, t->muted); toggle(r->on, r->enabled); }
     else if (r->kind == ROW_CODE) {
-      text(r->value, r->enabled ? 13.5f : 13, r->enabled ? FONT_BOLD : FONT_TEXT, r->enabled ? t->hi : t->muted);
-      if (r->enabled) CLAY({.layout = {.padding = {gui_px(8), gui_px(8), gui_px(2), gui_px(2)}}, .backgroundColor = gui_rgba(t->accent, 50), .cornerRadius = corner(6)}) text(TR("Kopieren", "Copy"), 12, FONT_TEXT, t->accent);
-    } else if (r->value[0] && !r->sub[0]) text(r->value, 13, r->done ? FONT_BOLD : FONT_TEXT, r->strong ? t->on_hi : r->done ? t->accent : t->muted);
+      text(r->value, small, r->enabled ? FONT_BOLD : FONT_TEXT, r->enabled ? t->hi : t->muted);
+      if (r->enabled) CLAY({.layout = {.padding = {gui_px(8), gui_px(8), gui_px(2), gui_px(2)}}, .backgroundColor = gui_rgb(LEAF), .userData = gui_look(LOOK_PLAQUE, GOLD_DARK, false)}) text(TR("Kopieren", "Copy"), 12, FONT_BOLD, t->paper);
+    } else if (r->value[0] && !r->sub[0]) text(r->value, small, r->done ? FONT_BOLD : FONT_TEXT, r->strong ? t->paper : r->done ? t->accent : t->muted);
   }
   return tapped;
 }
@@ -182,7 +209,7 @@ static int rows(MultiplayerMenu *m, bool side, float height) {
 
 static Clay_ElementDeclaration card(void) {
   return (Clay_ElementDeclaration){.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .padding = CLAY_PADDING_ALL(gui_px(14)), .childGap = gui_px(8), .layoutDirection = CLAY_TOP_TO_BOTTOM},
-                                   .backgroundColor = gui_rgba(WHITE, 13), .cornerRadius = corner(12)};
+                                   .backgroundColor = gui_rgb(OAK), .userData = gui_look(LOOK_WOOD, GOLD_DARK, false)};
 }
 
 static void info(const MultiplayerMenu *m) {
@@ -190,7 +217,7 @@ static void info(const MultiplayerMenu *m) {
   // a long text is set smaller and takes the place of the two facts, the lobby below needs its own
   size_t long_ = m->dashboard ? strlen(m->note) : 0;
   CLAY(card()) {
-    if (m->note_title) text(m->note_title, 15, FONT_BOLD, t->hi);
+    if (m->note_title) text(m->note_title, 17, FONT_TITLE, t->hi);
     if (m->note[0]) words(m->note, long_ > 170 ? 12 : 13, t->soft);
     const char *const facts[2][2] = {{m->fact ? m->fact : TR("Gemischte Fundorte", "Mixed places"), m->places}, {TR("Geschätzte Dauer", "Estimated time"), m->length}};
     for (int i = 0; i < 2 && long_ <= 260; i++) if (facts[i][1][0]) CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
@@ -207,10 +234,10 @@ static void stage(const MultiplayerMenu *m) {
   CLAY(card()) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(14), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(112)), CLAY_SIZING_FIXED(gui_px(112))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = m->hero_locked ? gui_rgba(WHITE, 60) : gui_rgba(t->accent, 46), .cornerRadius = corner(14), .border = edge(m->hero_locked ? t->muted : t->accent, 200, 1.5f)})
+            .backgroundColor = m->hero_locked ? gui_rgb((UiColor){0x9a, 0x8c, 0x70}) : gui_rgb(PAPER), .userData = gui_look(LOOK_PAPER, m->hero_locked ? t->line_strong : GOLD, false)})
         CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(96)), CLAY_SIZING_FIXED(gui_px(96))}}, .image = {.imageData = m->hero}}) {}
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(6)}}) {
-        text(m->hero_name, 17, FONT_BOLD, m->hero_locked ? t->muted : t->paper);
+        text(m->hero_name, 19, FONT_TITLE, m->hero_locked ? t->muted : t->paper);
         words(m->hero_says, 13, m->hero_locked ? t->hi : t->soft);
       }
     }
@@ -222,7 +249,7 @@ static void lobby(const MultiplayerMenu *m) {
   const UiColor colors[] = {t->muted, t->hi, t->accent, t->error};
   CLAY(card()) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
-      text("Lobby", 15, FONT_BOLD, t->hi);
+      text("Lobby", 17, FONT_TITLE, t->hi);
       spacer();
       if (m->badge_text) CLAY({.layout = {.padding = {gui_px(8), gui_px(9), gui_px(3), gui_px(3)}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}, .backgroundColor = gui_rgba(colors[m->badge], 40), .cornerRadius = corner(10)}) {
         dot(colors[m->badge], 7, m->badge != BADGE_OFF);
@@ -235,7 +262,7 @@ static void lobby(const MultiplayerMenu *m) {
       if (!q->shown) continue;
       UiColor c = player_color[p];
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(m->dashboard ? 34 : 40))}, .padding = {gui_px(8), gui_px(10), 0, 0}, .childGap = gui_px(10), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-            .backgroundColor = gui_rgba(c, q->there ? 34 : 12), .cornerRadius = corner(9)}) {
+            .backgroundColor = gui_rgba(c, q->there ? 60 : 22), .cornerRadius = corner(6)}) {
         CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(26)), CLAY_SIZING_FIXED(gui_px(26))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
               .backgroundColor = gui_rgba(c, q->there ? 255 : 0), .cornerRadius = corner(13), .border = edge(c, 255, 1.5f)}) text(gui_str("%d", p + 1).chars, 14, FONT_BOLD, q->there ? WHITE : c);
         if (q->face) CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(36)), CLAY_SIZING_FIXED(gui_px(36))}}, .image = {.imageData = q->face}}) {}
@@ -264,7 +291,7 @@ static int keyboard(const MultiplayerMenu *m) {
         if (gui_tapped(id)) tapped = GUI_KEY + i;
         CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / KEY_COLUMNS)}}})
           CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(36))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}},
-                .backgroundColor = on ? gui_rgb(t->hi) : gui_rgba(WHITE, over ? 40 : 18), .cornerRadius = corner(8)})
+                .backgroundColor = on ? gui_rgb(t->hi) : gui_rgb(STONE), .userData = gui_look(LOOK_PLAQUE, on ? GOLD_LIGHT : GOLD_DARK, on || over)})
             text(i == KEYS - 1 ? TR("Entf", "Del") : gui_str("%c", gui_keys[i]).chars, i == KEYS - 1 ? 13 : 16, FONT_TEXT, on ? t->on_hi : t->paper);
       }
     }
@@ -278,33 +305,33 @@ int gui_multiplayer(MultiplayerMenu *m, const GuiFrame *f) {
   float room = m->entering ? 640 : m->dashboard ? 925 : 810, s = fminf(f->safe.w / room, f->safe.h / 640);
   gui_begin(s);
   int tapped = GUI_NONE;
-  float w = fminf(f->safe.w - 2 * gui_px(18), gui_px(m->entering ? 600 : m->dashboard ? 1000 : 880)), h = fminf(f->safe.h - 2 * gui_px(16), gui_px(m->entering ? 470 : m->dashboard ? 740 : 532));
+  float w = fminf(f->safe.w - 2 * gui_px(18), gui_px(m->entering ? 600 : m->dashboard ? 1000 : 880)), h = fminf(f->safe.h - 2 * gui_px(16), gui_px(m->entering ? 470 : m->dashboard ? 740 : m->lobby ? 604 : 556));
   // the lines of the setup take the height there is, whatever part of it is open
-  float line = m->dashboard ? fminf(44, fmaxf(24, (h / gui_px(1000) * 1000 - 196) / 10 - 5)) : 44;
-  if (!m->dashboard && m->rows && !m->row[0].section) line = fminf(44, fmaxf(30, (h / gui_px(1000) * 1000 - 118) / (float)(m->row[m->rows - 1].line + 1) - 7));
+  float line = m->dashboard ? fminf(44, fmaxf(24, (h / gui_px(1000) * 1000 - 208) / 10 - 5)) : 44;
+  if (!m->dashboard && m->rows && !m->row[0].section) line = fminf(44, fmaxf(30, (h / gui_px(1000) * 1000 - 130) / (float)(m->row[m->rows - 1].line + 1) - 7));
   CLAY({.id = CLAY_ID("Page"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}}) {
-    CLAY({.id = CLAY_ID("Glass"), .layout = {.sizing = {CLAY_SIZING_FIXED(w), CLAY_SIZING_FIXED(h)}, .padding = {gui_px(18), gui_px(18), gui_px(10), gui_px(10)}, .childGap = gui_px(10), .layoutDirection = CLAY_TOP_TO_BOTTOM},
-          .backgroundColor = {12, 15, 24, m->dashboard ? 246 : 226}, .cornerRadius = corner(18), .border = edge(WHITE, 36, 1)}) {
+    CLAY({.id = CLAY_ID("Glass"), .layout = {.sizing = {CLAY_SIZING_FIXED(w), CLAY_SIZING_FIXED(h)}, .padding = {gui_px(24), gui_px(24), gui_px(14), gui_px(16)}, .childGap = gui_px(9), .layoutDirection = CLAY_TOP_TO_BOTTOM},
+          .backgroundColor = gui_rgb(t->ink), .userData = gui_look(LOOK_PANEL, GOLD, false)}) {
       if (m->entering) {
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(44))}, .childGap = gui_px(12), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
           Clay_ElementId back = CLAY_ID("Back");
           if (gui_tapped(back)) tapped = GUI_BACK;
           CLAY({.id = back, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(32))}, .padding = {gui_px(12), gui_px(14), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-                .backgroundColor = gui_rgba(WHITE, 18), .cornerRadius = corner(16)}) text(TR("< Zurück", "< Back"), 13, FONT_TEXT, t->soft);
-          text(m->title, 20, FONT_BOLD, t->paper);
+                .backgroundColor = gui_rgb(STONE), .userData = gui_look(LOOK_PLAQUE, GOLD, Clay_PointerOver(back) && gui_mouse_hovering())}) text(TR("< Zurück", "< Back"), 13, FONT_BOLD, t->paper);
+          text(m->title, 22, FONT_TITLE, t->hi);
         }
         words(m->status, 14, t->paper);
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(48))}, .padding = {gui_px(14), gui_px(14), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-              .backgroundColor = gui_rgba(WHITE, 16), .cornerRadius = corner(10), .border = edge(t->hi, 200, 1.5f)}) text(gui_str("%s_", m->text).chars, 22, FONT_BOLD, t->paper);
+              .backgroundColor = gui_rgb(PAPER), .userData = gui_look(LOOK_PAPER, GOLD, false)}) text(gui_str("%s_", m->text).chars, 22, FONT_BOLD, INK);
         int c = keyboard(m);
         if (c != GUI_NONE) tapped = c;
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM}}) if ((c = rows(m, false, 38)) != GUI_NONE) tapped = c;
         if (m->note[0]) words(m->note, 12, t->muted);
       } else {
-        tapped = head(m);
+        tapped = head(m, w - gui_px(48));
         CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .childGap = gui_px(16)}}) {
           int c;
-          CLAY({.id = CLAY_ID("MultiList"), .layout = {.sizing = {CLAY_SIZING_PERCENT(m->dashboard || (m->rows && m->row[0].sub[0]) ? 0.69f : 0.5f), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(m->dashboard ? 5 : 7), .padding = CLAY_PADDING_ALL(gui_px(m->dashboard ? 10 : 0))}, .backgroundColor = m->dashboard ? (Clay_Color){6, 8, 14, 170} : gui_clear(), .cornerRadius = corner(12),
+          CLAY({.id = CLAY_ID("MultiList"), .layout = {.sizing = {CLAY_SIZING_PERCENT(m->dashboard || (m->rows && m->row[0].sub[0]) ? 0.69f : 0.5f), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(m->dashboard ? 5 : 7), .padding = CLAY_PADDING_ALL(gui_px(m->dashboard ? 10 : 0))}, .backgroundColor = m->dashboard ? gui_rgb((UiColor){0x2e, 0x1d, 0x10}) : gui_clear(), .userData = m->dashboard ? gui_look(LOOK_WOOD, GOLD_DARK, false) : NULL,
                 .clip = {.vertical = true, .childOffset = Clay_GetScrollOffset()}}) if ((c = rows(m, false, line)) != GUI_NONE) tapped = c;
           CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(10)}}) {
             stage(m);
