@@ -5588,7 +5588,7 @@ static const struct { const char *name[2]; uint8_t treasure, picture; Track what
 
 // A thing's picture out of the ROM, in the colours the game has its sprites in and with a bright rim, so it stands out from any
 // ground. Without the thing: its shape in greys, darker but plain to see. slot: ICON_ and up.
-enum { ICON_TRACKED = 16, ICON_DUNGEON = ICON_TRACKED + 2 * TRACKED, ICON_WORLD = ICON_DUNGEON + 16, ICON_SIZE = 18 };
+enum { ICON_TRACKED = 16, ICON_DUNGEON = ICON_TRACKED + 2 * TRACKED, ICON_WORLD = ICON_DUNGEON + 16, ICON_DOORS = 96, ICON_SIZE = 18 };
 static SDL_Texture *track_icon(int slot, int g, int picture, bool lit) {
   const Picture *p = picture_of(g, picture);
   if (!p) return NULL;
@@ -5651,6 +5651,25 @@ static void trades_fill(Checklist *c, int g) {
     t->icon = track_icon(ICON_TRACKED + g * TRACKED + i, g, TRADE_PICTURES + i, t->have);
   }
 }
+// What is behind the sixteen entrances, as far as somebody went through them.
+static void doors_fill(Checklist *c, const Progress p[2]) {
+  static const uint8_t pictures[3] = {0x42, 0x43, 0x60};
+  for (int g = 0; g < 2; g++) for (int e = 1; e <= 8; e++) {
+    ChecklistDoor *r = &c->door[g][e - 1];
+    int to = rando_door(g, e), w = to >> 4, d = to & 15;
+    *r = (ChecklistDoor){.where = rando_door_names[g][e][!menu_english], .world = w};
+    if (!d) continue;
+    c->known++;
+    snprintf(r->inside, sizeof r->inside, "%s (%s D%d)", rando_dungeon_names[w][d][!menu_english], w ? "Seasons" : "Ages", d);
+    int past = !w && d == 6 ? 0x0c : 0;           // the past of the sixth of Ages has keys of its own
+    r->keys = p[w].keys[d] + (past ? p[w].keys[past] : 0);
+    r->total = rando_small_keys(w, d) + (past ? rando_small_keys(w, past) : 0);
+    r->boss_key = (p[w].boss_keys >> d & 1) || (past && p[w].boss_keys >> past & 1);
+    r->essence = p[w].essences >> (d - 1) & 1;
+    const bool have[3] = {r->keys > 0, r->boss_key, r->essence};
+    for (int k = 0; k < 3; k++) r->icon[k] = track_icon(ICON_DOORS + w * 16 + (k == 2 ? 7 + d : k * 2 + have[k]), w, pictures[k] + (k == 2 ? d - 1 : 0), have[k]);
+  }
+}
 static void goal_fill(Checklist *c) {
   bool together;
   int need = rando_goal(&together), have[2] = {rando_essences(false), rando_essences(true)};
@@ -5683,7 +5702,7 @@ static void hint_offer(Checklist *c) {
 static void hint_buy(void) {
   if (!rando_sells_hints() || !paused_game.gb) return;
   int place = rando_next_hint();
-  if (place < 0) snprintf(hint_said.text, sizeof hint_said.text, "%s", TR("Gerade ist nichts Neues erreichbar, das dich weiterbringt. Es wurde nichts abgezogen.", "Nothing new that brings you on is within reach. Nothing was taken."));
+  if (place < 0) snprintf(hint_said.text, sizeof hint_said.text, "%s", rando_hints() ? TR("Alles Wichtige, das du jetzt holen kannst, steht schon in der Liste. Es wurde nichts abgezogen.", "All the important things you can get now are in the list already. Nothing was taken.") : TR("Gerade ist nichts erreichbar, das dich weiterbringt. Es wurde nichts abgezogen.", "Nothing that brings you on is within reach. Nothing was taken."));
   else if (!hint_sure) { hint_sure = true; return; }
   else if (!coop_pay(paused_game.gb, HINT_PRICE)) snprintf(hint_said.text, sizeof hint_said.text, "%s", TR("Das ging gerade nicht. Es wurde nichts abgezogen.", "That did not work just now. Nothing was taken."));
   else {
@@ -5710,6 +5729,7 @@ static void checklist_fill(int page) {
   }
   goal_fill(c);
   c->trades = rando_on() && rando_run()->options & RANDO_TRADES;
+  c->doors = rando_on() && !rush_on();
   c->hints = rando_hints() < CHECKLIST_HINTS ? rando_hints() : CHECKLIST_HINTS;
   if (hint_at >= c->hints) hint_at = c->hints ? c->hints - 1 : 0;
   c->scroll = hint_at;
@@ -5722,15 +5742,22 @@ static void checklist_fill(int page) {
     snprintf(c->note, sizeof c->note, "%s", TR("Du behältst jedes Tauschding. Wer es haben will, erkennt es, auch wenn das Item-Menü gerade ein anderes zeigt.", "You keep every one of these. Whoever wants it spots it, even while the item menu shows another."));
     return;
   }
+  if (page == CHECK_DOORS) {
+    doors_fill(c, p);
+    if (!(rando_on() && rando_run()->options & RANDO_ENTRANCES)) snprintf(c->note, sizeof c->note, "%s", TR("In diesem Durchgang sind die Eingänge nicht gemischt: Hinter jedem liegt sein eigener Dungeon.", "In this run the entrances are not mixed: behind each lies its own dungeon."));
+    else snprintf(c->note, sizeof c->note, TR("%d von 16 bekannt. Ein Eingang wird aufgedeckt, sobald jemand hineingeht. Rechts: Schlüssel, Großer Schlüssel, Essenz.", "%d of 16 known. An entrance is told here once somebody has gone in. On the right: keys, boss key, essence."), c->known);
+    return;
+  }
   if (page == CHECK_HINTS) {
     for (int i = 0; i < c->hints; i++) {
       RandoHint h = rando_hint(i);
       snprintf(c->hint[i].text, sizeof c->hint[i].text, "%s", h.text[!menu_english]);
       snprintf(c->hint[i].by, sizeof c->hint[i].by, h.bought ? TR("Gekauft von %s für 50 Rubine", "Bought by %s for 50 rupees") : TR("Eule, gelesen von %s", "Owl, read by %s"), coop_name(h.finder, !menu_english));
       c->hint[i].done = h.done;
+      c->hint[i].open = h.open;
     }
     hint_offer(c);
-    if (c->hints) snprintf(c->note, sizeof c->note, "%s", TR("Jede Eule verrät beim ersten Lesen einen Fundort, beim zweiten Lesen sagt sie wieder ihren eigenen Spruch.", "At the first reading an owl tells of a place, at the second it says its own words again."));
+    if (c->hints) snprintf(c->note, sizeof c->note, "%s", TR("Eulen nennen beim ersten Lesen etwas, das jetzt erreichbar ist, beim zweiten ihren eigenen Spruch. Ist es gefunden, wissen sie das Nächste.", "At the first reading an owl names something in reach, at the second it says its own words. Once that is found, it knows the next thing."));
     return;
   }
   int world = page == CHECK_SEASONS;
@@ -5770,7 +5797,7 @@ static bool run_checklist(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, 
       if (b == UI_ACCEPT && page == CHECK_HINTS && checklist_ui.c.offer) { if (checklist_ui.c.sells) hint_buy(); continue; }
       hint_sure = false;
       if (b == UI_BACK || b == UI_ACCEPT) done = true;
-      else if (b == UI_LEFT || b == UI_RIGHT) do page = (page + (b == UI_RIGHT ? 1 : CHECK_PAGES - 1)) % CHECK_PAGES; while (page == CHECK_TRADES && !(rando_on() && rando_run()->options & RANDO_TRADES));
+      else if (b == UI_LEFT || b == UI_RIGHT) do page = (page + (b == UI_RIGHT ? 1 : CHECK_PAGES - 1)) % CHECK_PAGES; while ((page == CHECK_TRADES && !checklist_ui.c.trades) || (page == CHECK_DOORS && !checklist_ui.c.doors));
     }
     checklist_fill(page);
     checklist_ui.tap = GUI_NONE;
@@ -6317,7 +6344,7 @@ static GameEnd run_game(SDL_Window *win, SDL_Renderer *ren, SDL_Texture *tex, co
     if (both_worlds) {
       Progress other;
       bool there = world_progress(ages, &other);
-      rando_other_world(rando_on() || (there && other.started), there && other.mermaid_suit, there ? other.essences : 0);
+      rando_other_world(rando_on() || (there && other.started), there ? &other : NULL);
     }
 
     stats_tick(SDL_GetTicks(), mode == MODE_PLAY && boot->phase == BOOT_OFF && threads_parked(gb) && loadout_file_running(gb));
