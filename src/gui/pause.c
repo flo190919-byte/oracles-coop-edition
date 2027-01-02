@@ -26,17 +26,21 @@ static const char *const pause_labels[2][PAUSE_ITEMS] = {
   {"Weiterspielen", "Mehrspieler / Lobby", "Randomizer-Setup", "Items & Checkliste", "Ringe", "Speichern", "Laden", "Einstellungen", "Cheats", "Erfolge", "RetroAchievements", "Notfall-Warp (Startstadt)", "Zum Hauptmenü"},
   {"Resume", "Multiplayer / lobby", "Randomizer setup", "Items & checklist", "Rings", "Save", "Load", "Settings", "Cheats", "Achievements", "RetroAchievements", "Emergency warp (home town)", "Main menu"}};
 
+static bool whole;              // the pause menu drawn just now takes the whole window, and so does the message under it
 int gui_pause(PauseMenu *m, const GuiTheme *t, const GuiFrame *f) {
   // fits the title, menu rows, the hint and room for a message under them inside the picture;
   // a big picture grows it up to half again the display's scale
   int lines = 0;
   while (lines < 5 && m->lines[lines]) lines++;
   float need_h = 64 + 20 + 14 + (lines ? 34 + 21 * lines : 0) + PAUSE_ITEMS * ROW_H + (f->hints ? 36 : 0) + TOAST_ROOM + 24, need_w = 390;
-  gui_begin(fminf(gui_display_scale() * 1.5f, fminf(f->game.h / need_h, f->game.w / need_w)));
+  // a small picture with room around it: the menu takes the whole window
+  whole = f->game.h / need_h < 0.8f;
+  SDL_FRect at = whole ? f->safe : f->game;
+  gui_begin(fminf(gui_display_scale() * 1.5f, fminf(at.h / need_h, at.w / need_w)));
   int tapped = GUI_NONE, sel = (int)m->sel;
   CLAY({.id = CLAY_ID("Dim"), .layout = {.sizing = {CLAY_SIZING_FIXED(f->w), CLAY_SIZING_FIXED(f->h)}}, .backgroundColor = {12, 8, 4, 150}}) {
-    CLAY({.floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .offset = {f->game.x, f->game.y}},
-          .layout = {.sizing = {CLAY_SIZING_FIXED(f->game.w), CLAY_SIZING_FIXED(f->game.h)}, .layoutDirection = CLAY_TOP_TO_BOTTOM,
+    CLAY({.floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .offset = {at.x, at.y}},
+          .layout = {.sizing = {CLAY_SIZING_FIXED(at.w), CLAY_SIZING_FIXED(at.h)}, .layoutDirection = CLAY_TOP_TO_BOTTOM,
                      .padding = {0, 0, 0, gui_px(TOAST_ROOM)},
                      .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}, .childGap = gui_px(14)}})
     CLAY({.layout = {.layoutDirection = CLAY_TOP_TO_BOTTOM, .padding = {gui_px(26), gui_px(26), gui_px(16), gui_px(18)}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER}, .childGap = gui_px(10)},
@@ -96,11 +100,13 @@ void gui_unlocked(const char *title, const char *says, SDL_Texture *face, uint64
 }
 
 bool gui_toast(const char *msg, const char *action, SDL_Texture *badge, const GuiTheme *t, const GuiFrame *f) {
+  SDL_FRect at = whole ? f->safe : f->game;
+  whole = false;
   Clay_ElementId u = Clay_GetElementId((Clay_String){.length = action ? (int32_t)SDL_strlen(action) : 0, .chars = action ? action : ""});
   bool tapped = action && gui_tapped(u);
   CLAY({.id = CLAY_ID("Toast"),
         .floating = {.attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 100,
-                     .offset = {f->game.x + f->game.w / 2, f->game.y + f->game.h - gui_px(14)},
+                     .offset = {at.x + at.w / 2, at.y + at.h - gui_px(14)},
                      .attachPoints = {.element = CLAY_ATTACH_POINT_CENTER_BOTTOM, .parent = CLAY_ATTACH_POINT_LEFT_TOP}},
         .layout = {.sizing = {CLAY_SIZING_FIT(0), CLAY_SIZING_FIXED(gui_px(ROW_H))}, .padding = {gui_px(16), gui_px(action ? 4 : 16), 0, 0},
                    .childGap = gui_px(14), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},

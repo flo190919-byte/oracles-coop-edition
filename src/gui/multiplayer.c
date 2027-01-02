@@ -29,7 +29,7 @@ static void bar(float height, float first, UiColor a, float second, UiColor b, b
 }
 
 static void badge(const char *s, UiColor back, UiColor ink) {
-  CLAY({.layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(19))}, .padding = {gui_px(7), gui_px(7), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}, .backgroundColor = gui_rgb(back), .userData = gui_look(LOOK_PLAQUE, GOLD, false)})
+  CLAY({.layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(21))}, .padding = {gui_px(7), gui_px(7), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}, .backgroundColor = gui_rgb(back), .userData = gui_look(LOOK_PLAQUE, GOLD, false)})
     text(s, 12, FONT_BOLD, ink);
 }
 
@@ -73,7 +73,7 @@ static void tile(Clay_ElementId id, const World *w, const char *name, const char
         .backgroundColor = gui_rgb(lit ? PAPER : SHUT), .userData = gui_look(lit ? LOOK_PAPER : LOOK_WOOD, have ? GOLD : waits ? AMBER : GOLD_DARK, selected)}) {
     float s = height - 56;
     CLAY({.layout = {.sizing = {CLAY_SIZING_FIXED(gui_px(s)), CLAY_SIZING_FIXED(gui_px(s))}}, .image = {.imageData = icon}, .backgroundColor = icon ? gui_clear() : gui_rgba(GOLD_DARK, 90)}) {}
-    CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(32))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}}) words(name, 12, FONT_BOLD, lit ? INK : SOFT, true);
+    CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(32))}, .childAlignment = {.x = CLAY_ALIGN_X_CENTER, .y = CLAY_ALIGN_Y_CENTER}}}) words(name, 11.5f, FONT_BOLD, lit ? INK : SOFT, true);
     if (mark[0]) CLAY({.floating = {.attachTo = CLAY_ATTACH_TO_PARENT, .attachPoints = {.element = CLAY_ATTACH_POINT_RIGHT_TOP, .parent = CLAY_ATTACH_POINT_RIGHT_TOP}, .offset = {-gui_px(5), gui_px(5)}, .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH}})
       badge(mark, have ? w->deep : RUST, LIGHT);
   }
@@ -94,7 +94,7 @@ static void items(const Checklist *c) {
         for (int k = 0; k < COLUMNS; k++) {
           int i = row * COLUMNS + k;
           const TrackedItem *q = &c->item[g][i];
-          CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / COLUMNS)}}}) tile(CLAY_IDI("Tracked", g * TRACKED + i), &worlds[g], q->name, q->badge, q->icon, q->have, q->waits, false, 119);
+          CLAY({.layout = {.sizing = {CLAY_SIZING_PERCENT(1.0f / COLUMNS)}}}) tile(CLAY_IDI("Tracked", g * TRACKED + i), &worlds[g], q->name, q->badge, q->icon, q->have, q->waits, false, 116);
         }
       }
     }
@@ -191,7 +191,7 @@ int gui_checklist(const Checklist *c, const GuiFrame *f) {
   static const char *const pages[2][CHECK_PAGES] = {{"Items", "Dungeons Ages", "Dungeons Seasons", "Eingänge", "Tausch", "Hinweise"}, {"Items", "Dungeons Ages", "Dungeons Seasons", "Entrances", "Trades", "Hints"}};
   gui_theme_hub(&theme);
   gui_set_hub(true);
-  gui_begin(fminf(f->safe.w / 900, f->safe.h / 640));
+  gui_begin(fminf(f->safe.w / 900, f->safe.h / 650));
   int tapped = GUI_NONE;
   CLAY(screen(f)) CLAY(page(f, 884, 624)) {
     CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(6), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {

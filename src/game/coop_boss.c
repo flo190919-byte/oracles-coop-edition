@@ -329,6 +329,16 @@ void coop_boss_frame(GB *gb, const PlayerState *l, bool on) {
   }
 }
 
+// The dragon's claws turn blades away, but a seed or a beast can wear them down, and the game has no end for them: it jumps into nothing
+// when their health runs out. So it never does.
+void boss_parts_hold(GB *gb) {
+  enum { LEFT_CLAW = 4, RIGHT_CLAW, LOW = 0x20, WHOLE_CLAW = 0x30 };
+  for (int i = 0; i < 16 && game_seasons; i++) {
+    uint8_t *o = &gb->wram[1][i << 8 | 0x80];
+    if (o[0] && o[1] == DRAGON_ONOX && (o[2] == LEFT_CLAW || o[2] == RIGHT_CLAW) && o[STATE] && o[HEALTH] < LOW) o[HEALTH] = WHOLE_CLAW;
+  }
+}
+
 // --- a bar for one's own fight ----------------------------------------------------------------------
 
 // One for each form an enemy object has taken: what it began with stays known while it goes about in another one.

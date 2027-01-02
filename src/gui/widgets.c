@@ -195,6 +195,7 @@ void paragraph(Clay_String s, float points, UiColor c, float top, float bottom) 
 
 float page_scale(const GuiFrame *f) {
   float d = gui_display_scale(), fit = fminf(f->w / (COLUMN_W + 80 + 2 * SIDE_PAD), f->h / 660.0f);
+  d = fminf(d, f->w / (COLUMN_W + 80 + 2 * SIDE_PAD));          // a small window: everything smaller, the lists scroll
   return fmaxf(d, fminf(fit, d * 1.5f));
 }
 

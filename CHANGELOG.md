@@ -7,6 +7,18 @@
 Alle Mitspieler einer Runde brauchen dieselbe Version. Spielstände bleiben beim Aktualisieren erhalten. Neue Randomizer-Optionen und
 Logik-Korrekturen gelten für neu gestartete Durchgänge, laufende bleiben, wie sie sind.
 
+### v1.4.4 – Fehlersuche (2027-01-02)
+
+Keine neuen Funktionen. 1.4.4, 1.4.3 und 1.4.2 können zusammen spielen. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
+
+#### Behoben
+- **Absturz im Kampf gegen Onox als Drache**: Verloren seine Krallen ihre ganze Kraft, blieb das Spiel stehen. Schwerter prallen an ihnen ab, aber Kerne und Tiergefährten können ihnen nach dem Code des Originals schaden. Jetzt halten die Krallen immer.
+- **Blaugraue Streifen neben dem Spielbild**: Seit 1.4.3 bekamen die Ränder nach dem Öffnen eines Menüs dessen letzte Farbe. Sie sind wieder schwarz.
+- **Zu enge Zeilen in den Menüs**: In schmalen Fenstern (4:3 und kleiner) ragten lange Namen über ihre Zeile hinaus, zum Beispiel „Router-Port öffnen“, „Code einfügen“, „Sicher?“ in der Liste der Durchgänge und lange Titel in der Infobox. Sie werden jetzt verkleinert oder umbrochen.
+- **Kleine Fenster**: Das Pausemenü nutzt das ganze Fenster, wenn das Spielbild zu klein dafür ist. Die Seiten der Einstellungen ragen nicht mehr über den Rand.
+- Beim Freischalten hieß der Schatten-Link in jeder Sprache „Schatten-Link“, auf Englisch ist es wieder „Shadow Link“.
+- Im Tracker war der Keimling über dem Rahmen oben angeschnitten, und die unterste Zeile lag in manchen Formaten zu nah am Rand.
+
 ### v1.4.3 – Ein neues Gewand für alle Menüs (2026-12-29)
 
 Am Spiel und am Netzwerk ändert sich nichts: 1.4.3 und 1.4.2 können zusammen spielen. Spielstände, angefangene Durchgänge und Setup-Codes bleiben gültig.
@@ -495,6 +507,18 @@ Die erste Fassung zum Weitergeben, mit allem, was bis dahin entstanden war:
 
 Everybody in a game needs the same version. Saves are kept when you update. New randomizer options and corrections of the logic count for
 runs started after the update; runs begun before stay as they are.
+
+### v1.4.4 – Bug hunt (2027-01-02)
+
+No new features. 1.4.4, 1.4.3 and 1.4.2 can play together. Saves, runs already begun and setup codes stay valid.
+
+#### Fixed
+- **Crash in the fight against Onox the dragon**: the game stopped when his claws lost all their health. Swords bounce off them, but by the original's own code seeds and animal companions can harm them. Now the claws always hold.
+- **Blue-grey bars beside the picture**: since 1.4.3 the margins took the last colour of a menu once one had been opened. They are black again.
+- **Rows too narrow in the menus**: in narrow windows (4:3 and smaller) long names stuck out of their rows, such as "Open router port", the code buttons, the question before a run is deleted and long titles in the info box. They are set smaller or wrapped now.
+- **Small windows**: the pause menu takes the whole window when the picture is too small for it. The settings pages no longer reach beyond the edge.
+- When he was unlocked, Shadow Link was called by his German name in every language.
+- In the tracker the seedling above the frame was cut off at the top, and in some formats the last line lay too close to the edge.
 
 ### v1.4.3 – New clothes for all menus (2026-12-29)
 

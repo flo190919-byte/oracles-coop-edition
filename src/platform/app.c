@@ -1310,6 +1310,7 @@ static void present_frame(SDL_Renderer *ren, const uint8_t *rgb, int pic_w, SDL_
   int scale = SDL_min((layout.game_px.w + pic_w - 1) / pic_w, MAX_FILTER_SCALE);
   SDL_FRect dst = {(float)layout.game_px.x, (float)layout.game_px.y, (float)layout.game_px.w, (float)layout.game_px.h};
   if (touch_on) SDL_SetRenderDrawColor(ren, gui_t.ink.r, gui_t.ink.g, gui_t.ink.b, 255);
+  else SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);          // not what the menus drew with last
   SDL_RenderClear(ren);
   SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
   if (touch_on) SDL_RenderFillRect(ren, &dst);
@@ -2501,6 +2502,7 @@ static void coop_frame(GB *gb) {
   const char *flute = flutes_message();
   if (flute) show_status(flute);
   coop_dress(gb);
+  if (loadout_file_running(gb)) boss_parts_hold(gb);
   own_boss_bar_frame(gb, (uint32_t)game_seasons << 16 | (uint32_t)W8(wActiveGroup) << 8 | W8(wActiveRoom), loadout_file_running(gb) && mem_rd(gb, wThreadStateBuffer + 14) == 2);
   NetStatus st = net_info()->status;
   if (st == NET_OFF || st == NET_FAILED) {
@@ -4094,7 +4096,7 @@ static void unlock_banner(const GuiFrame *f) {
   static const char *const says[5] = {"Now playable in the start hub.", "Jouable dès maintenant dans le menu de départ.", "Jetzt im Start-Hub spielbar.", "Ora giocabile dal menu iniziale.", "Ya se puede jugar desde el menú inicial."};
   char line[120];
   uint64_t since = SDL_GetTicks() - unlocked.since;
-  snprintf(line, sizeof line, title[unlocked.language], heroes[unlocked.hero].name[0]);         // called the same in all of them
+  snprintf(line, sizeof line, title[unlocked.language], heroes[unlocked.hero].name[unlocked.language != 2]);        // German, and one name for all the others
   gui_unlocked(line, says[unlocked.language], hero_picture(4, unlocked.hero, 2, (int)(since / 220 % 2), false, 0), since, UNLOCK_MS, &gui_t, f);
 }
 static void hero_show(MultiplayerMenu *m, int hero) {

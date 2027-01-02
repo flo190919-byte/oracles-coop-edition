@@ -1,4 +1,4 @@
-ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.4.3
+ORACLE OF AGES + SEASONS, KOOP & MULTIWORLD v1.4.4
 =======================================================
 
 START UNTER LINUX (x86_64)
@@ -319,7 +319,12 @@ in the hub with "Add a ROM". The menus are in English when your game is.
 TOGETHER: The host sets up "New game & randomizer", opens the lobby and passes the
 code on. The others choose "Join a lobby". Everybody needs the same version.
 
-NEW IN 1.4.3
+NEW IN 1.4.4
+  Fixes only: a crash in the fight against Onox the dragon, coloured bars
+    beside the picture, names cut off in narrow windows.
+  1.4.4, 1.4.3 and 1.4.2 can play together.
+
+IN 1.4.3
   All menus have a new look: gold frames, wood, parchment and bookmarks.
   1.4.3 and 1.4.2 can play together.
 

@@ -12,6 +12,7 @@ extern BossBar gBossBar;
 // The same for a fight that is not shared, or that somebody fights alone. room: anything that differs from room to room; on: Link is playing. Smog of
 // Ages has none.
 extern BossBar gOwnBossBar;
+void boss_parts_hold(struct GB *gb);          // every frame of a game: what must not die of a boss does not
 void own_boss_bar_frame(struct GB *gb, uint32_t room, bool on);
 void coop_boss_event(const uint8_t e[NET_EVENT_BYTES], int from);
 // After each frame of the active game. on: the players have it switched on.

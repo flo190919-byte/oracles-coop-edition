@@ -102,7 +102,13 @@ static void toggle(bool on, bool enabled) {
   }
 }
 
-static int choices(const MultiplayerRow *r, int i, bool selected) {
+#define CHOICE_SIZE 12.5f
+// What a row of choices takes beside their words.
+static float choices_frame(const MultiplayerRow *r) {
+  bool presets = r->kind == ROW_PRESETS;
+  return (float)(r->choices * 2 * gui_px(presets ? 13 : 7) + (r->choices - 1) * gui_px(presets ? 8 : 2) + 2 * gui_px(presets ? 0 : 2));
+}
+static int choices(const MultiplayerRow *r, int i, bool selected, float size) {
   int tapped = GUI_NONE;
   bool presets = r->kind == ROW_PRESETS;
   CLAY({.layout = {.childGap = gui_px(presets ? 8 : 2), .padding = CLAY_PADDING_ALL(gui_px(presets ? 0 : 2)), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
@@ -114,7 +120,7 @@ static int choices(const MultiplayerRow *r, int i, bool selected) {
       CLAY({.id = id, .layout = {.sizing = {.height = CLAY_SIZING_FIXED(gui_px(presets ? 28 : 22))}, .padding = {gui_px(presets ? 13 : 7), gui_px(presets ? 13 : 7), 0, 0}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
             .backgroundColor = on ? gui_rgba(t->hi, r->enabled ? 255 : 90) : presets ? gui_rgb(STONE) : over ? gui_rgba(WHITE, 34) : gui_clear(), .cornerRadius = corner(3),
             .userData = presets || (on && r->enabled) ? gui_look(LOOK_PLAQUE, on ? GOLD_LIGHT : GOLD_DARK, mark || (presets && over)) : NULL}) {
-        text(r->choice[k], 12.5f, on ? FONT_BOLD : FONT_TEXT, on ? t->on_hi : r->enabled ? t->paper : t->muted);
+        text(r->choice[k], size, on ? FONT_BOLD : FONT_TEXT, on ? t->on_hi : r->enabled ? t->paper : t->muted);
       }
     }
   }
@@ -156,11 +162,18 @@ static int one_row(MultiplayerMenu *m, int i, float height, bool marked) {
   bool solid = r->danger || r->strong, framed = solid || selected || m->home || r->side || m->entering || r->kind == ROW_CODE || r->kind == ROW_BUTTON;
   Clay_Color back = r->danger ? gui_rgb(RED) : r->strong ? gui_rgba(LEAF, r->enabled ? 255 : 90) : selected ? gui_rgb((UiColor){0x6b, 0x47, 0x22}) : framed ? gui_rgb(OAK) : gui_clear();
   // a name and a value that do not fit beside each other are set smaller (the width is that of the last frame)
-  float size = r->strong ? 17 : m->home ? 15 : 14, small = 13;
-  Clay_ElementData last = Clay_GetElementData(id);
-  if (last.found && r->value[0] && !r->sub[0] && !own_choices && r->kind != ROW_TOGGLE) {
-    float room = last.boundingBox.width - gui_px(selected ? 6 + 16 + 5 : 12) - gui_px(9 + 8), needs = gui_width(r->label, r->strong ? FONT_TITLE : m->home ? FONT_BOLD : FONT_TEXT, size) + gui_width(r->value, r->done ? FONT_BOLD : FONT_TEXT, small) + (r->kind == ROW_CODE && r->enabled ? gui_px(80) : 0);
-    if (needs > room && room > 0) { float part = fmaxf(room / needs, 0.72f); size *= part; small *= part; }
+  int name_face = r->strong ? FONT_TITLE : m->home || r->sub[0] ? FONT_BOLD : FONT_TEXT, value_face = r->done || (r->kind == ROW_CODE && r->enabled) ? FONT_BOLD : FONT_TEXT;
+  float size = r->strong ? 17 : m->home || r->sub[0] ? 15 : 14, small = own_choices ? CHOICE_SIZE : r->kind == ROW_TOGGLE ? 12 : 13;
+  Clay_ElementData last = Clay_GetElementData(CLAY_IDI("Cell", i));
+  if (last.found) {
+    float fixed = gui_px(selected ? 6 : 12) + gui_px(9) + (selected ? fminf(gui_px(16), gui_px(height - 12)) + gui_px(5) : 0) + gui_px(2) + (r->sub[0] ? 0 : gui_px(selected ? 5 : 8)), needs = gui_width(r->label, name_face, size);
+    if (own_choices || r->value[0] || r->kind == ROW_TOGGLE) fixed += gui_px(8 + 6);
+    if (own_choices) { fixed += choices_frame(r); for (int k = 0; k < r->choices; k++) needs += gui_width(r->choice[k], k == r->at ? FONT_BOLD : FONT_TEXT, small); }
+    else if (r->value[0]) needs += gui_width(r->value, value_face, small);
+    if (r->kind == ROW_TOGGLE) fixed += gui_px(34 + 8);
+    if (r->kind == ROW_CODE && r->enabled) fixed += gui_px(16 + 8) + gui_width(TR("Kopieren", "Copy"), FONT_BOLD, 12);
+    float room = last.boundingBox.width - fixed;
+    if (needs > room && room > 0) { float part = fmaxf(room / needs * 0.98f, 0.58f); size *= part; small *= part; }
   }
   CLAY({.id = id, .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(gui_px(height))}, .padding = {gui_px(selected ? 6 : 12), gui_px(9), 0, 0}, .childGap = gui_px(selected ? 5 : 8), .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
         .backgroundColor = back, .userData = framed ? gui_look(solid ? LOOK_PLAQUE : LOOK_WOOD, solid ? GOLD : GOLD_DARK, selected) : NULL}) {
@@ -168,20 +181,20 @@ static int one_row(MultiplayerMenu *m, int i, float height, bool marked) {
     if (r->strong && !r->value[0]) spacer();
     if (r->sub[0]) CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = gui_px(3)}}) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
-        text(r->label, 15, FONT_BOLD, fg);
+        text(r->label, size, name_face, fg);
         spacer();
-        text(r->value, 13, r->done ? FONT_BOLD : FONT_TEXT, r->done ? t->accent : t->hi);
+        text(r->value, small, value_face, r->done ? t->accent : t->hi);
       }
       text(r->sub, 12.5f, FONT_TEXT, t->soft);
     }
-    else text(r->label, size, r->strong ? FONT_TITLE : m->home ? FONT_BOLD : FONT_TEXT, fg);
+    else text(r->label, size, name_face, fg);
     if (!r->sub[0]) spacer();
-    if (own_choices) { int c = choices(r, i, selected); if (c != GUI_NONE) { m->sel = i; tapped = c; } }
-    else if (r->kind == ROW_TOGGLE) { if (r->value[0]) text(r->value, 12, FONT_TEXT, t->muted); toggle(r->on, r->enabled); }
+    if (own_choices) { int c = choices(r, i, selected, small); if (c != GUI_NONE) { m->sel = i; tapped = c; } }
+    else if (r->kind == ROW_TOGGLE) { if (r->value[0]) text(r->value, small, FONT_TEXT, t->muted); toggle(r->on, r->enabled); }
     else if (r->kind == ROW_CODE) {
-      text(r->value, small, r->enabled ? FONT_BOLD : FONT_TEXT, r->enabled ? t->hi : t->muted);
+      text(r->value, small, value_face, r->enabled ? t->hi : t->muted);
       if (r->enabled) CLAY({.layout = {.padding = {gui_px(8), gui_px(8), gui_px(2), gui_px(2)}}, .backgroundColor = gui_rgb(LEAF), .userData = gui_look(LOOK_PLAQUE, GOLD_DARK, false)}) text(TR("Kopieren", "Copy"), 12, FONT_BOLD, t->paper);
-    } else if (r->value[0] && !r->sub[0]) text(r->value, small, r->done ? FONT_BOLD : FONT_TEXT, r->strong ? t->paper : r->done ? t->accent : t->muted);
+    } else if (r->value[0] && !r->sub[0]) text(r->value, small, value_face, r->strong ? t->paper : r->done ? t->accent : t->muted);
   }
   return tapped;
 }
@@ -198,7 +211,7 @@ static int rows(MultiplayerMenu *m, bool side, float height) {
       CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childGap = gui_px(8)}}) {
         for (int k = 0; k < n; k++) {
           // halves of the same width, whatever is in them
-          CLAY({.layout = {.sizing = {n > 1 ? CLAY_SIZING_PERCENT(m->row[i].sub[0] ? k ? 0.17f : 0.815f : n < 4 ? 1.0f / n : k ? 0.21f : 0.37f) : CLAY_SIZING_GROW(0)}}}) { int c = one_row(m, i + k, m->row[i].sub[0] ? 54 : height, marked); if (c != GUI_NONE) tapped = c; }
+          CLAY({.id = CLAY_IDI("Cell", i + k), .layout = {.sizing = {n > 1 ? CLAY_SIZING_PERCENT(m->row[i].sub[0] ? k ? 0.17f : 0.815f : n < 4 ? 1.0f / n : k ? 0.21f : 0.37f) : CLAY_SIZING_GROW(0)}}}) { int c = one_row(m, i + k, m->row[i].sub[0] ? 54 : height, marked); if (c != GUI_NONE) tapped = c; }
         }
       }
     }
@@ -217,7 +230,7 @@ static void info(const MultiplayerMenu *m) {
   // a long text is set smaller and takes the place of the two facts, the lobby below needs its own
   size_t long_ = m->dashboard ? strlen(m->note) : 0;
   CLAY(card()) {
-    if (m->note_title) text(m->note_title, 17, FONT_TITLE, t->hi);
+    if (m->note_title) CLAY_TEXT(gui_str("%s", m->note_title), CLAY_TEXT_CONFIG({.textColor = gui_rgb(t->hi), .fontId = FONT_TITLE, .fontSize = gui_px(17)}));
     if (m->note[0]) words(m->note, long_ > 170 ? 12 : 13, t->soft);
     const char *const facts[2][2] = {{m->fact ? m->fact : TR("Gemischte Fundorte", "Mixed places"), m->places}, {TR("Geschätzte Dauer", "Estimated time"), m->length}};
     for (int i = 0; i < 2 && long_ <= 260; i++) if (facts[i][1][0]) CLAY({.layout = {.sizing = {CLAY_SIZING_GROW(0)}, .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}}}) {
